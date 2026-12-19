@@ -1,0 +1,79 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../core/l10n/app_strings.dart';
+import '../../../core/models/models.dart';
+import '../../../core/services/audio_player_service.dart';
+import '../../../core/services/local_library_service.dart';
+import '../../../core/utils/platform_helper.dart';
+import '../../library/library_screen.dart';
+import '../../shared/mix_card.dart';
+import '../../shared/shelf_section.dart';
+
+/// The saved local playlists, using the same cards as Made for You. This is
+/// independent of recommendation accounts and never copies or syncs a playlist.
+class HomePlaylistsSection extends StatelessWidget {
+  const HomePlaylistsSection({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final libraries = context.watch<LocalLibraryService>().getLibraries();
+    if (libraries.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 26),
+      child: ShelfSection(
+        title: AppStrings.of(context).playlists,
+        height: 215,
+        itemWidth: MixCard.width,
+        children: [
+          for (final playlist in libraries)
+            _PlaylistCard(
+                key: ValueKey('home-playlist-${playlist.id}'),
+                playlist: playlist),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlaylistCard extends StatelessWidget {
+  const _PlaylistCard({super.key, required this.playlist});
+  final MusicLibrary playlist;
+
+  @override
+  Widget build(BuildContext context) {
+    final local = context.read<LocalLibraryService>();
+    final covers = local.getLibraryCovers(playlist.id);
+    final custom = local.getLibraryArtwork(playlist.id);
+    final art =
+        custom != null && custom.isNotEmpty && PlatformHelper.fileExists(custom)
+            ? PlatformHelper.buildLocalFileImage(
+                custom,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => ColoredBox(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  child: const Center(
+                      child: Icon(Icons.queue_music_rounded, size: 50)),
+                ),
+              )
+            : null;
+    final strings = AppStrings.of(context);
+    final count = playlist.trackCount ?? 0;
+    return MixCard(
+      title: playlist.name,
+      subtitle: strings.nSongs(count),
+      artwork: art,
+      covers: covers,
+      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => LibraryScreen(openLocalPlaylistId: playlist.id),
+      )),
+      onPlay: count == 0
+          ? null
+          : () {
+              final tracks = local.getLibraryTracks(playlist.id);
+              if (tracks.isNotEmpty)
+                context.read<AudioPlayerService>().playAll(tracks);
+            },
+    );
+  }
+}
