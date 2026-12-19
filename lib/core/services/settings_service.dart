@@ -245,6 +245,14 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool get lockScreenPresetArtwork =>
+      _box.get('ios_lock_screen_preset_artwork', defaultValue: false) == true;
+
+  Future<void> setLockScreenPresetArtwork(bool enabled) async {
+    await _box.put('ios_lock_screen_preset_artwork', enabled);
+    notifyListeners();
+  }
+
   bool get liquidVoiceOrbCoverPalette =>
       _box.get(_keyLiquidVoiceOrbCoverPalette, defaultValue: true) == true;
 
