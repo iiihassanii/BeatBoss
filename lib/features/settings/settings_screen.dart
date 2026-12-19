@@ -1596,7 +1596,7 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
                     value: VisualizerBackdropStyle.fromId(settings.visualizerBackdropStyle),
                     underline: const SizedBox.shrink(),
                     items: [
-                      for (final style in VisualizerBackdropStyle.values)
+                      for (final style in VisualizerBackdropStyle.menuOrder)
                         DropdownMenuItem(value: style, child: Text(style.label)),
                     ],
                     onChanged: (style) {
@@ -1615,7 +1615,7 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
                     activeThumbColor: AppTheme.primaryGreen,
                   ),
                 ),
-              if (settings.visualizerArtworkGradient)
+              if (settings.visualizerArtworkGradient && (settings.visualizerCoverPalette || settings.visualizerBackdropStyle == 'cover'))
                 ListTile(
                   leading: const Icon(Icons.color_lens_outlined),
                   title: const Text('Cover Color Strength'),
