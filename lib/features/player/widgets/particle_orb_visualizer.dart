@@ -304,9 +304,14 @@ class _ParticleOrbPainter extends CustomPainter {
 /// Slow gradients behind the full-screen canvas, independent of picker style.
 /// Uses the player's existing artwork palette, smoothly blending track changes.
 class VisualizerArtworkBackdrop extends StatefulWidget {
-  const VisualizerArtworkBackdrop({super.key, required this.scheme});
+  const VisualizerArtworkBackdrop({
+    super.key,
+    required this.scheme,
+    this.strength = 0.85,
+  });
 
   final ColorScheme scheme;
+  final double strength;
 
   @override
   State<VisualizerArtworkBackdrop> createState() => _BackdropState();
@@ -344,7 +349,7 @@ class _BackdropState extends State<VisualizerArtworkBackdrop>
         duration: reduced ? Duration.zero : const Duration(milliseconds: 650),
         curve: Curves.easeInOut,
         builder: (context, scheme, child) => CustomPaint(
-          painter: _ArtworkBackdropPainter(scheme, _motion),
+          painter: _ArtworkBackdropPainter(scheme, _motion, widget.strength),
           child: child,
         ),
         child: const SizedBox.expand(),
@@ -361,10 +366,13 @@ class _PaletteTween extends Tween<ColorScheme> {
 }
 
 class _ArtworkBackdropPainter extends CustomPainter {
-  _ArtworkBackdropPainter(this.scheme, this.motion) : super(repaint: motion);
+  _ArtworkBackdropPainter(this.scheme, this.motion, double strength)
+      : strength = strength.clamp(0.0, 1.0),
+        super(repaint: motion);
 
   final ColorScheme scheme;
   final Animation<double> motion;
+  final double strength;
   final _paint = Paint();
 
   @override
@@ -374,31 +382,31 @@ class _ArtworkBackdropPainter extends CustomPainter {
     final t = motion.value * 2 * math.pi;
     const dark = Color(0xFF090A0F);
     _paint.shader = null;
-    _paint.color = dark;
+    _paint.color = Color.lerp(dark, _vivid(scheme.primary), 0.26 * strength)!;
     canvas.drawRect(area, _paint);
     _glow(
       canvas,
       area,
-      scheme.primary,
-      Alignment(-0.62 + 0.43 * math.sin(t), -0.68 + 0.32 * math.cos(t)),
-      0.98,
-      0.50,
+      _vivid(scheme.primary),
+      Alignment(-0.40 + 0.40 * math.sin(t), -0.48 + 0.32 * math.cos(t)),
+      1.15,
+      0.50 + 0.44 * strength,
     );
     _glow(
       canvas,
       area,
-      scheme.secondary,
+      _vivid(scheme.secondary),
       Alignment(0.63 + 0.36 * math.cos(t), 0.57 + 0.43 * math.sin(t)),
       1.07,
-      0.44,
+      0.44 + 0.32 * strength,
     );
     _glow(
       canvas,
       area,
-      scheme.tertiary,
+      _vivid(scheme.tertiary),
       Alignment(0.57 * math.cos(t + 2), 0.49 * math.sin(t + 2)),
       0.82,
-      0.38,
+      0.38 + 0.28 * strength,
     );
     // Preserve contrast at the top and bottom player controls.
     _paint.shader = LinearGradient(
@@ -415,6 +423,17 @@ class _ArtworkBackdropPainter extends CustomPainter {
     canvas.drawRect(area, _paint);
   }
 
+  Color _vivid(Color color) {
+    final hsl = HSLColor.fromColor(color);
+    // Keep the cover's hue. A nearly grey cover should stay nearly grey;
+    // don't invent a dominant color when there isn't one.
+    final saturation = hsl.saturation < 0.08
+        ? hsl.saturation
+        : hsl.saturation + (1.0 - hsl.saturation) * strength * 0.86;
+    final lightness = hsl.lightness + (0.43 - hsl.lightness) * strength;
+    return hsl.withSaturation(saturation).withLightness(lightness).toColor();
+  }
+
   void _glow(Canvas canvas, Rect area, Color color, Alignment center,
       double radius, double alpha) {
     _paint.shader = RadialGradient(
@@ -427,5 +446,6 @@ class _ArtworkBackdropPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ArtworkBackdropPainter old) => old.scheme != scheme;
+  bool shouldRepaint(_ArtworkBackdropPainter old) =>
+      old.scheme != scheme || old.strength != strength;
 }
