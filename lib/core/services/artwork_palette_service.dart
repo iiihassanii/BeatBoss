@@ -45,12 +45,19 @@ class ArtworkPaletteService {
   final LruCache<String, Future<ColorScheme?>> _cache = LruCache(30);
 
   final LruCache<String, Future<List<Color>?>> _backdrops = LruCache(30);
+  final LruCache<String, List<Color>> _readyBackdrops = LruCache(30);
+
+  /// Returns previously resolved cover tones without waiting a frame.
+  List<Color>? cachedBackdropFor(String url) => _readyBackdrops[url];
 
   /// Actual cover tones for decorative backgrounds, not Material theme roles.
   Future<List<Color>?> backdropFor(String? url) {
     if (url == null || url.isEmpty) return Future.value(null);
+    final cached = cachedBackdropFor(url);
+    if (cached != null) return Future.value(cached);
     return _backdrops[url] ??= _buildBackdrop(url).then((palette) {
-      if (palette == null) _backdrops.remove(url);
+      _backdrops.remove(url);
+      if (palette != null) _readyBackdrops[url] = palette;
       return palette;
     });
   }
