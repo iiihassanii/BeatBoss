@@ -1406,6 +1406,10 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
           ],
         ),
         const SizedBox(height: 20),
+        if (!kIsWeb) ...[
+          CustomFuturesSettingsSection(showIosFeatures: PlatformHelper.isIOS),
+          const SizedBox(height: 20),
+        ],
         _SettingsSection(
           title: s.fullscreenPlayerAndSeekbar,
           isDark: isDark,
@@ -1505,154 +1509,6 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
                   ),
                 ),
               ),
-            if (!kIsWeb)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.graphic_eq_rounded, size: 22),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Audio Visualiser',
-                                style: TextStyle(
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              Text(
-                                AudioVisualizerView.labelFor(
-                                    settings.visualizerStyle),
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  color:
-                                      isDark ? Colors.white60 : Colors.black54,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final style in AudioVisualizerView.styles)
-                          ChoiceChip(
-                            label: Text(style.label),
-                            selected: settings.visualizerStyle == style.id,
-                            selectedColor: AppTheme.primaryGreen
-                                .withValues(alpha: isDark ? 0.22 : 0.18),
-                            labelStyle: TextStyle(
-                              fontWeight: settings.visualizerStyle == style.id
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              color: settings.visualizerStyle == style.id
-                                  ? AppTheme.primaryGreen
-                                  : (isDark ? Colors.white70 : Colors.black87),
-                            ),
-                            onSelected: (_) =>
-                                settings.setVisualizerStyle(style.id),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            if (!kIsWeb) ...[
-              ListTile(
-                leading: const Icon(Icons.blur_circular_rounded),
-                title: const Text('Particle Orb'),
-                subtitle: const Text('Use the audio-reactive dotted sphere'),
-                trailing: _ThemedSwitch(
-                  value: settings.useParticleOrb,
-                  onChanged: settings.setUseParticleOrb,
-                  activeThumbColor: AppTheme.primaryGreen,
-                ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.bubble_chart_outlined),
-                title: const Text('Liquid Orb Cover Colors'),
-                subtitle: const Text('Use the album colors instead of the original orb palette'),
-                trailing: _ThemedSwitch(
-                  value: settings.liquidVoiceOrbCoverPalette,
-                  onChanged: settings.setLiquidVoiceOrbCoverPalette,
-                  activeThumbColor: AppTheme.primaryGreen,
-                ),
-              ),
-              if (PlatformHelper.isIOS)
-                ListTile(
-                  leading: const Icon(Icons.lock_outline),
-                  title: const Text('Lock Screen Preset Artwork'),
-                  subtitle: const Text('Show a still of the selected background around the cover in iPhone media controls'),
-                  trailing: _ThemedSwitch(
-                    value: settings.lockScreenPresetArtwork,
-                    onChanged: settings.setLockScreenPresetArtwork,
-                    activeThumbColor: AppTheme.primaryGreen,
-                  ),
-                ),
-              ListTile(
-                leading: const Icon(Icons.gradient_rounded),
-                title: const Text('Animated Cover Colors'),
-                subtitle: const Text('Use the current cover for the visualizer background'),
-                trailing: _ThemedSwitch(
-                  value: settings.visualizerArtworkGradient,
-                  onChanged: settings.setVisualizerArtworkGradient,
-                  activeThumbColor: AppTheme.primaryGreen,
-                ),
-              ),
-              if (settings.visualizerArtworkGradient)
-                ListTile(
-                  leading: const Icon(Icons.style_outlined),
-                  title: const Text('Background Style'),
-                  trailing: DropdownButton<VisualizerBackdropStyle>(
-                    value: VisualizerBackdropStyle.fromId(settings.visualizerBackdropStyle),
-                    underline: const SizedBox.shrink(),
-                    items: [
-                      for (final style in VisualizerBackdropStyle.menuOrder)
-                        DropdownMenuItem(value: style, child: Text(style.label)),
-                    ],
-                    onChanged: (style) {
-                      if (style != null) settings.setVisualizerBackdropStyle(style.name);
-                    },
-                  ),
-                ),
-              if (settings.visualizerArtworkGradient)
-                ListTile(
-                  leading: const Icon(Icons.palette_outlined),
-                  title: const Text('Use Album Cover Palette'),
-                  subtitle: const Text('Off uses the preset colors'),
-                  trailing: _ThemedSwitch(
-                    value: settings.visualizerCoverPalette,
-                    onChanged: settings.setVisualizerCoverPalette,
-                    activeThumbColor: AppTheme.primaryGreen,
-                  ),
-                ),
-              if (settings.visualizerArtworkGradient && (settings.visualizerCoverPalette || settings.visualizerBackdropStyle == 'cover'))
-                ListTile(
-                  leading: const Icon(Icons.color_lens_outlined),
-                  title: const Text('Cover Color Strength'),
-                  subtitle: Text('${(settings.visualizerColorStrength * 100).round()}%'),
-                  trailing: SizedBox(
-                    width: 128,
-                    child: Slider(
-                      value: settings.visualizerColorStrength,
-                      divisions: 20,
-                      label: '${(settings.visualizerColorStrength * 100).round()}%',
-                      activeColor: AppTheme.primaryGreen,
-                      onChanged: settings.setVisualizerColorStrength,
-                    ),
-                  ),
-                ),
-            ],
             ListTile(
               leading: const Icon(Icons.rounded_corner_rounded),
               title: Text(s.coverArtCorners),
@@ -1703,32 +1559,6 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
                 activeThumbColor: AppTheme.primaryGreen,
               ),
             ),
-            if (PlatformHelper.isIOS) ...[
-              ListTile(
-                leading: const Icon(Icons.movie_outlined),
-                title: const Text('Private Video Backdrops'),
-                subtitle: const Text('Loop your own videos silently in Now Playing'),
-                trailing: _ThemedSwitch(
-                  value: settings.privateVideoBackdrops,
-                  onChanged: settings.setPrivateVideoBackdrops,
-                  activeThumbColor: AppTheme.primaryGreen,
-                ),
-              ),
-              Selector<AudioPlayerService, Track?>(
-                selector: (_, player) => player.currentTrack,
-                builder: (context, track, _) {
-                  return ListTile(
-                    leading: const Icon(Icons.video_file_outlined),
-                    title: const Text('Manage Video for Current Song'),
-                    subtitle: Text(track == null
-                        ? 'Play a song first'
-                        : '${track.title} • ${track.artist}'),
-                    enabled: track != null,
-                    onTap: track == null ? null : () => showPrivateVideoOptions(context, track),
-                  );
-                },
-              ),
-            ],
             ListTile(
               leading: const Icon(Icons.blur_on_outlined),
               title: Text(s.backgroundBlur),
@@ -3216,15 +3046,268 @@ class _ThemedSwitch extends StatelessWidget {
   }
 }
 
+/// Personal playback controls grouped separately from the standard Appearance settings.
+class CustomFuturesSettingsSection extends StatelessWidget {
+  const CustomFuturesSettingsSection({
+    super.key,
+    required this.showIosFeatures,
+  });
+
+  final bool showIosFeatures;
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsService>();
+    final isDark = settings.isDarkMode;
+    return _SettingsSection(
+      title: 'custom futures',
+      preserveTitleCase: true,
+      isDark: isDark,
+      children:
+          <Widget>[
+                ListTile(
+                  leading: const Icon(Icons.blur_circular_rounded),
+                  title: const Text('Particle Orb'),
+                  subtitle: const Text('Use the audio-reactive dotted sphere'),
+                  trailing: _ThemedSwitch(
+                    value: settings.useParticleOrb,
+                    onChanged: settings.setUseParticleOrb,
+                    activeThumbColor: AppTheme.primaryGreen,
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.bubble_chart_outlined),
+                  title: const Text('Liquid Orb Cover Colors'),
+                  subtitle: const Text(
+                    'Use the album colors instead of the original orb palette',
+                  ),
+                  trailing: _ThemedSwitch(
+                    value: settings.liquidVoiceOrbCoverPalette,
+                    onChanged: settings.setLiquidVoiceOrbCoverPalette,
+                    activeThumbColor: AppTheme.primaryGreen,
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.gradient_rounded),
+                  title: const Text('Animated Cover Colors'),
+                  subtitle: const Text(
+                    'Show your selected background in Now Playing and the Visualizer',
+                  ),
+                  trailing: _ThemedSwitch(
+                    value: settings.visualizerArtworkGradient,
+                    onChanged: settings.setVisualizerArtworkGradient,
+                    activeThumbColor: AppTheme.primaryGreen,
+                  ),
+                ),
+                if (settings.visualizerArtworkGradient)
+                  ListTile(
+                    leading: const Icon(Icons.style_outlined),
+                    title: const Text('Background Style'),
+                    trailing: DropdownButton<VisualizerBackdropStyle>(
+                      value: VisualizerBackdropStyle.fromId(
+                        settings.visualizerBackdropStyle,
+                      ),
+                      underline: const SizedBox.shrink(),
+                      items: [
+                        for (final style in VisualizerBackdropStyle.menuOrder)
+                          DropdownMenuItem(
+                            value: style,
+                            child: Text(style.label),
+                          ),
+                      ],
+                      onChanged: (style) {
+                        if (style != null) {
+                          settings.setVisualizerBackdropStyle(style.name);
+                        }
+                      },
+                    ),
+                  ),
+                if (settings.visualizerArtworkGradient)
+                  ListTile(
+                    leading: const Icon(Icons.palette_outlined),
+                    title: const Text('Use Album Cover Palette'),
+                    subtitle: const Text('Off uses the preset colors'),
+                    trailing: _ThemedSwitch(
+                      value: settings.visualizerCoverPalette,
+                      onChanged: settings.setVisualizerCoverPalette,
+                      activeThumbColor: AppTheme.primaryGreen,
+                    ),
+                  ),
+                if (settings.visualizerArtworkGradient &&
+                    (settings.visualizerCoverPalette ||
+                        settings.visualizerBackdropStyle == 'cover'))
+                  ListTile(
+                    leading: const Icon(Icons.color_lens_outlined),
+                    title: const Text('Cover Color Strength'),
+                    subtitle: Text(
+                      '${(settings.visualizerColorStrength * 100).round()}%',
+                    ),
+                    trailing: SizedBox(
+                      width: 128,
+                      child: Slider(
+                        value: settings.visualizerColorStrength,
+                        divisions: 20,
+                        label:
+                            '${(settings.visualizerColorStrength * 100).round()}%',
+                        activeColor: AppTheme.primaryGreen,
+                        onChanged: settings.setVisualizerColorStrength,
+                      ),
+                    ),
+                  ),
+                if (settings.visualizerArtworkGradient)
+                  ListTile(
+                    leading: const Icon(Icons.multitrack_audio_rounded),
+                    title: const Text('Audio-reactive background'),
+                    subtitle: const Text('Move the background with the music'),
+                    trailing: _ThemedSwitch(
+                      value: settings.visualizerBackgroundBend,
+                      onChanged: settings.setVisualizerBackgroundBend,
+                      activeThumbColor: AppTheme.primaryGreen,
+                    ),
+                  ),
+                ListTile(
+                  leading: const Icon(Icons.bubble_chart_rounded),
+                  title: const Text('Strong orb deformation'),
+                  subtitle: const Text(
+                    'Move the orb more strongly with the music',
+                  ),
+                  trailing: _ThemedSwitch(
+                    value: settings.visualizerOrbBend,
+                    onChanged: settings.setVisualizerOrbBend,
+                    activeThumbColor: AppTheme.primaryGreen,
+                  ),
+                ),
+                if (showIosFeatures)
+                  ListTile(
+                    leading: const Icon(Icons.lock_outline),
+                    title: const Text('Lock Screen Preset Artwork'),
+                    subtitle: const Text(
+                      'Show a still of the selected background around the cover in iPhone media controls',
+                    ),
+                    trailing: _ThemedSwitch(
+                      value: settings.lockScreenPresetArtwork,
+                      onChanged: settings.setLockScreenPresetArtwork,
+                      activeThumbColor: AppTheme.primaryGreen,
+                    ),
+                  ),
+                if (showIosFeatures) ...[
+                  ListTile(
+                    leading: const Icon(Icons.movie_outlined),
+                    title: const Text('Private Video Backdrops'),
+                    subtitle: const Text(
+                      'Loop your own videos silently in Now Playing',
+                    ),
+                    trailing: _ThemedSwitch(
+                      value: settings.privateVideoBackdrops,
+                      onChanged: settings.setPrivateVideoBackdrops,
+                      activeThumbColor: AppTheme.primaryGreen,
+                    ),
+                  ),
+                  Selector<AudioPlayerService, Track?>(
+                    selector: (_, player) => player.currentTrack,
+                    builder: (context, track, _) {
+                      return ListTile(
+                        leading: const Icon(Icons.video_file_outlined),
+                        title: const Text('Manage Video for Current Song'),
+                        subtitle: Text(
+                          track == null
+                              ? 'Play a song first'
+                              : '${track.title} • ${track.artist}',
+                        ),
+                        enabled: track != null,
+                        onTap: track == null
+                            ? null
+                            : () => showPrivateVideoOptions(context, track),
+                      );
+                    },
+                  ),
+                ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.graphic_eq_rounded, size: 22),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Audio Visualiser',
+                                  style: TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                Text(
+                                  AudioVisualizerView.labelFor(
+                                    settings.visualizerStyle,
+                                  ),
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: isDark
+                                        ? Colors.white60
+                                        : Colors.black54,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final style in AudioVisualizerView.styles)
+                            ChoiceChip(
+                              label: Text(style.label),
+                              selected: settings.visualizerStyle == style.id,
+                              selectedColor: AppTheme.primaryGreen.withValues(
+                                alpha: isDark ? 0.22 : 0.18,
+                              ),
+                              labelStyle: TextStyle(
+                                fontWeight: settings.visualizerStyle == style.id
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: settings.visualizerStyle == style.id
+                                    ? AppTheme.primaryGreen
+                                    : (isDark
+                                          ? Colors.white70
+                                          : Colors.black87),
+                              ),
+                              onSelected: (_) =>
+                                  settings.setVisualizerStyle(style.id),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ]
+              .map(
+                (item) =>
+                    Material(type: MaterialType.transparency, child: item),
+              )
+              .toList(),
+    );
+  }
+}
 class _SettingsSection extends StatelessWidget {
   final String title;
   final bool isDark;
+  final bool preserveTitleCase;
   final List<Widget> children;
 
   const _SettingsSection({
     required this.title,
     required this.isDark,
     required this.children,
+    this.preserveTitleCase = false,
   });
 
   @override
@@ -3239,8 +3322,11 @@ class _SettingsSection extends StatelessWidget {
         header: Padding(
           padding: const EdgeInsets.only(left: 6, bottom: 8),
           child: Text(
-            title.toUpperCase(),
+            preserveTitleCase ? title : title.toUpperCase(),
             style: TextStyle(
+              fontFamily: preserveTitleCase
+                  ? Theme.of(context).textTheme.bodyMedium?.fontFamily
+                  : null,
               color: isDark ? Colors.white54 : Colors.black54,
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
@@ -3270,8 +3356,13 @@ class _SettingsSection extends StatelessWidget {
             bottom: 8,
           ),
           child: Text(
-            uiStyle == AppUiStyle.aurora ? title : title.toUpperCase(),
+            preserveTitleCase || uiStyle == AppUiStyle.aurora
+                ? title
+                : title.toUpperCase(),
             style: TextStyle(
+              fontFamily: preserveTitleCase
+                  ? Theme.of(context).textTheme.bodyMedium?.fontFamily
+                  : null,
               color: uiStyle == AppUiStyle.aurora
                   ? scheme.primary
                   : (isDark ? Colors.white54 : Colors.black54),
