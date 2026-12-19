@@ -36,6 +36,7 @@ import 'package:silky_scroll/silky_scroll.dart';
 import '../addons/addons_screen.dart';
 import '../player/player_seekbar.dart';
 import '../player/widgets/audio_visualizer_layer.dart';
+import '../player/widgets/particle_orb_visualizer.dart' show VisualizerBackdropStyle;
 import '../player/widgets/private_video_backdrop.dart';
 import '../../core/models/models.dart' show Track;
 import '../shared/update_dialog.dart';
@@ -1587,6 +1588,49 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
                   activeThumbColor: AppTheme.primaryGreen,
                 ),
               ),
+              if (settings.visualizerArtworkGradient)
+                ListTile(
+                  leading: const Icon(Icons.style_outlined),
+                  title: const Text('Background Style'),
+                  trailing: DropdownButton<VisualizerBackdropStyle>(
+                    value: VisualizerBackdropStyle.fromId(settings.visualizerBackdropStyle),
+                    underline: const SizedBox.shrink(),
+                    items: [
+                      for (final style in VisualizerBackdropStyle.values)
+                        DropdownMenuItem(value: style, child: Text(style.label)),
+                    ],
+                    onChanged: (style) {
+                      if (style != null) settings.setVisualizerBackdropStyle(style.name);
+                    },
+                  ),
+                ),
+              if (settings.visualizerArtworkGradient)
+                ListTile(
+                  leading: const Icon(Icons.palette_outlined),
+                  title: const Text('Use Album Cover Palette'),
+                  subtitle: const Text('Off uses the preset colors'),
+                  trailing: _ThemedSwitch(
+                    value: settings.visualizerCoverPalette,
+                    onChanged: settings.setVisualizerCoverPalette,
+                    activeThumbColor: AppTheme.primaryGreen,
+                  ),
+                ),
+              if (settings.visualizerArtworkGradient)
+                ListTile(
+                  leading: const Icon(Icons.color_lens_outlined),
+                  title: const Text('Cover Color Strength'),
+                  subtitle: Text('${(settings.visualizerColorStrength * 100).round()}%'),
+                  trailing: SizedBox(
+                    width: 128,
+                    child: Slider(
+                      value: settings.visualizerColorStrength,
+                      divisions: 20,
+                      label: '${(settings.visualizerColorStrength * 100).round()}%',
+                      activeColor: AppTheme.primaryGreen,
+                      onChanged: settings.setVisualizerColorStrength,
+                    ),
+                  ),
+                ),
             ],
             ListTile(
               leading: const Icon(Icons.rounded_corner_rounded),
