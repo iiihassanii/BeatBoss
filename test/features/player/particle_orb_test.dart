@@ -34,6 +34,30 @@ Future<Uint8List> _capture(WidgetTester tester, String name) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('the explicitly requested eleven shader choices are first in the menu',
+      () {
+    expect(
+        VisualizerBackdropStyle.menuOrder
+            .skip(1)
+            .take(11)
+            .map((style) => style.label),
+        [
+          'Mesh',
+          'Grain',
+          'Grain: Sunset',
+          'Grain: Pastel',
+          'Mesh: Aurora',
+          'Mesh: Citrus',
+          'Warp',
+          'Voronoi',
+          'Swirl',
+          'Radial',
+          'Neuro',
+        ]);
+    expect(VisualizerBackdropStyle.menuOrder.toSet(),
+        VisualizerBackdropStyle.values.toSet());
+  });
+
   test('visualizer settings persist independently and restore the prior style',
       () async {
     final dir =
