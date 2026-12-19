@@ -662,6 +662,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                   IgnorePointer(
                     child: ActualShaderBackdrop(
                       scheme: artwork ?? Theme.of(context).colorScheme,
+                      imageUrl: track.displayImage,
                       style: VisualizerBackdropStyle.fromId(
                           settings.visualizerBackdropStyle),
                       strength: settings.visualizerColorStrength,
@@ -903,39 +904,45 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                               Expanded(
                                 child: Stack(
                                   fit: StackFit.expand,
+                                  clipBehavior: Clip.none,
                                   children: [
-                                    ArtworkSwipeDeck(
-                                      trackKey: track.id,
-                                      onNext: player.nextTrack,
-                                      onPrevious: player.previousTrack,
-                                      child: ShaderMask(
-                                        blendMode: BlendMode.dstIn,
-                                        shaderCallback: (bounds) =>
-                                            const LinearGradient(
-                                          begin: Alignment.topCenter,
-                                          end: Alignment.bottomCenter,
-                                          colors: [
-                                            Colors.white,
-                                            Colors.white,
-                                            Color(0xAFFFFFFF),
-                                            Colors.transparent
-                                          ],
-                                          stops: [0, 0.72, 0.86, 1],
-                                        ).createShader(bounds),
-                                        child: AnimatedArtworkScope(
-                                          track: track,
-                                          enabled: settings.animatedCoverArt,
-                                          isPlaying: snap.isPlaying,
-                                          builder: (context, videoCtrl) =>
-                                              Stack(
-                                            fit: StackFit.expand,
-                                            children: [
-                                              _liquidArt(track.displayImage,
-                                                  width, 0, isDark),
-                                              AnimatedArtworkSurface(
-                                                  controller: videoCtrl,
-                                                  fit: BoxFit.cover),
+                                    // Let the artwork fade behind the title area
+                                    // without moving the slider or lower controls.
+                                    Positioned.fill(
+                                      bottom: -52,
+                                      child: ArtworkSwipeDeck(
+                                        trackKey: track.id,
+                                        onNext: player.nextTrack,
+                                        onPrevious: player.previousTrack,
+                                        child: ShaderMask(
+                                          blendMode: BlendMode.dstIn,
+                                          shaderCallback: (bounds) =>
+                                              const LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              Colors.white,
+                                              Colors.white,
+                                              Color(0xAFFFFFFF),
+                                              Colors.transparent
                                             ],
+                                            stops: [0, 0.76, 0.89, 1],
+                                          ).createShader(bounds),
+                                          child: AnimatedArtworkScope(
+                                            track: track,
+                                            enabled: settings.animatedCoverArt,
+                                            isPlaying: snap.isPlaying,
+                                            builder: (context, videoCtrl) =>
+                                                Stack(
+                                              fit: StackFit.expand,
+                                              children: [
+                                                _liquidArt(track.displayImage,
+                                                    width, 0, isDark),
+                                                AnimatedArtworkSurface(
+                                                    controller: videoCtrl,
+                                                    fit: BoxFit.cover),
+                                              ],
+                                            ),
                                           ),
                                         ),
                                       ),
