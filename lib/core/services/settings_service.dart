@@ -44,6 +44,7 @@ class SettingsService extends ChangeNotifier {
   static const String _keyVisualizerColorStrength = 'visualizer_color_strength';
   static const String _keyVisualizerBackdropStyle = 'visualizer_backdrop_style';
   static const String _keyVisualizerCoverPalette = 'visualizer_cover_palette';
+  static const String _keyLiquidVoiceOrbCoverPalette = 'liquid_voice_orb_cover_palette';
   static const String _keyUseDynamicPlayerColors = 'dynamic_player_colors';
   static const String _keyCompactTrackList = 'compact_track_list';
   static const String _keyPlayerArtRadius = 'player_art_radius';
@@ -232,6 +233,23 @@ class SettingsService extends ChangeNotifier {
 
   Future<void> setVisualizerBackdropStyle(String value) async {
     await _box.put(_keyVisualizerBackdropStyle, value);
+    notifyListeners();
+  }
+
+  /// Choosing a background in the visualizer also turns the backdrop on.
+  Future<void> selectVisualizerBackdrop(String value) async {
+    await _box.putAll({
+      _keyVisualizerBackdropStyle: value,
+      _keyVisualizerArtworkGradient: true,
+    });
+    notifyListeners();
+  }
+
+  bool get liquidVoiceOrbCoverPalette =>
+      _box.get(_keyLiquidVoiceOrbCoverPalette, defaultValue: true) == true;
+
+  Future<void> setLiquidVoiceOrbCoverPalette(bool enabled) async {
+    await _box.put(_keyLiquidVoiceOrbCoverPalette, enabled);
     notifyListeners();
   }
 

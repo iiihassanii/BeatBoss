@@ -76,24 +76,9 @@ class LocalLibraryService extends ChangeNotifier {
     if (!_initialized) return [];
 
     final List<MusicLibrary> libs = [];
-    for (var key in _metaBox.keys) {
-      final kStr = key.toString();
-      if (kStr.startsWith('__')) continue;
-      final data = _metaBox.get(key);
-      if (data != null && data is Map) {
-        // Build Track count manually to ensure accuracy
-        final tracksData = _tracksBox.get(key);
-        int trackCount = 0;
-        if (tracksData != null && tracksData is List) {
-          trackCount = tracksData.length;
-        }
-
-        libs.add(MusicLibrary(
-          id: kStr,
-          name: data['name'] ?? 'Unnamed',
-          trackCount: trackCount,
-        ));
-      }
+    for (final key in _metaBox.keys) {
+      final library = _readLibrary(key);
+      if (library != null) libs.add(library);
     }
     final order = _getRawOrder();
     if (order.isNotEmpty) {
@@ -108,6 +93,40 @@ class LocalLibraryService extends ChangeNotifier {
       return libs;
     }
     return libs..sort((a, b) => a.name.compareTo(b.name));
+  }
+
+  MusicLibrary? getLibrary(String libraryId) => _readLibrary(libraryId);
+
+  MusicLibrary? _readLibrary(dynamic key) {
+    final libraryId = key.toString();
+    if (!_initialized || libraryId.startsWith('__')) return null;
+    final data = _metaBox.get(key);
+    if (data is! Map) return null;
+    final tracks = _tracksBox.get(libraryId);
+    return MusicLibrary(
+      id: libraryId,
+      name: data['name'] ?? 'Unnamed',
+      trackCount: tracks is List ? tracks.length : 0,
+    );
+  }
+
+  /// Read up to [limit] distinct stored covers without decoding a long playlist.
+  List<String> getLibraryCovers(String libraryId, {int limit = 4}) {
+    if (!_initialized || limit <= 0) return const [];
+    final records = _tracksBox.get(libraryId);
+    if (records is! List) return const [];
+    final covers = <String>{};
+    for (final record in records.whereType<Map>()) {
+      final raw = record['albumCover'] ?? record['artworkURL'] ??
+          record['artworkUrl'] ?? record['image'] ?? record['cover'];
+      if (raw is String && raw.trim().isNotEmpty) {
+        // Use the same cover sizing as the Library and Now Playing screens.
+        final image = Track(id: '', title: '', artist: '', albumCover: raw.trim()).displayImage;
+        covers.add(image);
+        if (covers.length >= limit) break;
+      }
+    }
+    return covers.toList(growable: false);
   }
 
   // ========== PLAYLIST FOLDERS & ORDERING ==========

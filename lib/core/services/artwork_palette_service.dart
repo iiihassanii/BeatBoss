@@ -3,6 +3,8 @@ import 'dart:collection';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../utils/platform_helper.dart';
+
 /// A small least-recently-used map. Reading a key makes it the newest entry,
 /// and adding past [capacity] drops the oldest one.
 class LruCache<K, V> {
@@ -58,12 +60,19 @@ class ArtworkPaletteService {
 
   Future<ColorScheme?> _build(String url, Brightness brightness) async {
     try {
+      final uri = Uri.tryParse(url);
+      final ImageProvider provider;
+      if (uri?.scheme == 'https' || uri?.scheme == 'http') {
+        provider = CachedNetworkImageProvider(url, maxWidth: 64);
+      } else {
+        final path = uri?.scheme == 'file' ? uri!.toFilePath() : url;
+        if (!PlatformHelper.fileExists(path)) return null;
+        final local = PlatformHelper.buildLocalFileImage(path);
+        if (local is! Image) return null;
+        provider = local.image;
+      }
       return await ColorScheme.fromImageProvider(
-        provider: ResizeImage(
-          CachedNetworkImageProvider(url, maxWidth: 64),
-          width: 32,
-          height: 32,
-        ),
+        provider: ResizeImage(provider, width: 32, height: 32),
         brightness: brightness,
       );
     } catch (e) {
