@@ -26,12 +26,16 @@ import 'package:silky_scroll/silky_scroll.dart';
 import '../favourites/favourites_screen.dart';
 import '../downloads/downloads_screen.dart';
 import '../import/playlist_import_dialog.dart';
+import '../player/player_bar.dart';
 import '../shared/addon_detail_screen.dart';
 import '../../core/services/stream_cache_service.dart';
 import 'cache_screen.dart';
 
 class LibraryScreen extends StatefulWidget {
-  const LibraryScreen({super.key});
+  const LibraryScreen({super.key, this.openLocalPlaylistId});
+
+  /// A standalone detail route, such as a playlist opened from Home.
+  final String? openLocalPlaylistId;
 
   @override
   State<LibraryScreen> createState() => _LibraryScreenState();
@@ -55,6 +59,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.openLocalPlaylistId != null) return;
     _loadAddonLibraries();
 
     // Capture service to avoid context lookup after unmount
@@ -70,7 +75,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
     // Safely remove listener - if we have access to context here, it's usually okay,
     // but we check mounted to be sure.
     try {
-      context.read<AddonService>().removeListener(_onAddonChanged);
+      if (widget.openLocalPlaylistId == null) {
+        context.read<AddonService>().removeListener(_onAddonChanged);
+      }
     } catch (_) {}
     super.dispose();
   }
@@ -223,12 +230,43 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
     final isDark = settings.isDarkMode;
+    if (widget.openLocalPlaylistId case final id?) {
+      final local = context.watch<LocalLibraryService>();
+      final playlist = local.getLibrary(id);
+      if (playlist == null) {
+        return Scaffold(
+          appBar: AppBar(title: Text(AppStrings.of(context).localPlaylistLabel)),
+          body: Center(child: Text(AppStrings.of(context).noTracksInPlaylist)),
+          bottomNavigationBar: const PlayerBar(avoidBottomInset: true),
+        );
+      }
+      final tracks = local.getLibraryTracks(id);
+      return Scaffold(
+        body: SafeArea(
+          bottom: false,
+          child: _buildLibraryDetail(
+            isDark, settings, library: playlist, local: true, tracks: tracks,
+            onBack: () => Navigator.of(context).maybePop(),
+            onRemove: (index) async {
+              final track = tracks[index];
+              if (await local.removeTrackFromLibrary(id, track.id) && context.mounted) {
+                AppToast.show(context, AppStrings.of(context).removedFromLibrary(track.title));
+              }
+            },
+          ),
+        ),
+        bottomNavigationBar: const PlayerBar(avoidBottomInset: true),
+      );
+    }
     final addonService = context.watch<AddonService>();
     final hasAddonLibrary = addonService.supportsLibrary;
     final hasCache = context.watch<StreamCacheService>().isSupported;
 
     if (_selectedLibrary != null) {
-      return _buildLibraryDetail(isDark, settings);
+      return _buildLibraryDetail(
+        isDark, settings, library: _selectedLibrary!, local: _isLocalSelected,
+        tracks: _libraryTracks, onBack: _goBack, onRemove: _removeTrackFromLibrary,
+      );
     }
     if (_selectedLocalFolder != null) {
       return _buildLocalFolderDetail(isDark, settings, _selectedLocalFolder!);
@@ -2514,9 +2552,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   // ========== LIBRARY DETAILS ==========
-  Widget _buildLibraryDetail(bool isDark, SettingsService settings) {
+  Widget _buildLibraryDetail(bool isDark, SettingsService settings, {
+    required MusicLibrary library,
+    required bool local,
+    required List<Track>? tracks,
+    required VoidCallback onBack,
+    required ValueChanged<int> onRemove,
+  }) {
     final player = context.read<AudioPlayerService>();
-    final tracks = _libraryTracks;
     final hasTracks = tracks != null && tracks.isNotEmpty;
     final s = AppStrings.of(context);
     final totalSecs = tracks?.fold<int>(
@@ -2542,7 +2585,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               IconButton(
                 icon: const Icon(Icons.arrow_back_rounded),
                 color: isDark ? Colors.white : Colors.black,
-                onPressed: _goBack,
+                onPressed: onBack,
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -2550,7 +2593,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _selectedLibrary!.name,
+                      library.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -2562,7 +2605,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     const SizedBox(height: 2),
                     Text(
                       [
-                        _isLocalSelected
+                        local
                             ? s.localPlaylistLabel
                             : s.cloudPlaylistLabel,
                         if (tracks != null) s.nSongs(tracks.length),
@@ -2628,7 +2671,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     );
                   },
                 ),
-                if (_isLocalSelected)
+                if (local)
                   IconButton(
                     icon: const Icon(Icons.cloud_upload_outlined),
                     color: AppTheme.primaryGreen,
@@ -2663,10 +2706,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
                               track: tracks[index],
                               tracks: tracks,
                               index: index,
-                              libraryId: _selectedLibrary!.id,
+                              libraryId: library.id,
                               onPlay: () =>
                                   player.playAll(tracks.sublist(index)),
-                              onRemove: () => _removeTrackFromLibrary(index),
+                              onRemove: () => onRemove(index),
                             );
                           },
                         ),
