@@ -36,6 +36,8 @@ import 'package:silky_scroll/silky_scroll.dart';
 import '../addons/addons_screen.dart';
 import '../player/player_seekbar.dart';
 import '../player/widgets/audio_visualizer_layer.dart';
+import '../player/widgets/private_video_backdrop.dart';
+import '../../core/models/models.dart' show Track;
 import '../shared/update_dialog.dart';
 import 'logs_screen.dart';
 
@@ -1564,6 +1566,28 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
                   ],
                 ),
               ),
+            if (!kIsWeb) ...[
+              ListTile(
+                leading: const Icon(Icons.blur_circular_rounded),
+                title: const Text('Particle Orb'),
+                subtitle: const Text('Use the audio-reactive dotted sphere'),
+                trailing: _ThemedSwitch(
+                  value: settings.useParticleOrb,
+                  onChanged: settings.setUseParticleOrb,
+                  activeThumbColor: AppTheme.primaryGreen,
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.gradient_rounded),
+                title: const Text('Animated Cover Colors'),
+                subtitle: const Text('Use the current cover for the visualizer background'),
+                trailing: _ThemedSwitch(
+                  value: settings.visualizerArtworkGradient,
+                  onChanged: settings.setVisualizerArtworkGradient,
+                  activeThumbColor: AppTheme.primaryGreen,
+                ),
+              ),
+            ],
             ListTile(
               leading: const Icon(Icons.rounded_corner_rounded),
               title: Text(s.coverArtCorners),
@@ -1614,6 +1638,32 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
                 activeThumbColor: AppTheme.primaryGreen,
               ),
             ),
+            if (PlatformHelper.isIOS) ...[
+              ListTile(
+                leading: const Icon(Icons.movie_outlined),
+                title: const Text('Private Video Backdrops'),
+                subtitle: const Text('Loop your own videos silently in Now Playing'),
+                trailing: _ThemedSwitch(
+                  value: settings.privateVideoBackdrops,
+                  onChanged: settings.setPrivateVideoBackdrops,
+                  activeThumbColor: AppTheme.primaryGreen,
+                ),
+              ),
+              Selector<AudioPlayerService, Track?>(
+                selector: (_, player) => player.currentTrack,
+                builder: (context, track, _) {
+                  return ListTile(
+                    leading: const Icon(Icons.video_file_outlined),
+                    title: const Text('Manage Video for Current Song'),
+                    subtitle: Text(track == null
+                        ? 'Play a song first'
+                        : '${track.title} • ${track.artist}'),
+                    enabled: track != null,
+                    onTap: track == null ? null : () => showPrivateVideoOptions(context, track),
+                  );
+                },
+              ),
+            ],
             ListTile(
               leading: const Icon(Icons.blur_on_outlined),
               title: Text(s.backgroundBlur),
