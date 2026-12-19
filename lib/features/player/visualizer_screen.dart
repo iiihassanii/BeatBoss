@@ -132,7 +132,10 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
                   children: [
               if (settings.visualizerArtworkGradient)
                 Positioned.fill(
-                  child: VisualizerArtworkBackdrop(scheme: scheme),
+                  child: VisualizerArtworkBackdrop(
+                    scheme: scheme,
+                    strength: settings.visualizerColorStrength,
+                  ),
                 )
               else ...[
                 if (track?.albumCover != null && track!.albumCover!.isNotEmpty)
