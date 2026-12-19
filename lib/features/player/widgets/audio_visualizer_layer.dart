@@ -10,6 +10,7 @@ import 'package:waveforms_audio/waveforms_audio.dart';
 import '../../../core/services/audio_player_service.dart';
 import '../../../core/services/settings_service.dart';
 import 'particle_orb_visualizer.dart';
+import 'liquid_voice_orb.dart';
 
 class VisualizerStyleOption {
   final String id;
@@ -40,6 +41,7 @@ class AudioVisualizerView extends StatefulWidget {
   static const List<VisualizerStyleOption> styles = [
     VisualizerStyleOption('off', 'Off'),
     VisualizerStyleOption('particleOrb', 'Particle Orb'),
+    VisualizerStyleOption('voiceOrb', 'Liquid Voice Orb'),
     VisualizerStyleOption('bars', 'Spectrum Bars'),
     VisualizerStyleOption('upwardBars', 'Upward Bars'),
     VisualizerStyleOption('mirrorSpectrum', 'Mirror Spectrum'),
@@ -275,7 +277,7 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
             Theme.of(context).colorScheme.secondary,
           ];
 
-    if (styleId == 'particleOrb') {
+    if (styleId == 'particleOrb' || styleId == 'voiceOrb') {
       _stopListening();
       final player = context.read<AudioPlayerService>();
       final (mode, trackId) =
@@ -289,13 +291,20 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
           p.currentTrack?.id,
         ),
       );
-      final orb = ParticleOrbVisualizer(
-        levels: _levelsFrom(player.pcmStream),
-        mode: mode,
-        colors: colors,
-        motionPreset: widget.motionPreset,
-        sourceKey: trackId,
-      );
+      final orb = styleId == 'voiceOrb'
+          ? LiquidVoiceOrb(
+              levels: _levelsFrom(player.pcmStream),
+              mode: mode,
+              motionPreset: widget.motionPreset,
+              sourceKey: trackId,
+            )
+          : ParticleOrbVisualizer(
+              levels: _levelsFrom(player.pcmStream),
+              mode: mode,
+              colors: colors,
+              motionPreset: widget.motionPreset,
+              sourceKey: trackId,
+            );
       return widget.height == null
           ? SizedBox.expand(child: orb)
           : SizedBox(height: widget.height, width: double.infinity, child: orb);

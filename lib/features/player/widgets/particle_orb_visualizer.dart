@@ -337,6 +337,26 @@ enum VisualizerBackdropStyle {
   final String label;
   final int? first, second, third, fourth;
 
+  static const preferred = [
+    cover,
+    mesh,
+    grain,
+    grainSunset,
+    grainPastel,
+    meshAurora,
+    meshCitrus,
+    warp,
+    voronoi,
+    swirl,
+    radial,
+    neuro,
+  ];
+
+  static final menuOrder = List<VisualizerBackdropStyle>.unmodifiable([
+    ...preferred,
+    ...values.where((style) => !preferred.contains(style)),
+  ]);
+
   bool get textured =>
       this == grain || this == grainSunset || this == grainPastel;
   bool get stationary =>
