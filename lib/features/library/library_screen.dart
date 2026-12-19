@@ -697,17 +697,20 @@ class _LibraryScreenState extends State<LibraryScreen> {
           title,
           isDark,
           settings,
-          actions: section == 'local_folders'
-              ? [
-                  IconButton(
-                    tooltip: s.attachFolder,
-                    icon: Icon(Icons.create_new_folder_outlined,
-                        color: isDark ? Colors.white : Colors.black),
-                    onPressed: () =>
-                        context.read<LocalFolderService>().attachFolder(),
-                  ),
-                ]
-              : const [],
+          actions: section == 'playlists' &&
+                  settings.uiStyle == AppUiStyle.liquid
+              ? _liquidPlaylistListActions()
+              : section == 'local_folders'
+                  ? [
+                      IconButton(
+                        tooltip: s.attachFolder,
+                        icon: Icon(Icons.create_new_folder_outlined,
+                            color: isDark ? Colors.white : Colors.black),
+                        onPressed: () =>
+                            context.read<LocalFolderService>().attachFolder(),
+                      ),
+                    ]
+                  : const [],
         ),
         Expanded(child: body),
       ],
@@ -890,43 +893,116 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   // ========== LOCAL LIBRARY LIST ==========
+  Future<void> _importLocalPlaylists(String choice) async {
+    final strings = AppStrings.of(context);
+    final localService = context.read<LocalLibraryService>();
+    if (choice == 'json') {
+      final imported = await localService.importLibraries();
+      if (mounted && imported > 0) {
+        AppToast.show(context, strings.importedPlaylistsCount(imported));
+      }
+    } else if (choice == 'url_csv' && mounted) {
+      PlaylistImportDialog.show(context);
+    }
+  }
+
+  Future<void> _exportLocalPlaylists(String choice) async {
+    final strings = AppStrings.of(context);
+    final localService = context.read<LocalLibraryService>();
+    final path = choice == 'csv'
+        ? await localService.exportLibrariesCsv()
+        : await localService.exportLibraries();
+    if (mounted && path != null) {
+      AppToast.show(context, strings.exportedToPath(path));
+    }
+  }
+
+  List<Widget> _liquidPlaylistListActions() {
+    final strings = AppStrings.of(context);
+    final entries =
+        context.watch<LocalLibraryService>().getTopLevelPlaylistEntries();
+    return [
+      if (entries.length > 1) ...[
+        _liquidPlaylistAction(
+          icon: _reorderingPlaylists
+              ? CupertinoIcons.check_mark
+              : CupertinoIcons.arrow_up_arrow_down,
+          tooltip: _reorderingPlaylists ? strings.doneLabel : 'Reorder',
+          emphasized: _reorderingPlaylists,
+          onTap: () =>
+              setState(() => _reorderingPlaylists = !_reorderingPlaylists),
+        ),
+        const SizedBox(width: 8),
+      ],
+      GlassPullDownButton(
+        semanticLabel: '${strings.playlists} · ${strings.settings}',
+        menuSemanticLabel: '${strings.playlists} · ${strings.settings}',
+        buttonWidth: 40,
+        buttonHeight: 40,
+        icon: const Icon(CupertinoIcons.line_horizontal_3, size: 19),
+        items: [
+          GlassMenuItem(
+            title: strings.newPlaylist,
+            icon: const Icon(CupertinoIcons.add),
+            onTap: () => _showCreateLibraryDialog(isLocal: true),
+          ),
+          GlassMenuItem(
+            title: strings.importLabel,
+            icon: const Icon(CupertinoIcons.square_arrow_down),
+            onTap: () {},
+            submenu: [
+              GlassMenuItem(
+                title: strings.importCsvOrUrl,
+                icon: const Icon(CupertinoIcons.link),
+                onTap: () => _importLocalPlaylists('url_csv'),
+              ),
+              GlassMenuItem(
+                title: strings.importJsonBackup,
+                icon: const Icon(CupertinoIcons.doc),
+                onTap: () => _importLocalPlaylists('json'),
+              ),
+            ],
+          ),
+          GlassMenuItem(
+            title: strings.exportLabel,
+            icon: const Icon(CupertinoIcons.square_arrow_up),
+            onTap: () {},
+            submenu: [
+              GlassMenuItem(
+                title: strings.exportAllCsv,
+                icon: const Icon(CupertinoIcons.table),
+                onTap: () => _exportLocalPlaylists('csv'),
+              ),
+              GlassMenuItem(
+                title: strings.exportJsonBackup,
+                icon: const Icon(CupertinoIcons.doc),
+                onTap: () => _exportLocalPlaylists('json'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ];
+  }
+
   Widget _buildLocalLibraryList(bool isDark, SettingsService settings) {
     final localService = context.watch<LocalLibraryService>();
     final entries = localService.getTopLevelPlaylistEntries();
+    final liquid = settings.uiStyle == AppUiStyle.liquid;
+    final bottomClearance =
+        liquid ? LiquidGlassTheme.scrollBottomClearance(context, base: 4) : 0.0;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              if (settings.uiStyle == AppUiStyle.liquid)
-                GlassButton.custom(
-                  onTap: () => _showCreateLibraryDialog(isLocal: true),
-                  style: GlassButtonStyle.prominent,
-                  shape: const LiquidRoundedSuperellipse(borderRadius: 19),
-                  height: 38,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(CupertinoIcons.add, size: 17),
-                        const SizedBox(width: 6),
-                        Text(
-                          AppStrings.of(context).newPlaylist,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w700, fontSize: 13),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              else
+          if (!liquid) ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
                 ElevatedButton.icon(
                   onPressed: () => _showCreateLibraryDialog(isLocal: true),
                   icon: const Icon(Icons.add_rounded, size: 18),
@@ -943,148 +1019,132 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         fontWeight: FontWeight.w700, fontSize: 13),
                   ),
                 ),
-              PopupMenuButton<String>(
-                onSelected: (choice) async {
-                  final s = AppStrings.of(context);
-                  if (choice == 'json') {
-                    final imported = await localService.importLibraries();
-                    if (mounted && imported > 0) {
-                      AppToast.show(
-                          context, s.importedPlaylistsCount(imported));
-                    }
-                  } else if (choice == 'url_csv') {
-                    if (mounted) PlaylistImportDialog.show(context);
-                  }
-                },
-                itemBuilder: (ctx) {
-                  final s = AppStrings.of(ctx);
-                  return [
-                    PopupMenuItem(
-                      value: 'url_csv',
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: ListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          leading:
-                              const Icon(Icons.table_chart_outlined, size: 18),
-                          title: Text(s.importCsvOrUrl),
+                PopupMenuButton<String>(
+                  onSelected: _importLocalPlaylists,
+                  itemBuilder: (ctx) {
+                    final s = AppStrings.of(ctx);
+                    return [
+                      PopupMenuItem(
+                        value: 'url_csv',
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.table_chart_outlined,
+                                size: 18),
+                            title: Text(s.importCsvOrUrl),
+                          ),
                         ),
                       ),
-                    ),
-                    PopupMenuItem(
-                      value: 'json',
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: ListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          leading:
-                              const Icon(Icons.data_object_rounded, size: 18),
-                          title: Text(s.importJsonBackup),
+                      PopupMenuItem(
+                        value: 'json',
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading:
+                                const Icon(Icons.data_object_rounded, size: 18),
+                            title: Text(s.importJsonBackup),
+                          ),
                         ),
                       ),
-                    ),
-                  ];
-                },
-                child: IgnorePointer(
-                  child: OutlinedButton.icon(
-                    onPressed: () {},
-                    icon: const Icon(Icons.file_download_outlined, size: 18),
-                    label: Text(AppStrings.of(context).importLabel),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: isDark ? Colors.white70 : Colors.black87,
-                      side: BorderSide(
-                        color: (isDark ? Colors.white : Colors.black)
-                            .withValues(alpha: 0.14),
+                    ];
+                  },
+                  child: IgnorePointer(
+                    child: OutlinedButton.icon(
+                      onPressed: () {},
+                      icon: const Icon(Icons.file_download_outlined, size: 18),
+                      label: Text(AppStrings.of(context).importLabel),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor:
+                            isDark ? Colors.white70 : Colors.black87,
+                        side: BorderSide(
+                          color: (isDark ? Colors.white : Colors.black)
+                              .withValues(alpha: 0.14),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 10),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20)),
                       ),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20)),
                     ),
                   ),
                 ),
-              ),
-              PopupMenuButton<String>(
-                onSelected: (choice) async {
-                  final s = AppStrings.of(context);
-                  final path = choice == 'csv'
-                      ? await localService.exportLibrariesCsv()
-                      : await localService.exportLibraries();
-                  if (mounted && path != null) {
-                    AppToast.show(context, s.exportedToPath(path));
-                  }
-                },
-                itemBuilder: (ctx) {
-                  final s = AppStrings.of(ctx);
-                  return [
-                    PopupMenuItem(
-                      value: 'csv',
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: ListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          leading:
-                              const Icon(Icons.table_chart_outlined, size: 18),
-                          title: Text(s.exportAllCsv),
+                PopupMenuButton<String>(
+                  onSelected: _exportLocalPlaylists,
+                  itemBuilder: (ctx) {
+                    final s = AppStrings.of(ctx);
+                    return [
+                      PopupMenuItem(
+                        value: 'csv',
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.table_chart_outlined,
+                                size: 18),
+                            title: Text(s.exportAllCsv),
+                          ),
                         ),
                       ),
-                    ),
-                    PopupMenuItem(
-                      value: 'json',
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: ListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          leading:
-                              const Icon(Icons.data_object_rounded, size: 18),
-                          title: Text(s.exportJsonBackup),
+                      PopupMenuItem(
+                        value: 'json',
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading:
+                                const Icon(Icons.data_object_rounded, size: 18),
+                            title: Text(s.exportJsonBackup),
+                          ),
                         ),
                       ),
-                    ),
-                  ];
-                },
-                child: IgnorePointer(
-                  child: OutlinedButton.icon(
-                    onPressed: () {},
-                    icon: const Icon(Icons.file_upload_outlined, size: 18),
-                    label: Text(AppStrings.of(context).exportLabel),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: isDark ? Colors.white70 : Colors.black87,
-                      side: BorderSide(
-                        color: (isDark ? Colors.white : Colors.black)
-                            .withValues(alpha: 0.14),
+                    ];
+                  },
+                  child: IgnorePointer(
+                    child: OutlinedButton.icon(
+                      onPressed: () {},
+                      icon: const Icon(Icons.file_upload_outlined, size: 18),
+                      label: Text(AppStrings.of(context).exportLabel),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor:
+                            isDark ? Colors.white70 : Colors.black87,
+                        side: BorderSide(
+                          color: (isDark ? Colors.white : Colors.black)
+                              .withValues(alpha: 0.14),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 10),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20)),
                       ),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20)),
                     ),
                   ),
                 ),
-              ),
-              if (entries.length > 1)
-                IconButton(
-                  tooltip: _reorderingPlaylists
-                      ? AppStrings.of(context).doneLabel
-                      : 'Reorder',
-                  icon: Icon(
-                    _reorderingPlaylists
-                        ? Icons.check_rounded
-                        : Icons.reorder_rounded,
-                    color: _reorderingPlaylists
-                        ? Theme.of(context).colorScheme.primary
-                        : (isDark ? Colors.white60 : Colors.black54),
+                if (entries.length > 1)
+                  IconButton(
+                    tooltip: _reorderingPlaylists
+                        ? AppStrings.of(context).doneLabel
+                        : 'Reorder',
+                    icon: Icon(
+                      _reorderingPlaylists
+                          ? Icons.check_rounded
+                          : Icons.reorder_rounded,
+                      color: _reorderingPlaylists
+                          ? Theme.of(context).colorScheme.primary
+                          : (isDark ? Colors.white60 : Colors.black54),
+                    ),
+                    onPressed: () => setState(
+                        () => _reorderingPlaylists = !_reorderingPlaylists),
                   ),
-                  onPressed: () => setState(
-                      () => _reorderingPlaylists = !_reorderingPlaylists),
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
+              ],
+            ),
+            const SizedBox(height: 16),
+          ],
           Expanded(
             child: entries.isEmpty
                 ? Center(
@@ -1117,6 +1177,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 : (_reorderingPlaylists
                     ? ReorderableListView.builder(
                         buildDefaultDragHandles: false,
+                        padding: liquid
+                            ? EdgeInsets.only(bottom: bottomClearance)
+                            : null,
                         itemCount: entries.length,
                         onReorder: (oldIndex, newIndex) => localService
                             .reorderTopLevelPlaylists(oldIndex, newIndex),
@@ -1160,6 +1223,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                             ListView.builder(
                           controller: controller,
                           physics: physics,
+                          padding: liquid
+                              ? EdgeInsets.only(bottom: bottomClearance)
+                              : null,
                           itemCount: entries.length,
                           itemBuilder: (context, index) {
                             final entry = entries[index];
@@ -1786,16 +1852,234 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }) {
     final addonService = context.read<AddonService>();
     final isSystem = !isLocal && addonService.isSystemLibrary(lib.name);
+    final liquid = settings.uiStyle == AppUiStyle.liquid;
     final radius = BorderRadius.circular(
-      settings.uiStyle == AppUiStyle.aurora
-          ? 16
-          : (settings.uiStyle == AppUiStyle.mornye
-              ? MornyeTheme.radiusCard
-              : settings.cardRadius),
+      liquid
+          ? LiquidGlassTheme.radiusMedium
+          : settings.uiStyle == AppUiStyle.aurora
+              ? 16
+              : (settings.uiStyle == AppUiStyle.mornye
+                  ? MornyeTheme.radiusCard
+                  : settings.cardRadius),
     );
     final s = AppStrings.of(context);
     final primary = Theme.of(context).colorScheme.primary;
 
+    final content = Material(
+      color: Colors.transparent,
+      borderRadius: radius,
+      child: InkWell(
+        borderRadius: radius,
+        onTap: () => _loadLibraryTracks(lib, isLocal),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              _buildCollageOrIcon(lib, isDark, isLocal, isSystem),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      lib.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: isDark ? Colors.white : Colors.black,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15.5,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      [
+                        isLocal
+                            ? s.localPlaylistLabel
+                            : (addonService.libraryAddonName != null
+                                ? '${s.cloudPlaylistLabel} · ${addonService.libraryAddonName}'
+                                : s.cloudPlaylistLabel),
+                        if (lib.trackCount != null) s.nSongs(lib.trackCount!),
+                      ].join(' · '),
+                      style: TextStyle(
+                        color: isDark ? Colors.white54 : Colors.black54,
+                        fontSize: 12.5,
+                      ),
+                      maxLines: liquid ? 1 : null,
+                      overflow: liquid ? TextOverflow.ellipsis : null,
+                    ),
+                  ],
+                ),
+              ),
+              if (trailingOverride != null)
+                trailingOverride
+              else if (!isSystem)
+                PopupMenuButton<String>(
+                  icon: Icon(
+                    liquid ? CupertinoIcons.ellipsis : Icons.more_vert_rounded,
+                    size: 20,
+                    color: liquid
+                        ? (isDark ? Colors.white70 : Colors.black54)
+                        : (isDark ? Colors.white38 : Colors.black38),
+                  ),
+                  onSelected: (value) async {
+                    if (value == 'rename') {
+                      _showEditLibraryDialog(lib, isLocal);
+                    } else if (value == 'change_cover' && isLocal) {
+                      final res = await FilePicker.platform.pickFiles(
+                        type: FileType.image,
+                      );
+                      final path = res?.files.single.path;
+                      if (path != null && mounted) {
+                        await context
+                            .read<LocalLibraryService>()
+                            .setLibraryArtwork(lib.id, path);
+                      }
+                    } else if (value == 'reset_cover' && isLocal) {
+                      await context
+                          .read<LocalLibraryService>()
+                          .setLibraryArtwork(lib.id, null);
+                    } else if (value == 'move_to_folder' && isLocal) {
+                      await _showMoveToFolderDialog(lib);
+                    } else if (value == 'move_out' &&
+                        isLocal &&
+                        insideFolderId != null) {
+                      await context
+                          .read<LocalLibraryService>()
+                          .removePlaylistFromFolder(lib.id, insideFolderId);
+                    } else if (value == 'export_csv') {
+                      final tracks = isLocal
+                          ? context
+                              .read<LocalLibraryService>()
+                              .getLibraryTracks(lib.id)
+                          : await context
+                              .read<AddonService>()
+                              .getLibraryTracks(lib.id);
+                      if (!mounted) return;
+                      final path = await context
+                          .read<LocalLibraryService>()
+                          .exportPlaylistCsv(lib.name, tracks);
+                      if (mounted && path != null) {
+                        AppToast.show(context, s.exportedToPath(path));
+                      }
+                    } else if (value == 'delete') {
+                      _confirmDeleteLibrary(lib, isLocal);
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'export_csv',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.table_chart_outlined, size: 18),
+                          const SizedBox(width: 10),
+                          Text(s.exportCsv),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'rename',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.edit_outlined, size: 18),
+                          const SizedBox(width: 10),
+                          Text(s.renameLabel),
+                        ],
+                      ),
+                    ),
+                    if (isLocal)
+                      const PopupMenuItem(
+                        value: 'change_cover',
+                        child: Row(
+                          children: [
+                            Icon(Icons.image_outlined, size: 18),
+                            SizedBox(width: 10),
+                            Text('Change cover'),
+                          ],
+                        ),
+                      ),
+                    if (isLocal &&
+                        context
+                                .read<LocalLibraryService>()
+                                .getLibraryArtwork(lib.id) !=
+                            null)
+                      const PopupMenuItem(
+                        value: 'reset_cover',
+                        child: Row(
+                          children: [
+                            Icon(Icons.hide_image_outlined, size: 18),
+                            SizedBox(width: 10),
+                            Text('Reset cover'),
+                          ],
+                        ),
+                      ),
+                    if (isLocal && insideFolderId == null)
+                      const PopupMenuItem(
+                        value: 'move_to_folder',
+                        child: Row(
+                          children: [
+                            Icon(Icons.create_new_folder_outlined, size: 18),
+                            SizedBox(width: 10),
+                            Text('Move to folder...'),
+                          ],
+                        ),
+                      ),
+                    if (isLocal && insideFolderId != null)
+                      const PopupMenuItem(
+                        value: 'move_out',
+                        child: Row(
+                          children: [
+                            Icon(Icons.drive_file_move_rtl_outlined, size: 18),
+                            SizedBox(width: 10),
+                            Text('Move out of folder'),
+                          ],
+                        ),
+                      ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.delete_outline,
+                              size: 18, color: Colors.redAccent),
+                          const SizedBox(width: 10),
+                          Text(s.deleteLabel,
+                              style: const TextStyle(color: Colors.redAccent)),
+                        ],
+                      ),
+                    ),
+                  ],
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Icon(
+                    Icons.chevron_right_rounded,
+                    color: isDark ? Colors.white38 : Colors.black38,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (liquid) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: LiquidGlassTheme.glassSurface(
+          radius: LiquidGlassTheme.radiusMedium,
+          child: dropHighlight
+              ? DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: primary.withValues(alpha: 0.14),
+                    borderRadius: radius,
+                    border: Border.all(color: primary, width: 1.8),
+                  ),
+                  child: content,
+                )
+              : content,
+        ),
+      );
+    }
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
@@ -1813,201 +2097,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           width: dropHighlight ? 1.8 : 1.0,
         ),
       ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: radius,
-        child: InkWell(
-          borderRadius: radius,
-          onTap: () => _loadLibraryTracks(lib, isLocal),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                _buildCollageOrIcon(lib, isDark, isLocal, isSystem),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        lib.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15.5,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        [
-                          isLocal
-                              ? s.localPlaylistLabel
-                              : (addonService.libraryAddonName != null
-                                  ? '${s.cloudPlaylistLabel} · ${addonService.libraryAddonName}'
-                                  : s.cloudPlaylistLabel),
-                          if (lib.trackCount != null) s.nSongs(lib.trackCount!),
-                        ].join(' · '),
-                        style: TextStyle(
-                          color: isDark ? Colors.white54 : Colors.black54,
-                          fontSize: 12.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (trailingOverride != null)
-                  trailingOverride
-                else if (!isSystem)
-                  PopupMenuButton<String>(
-                    icon: Icon(
-                      Icons.more_vert_rounded,
-                      size: 20,
-                      color: isDark ? Colors.white38 : Colors.black38,
-                    ),
-                    onSelected: (value) async {
-                      if (value == 'rename') {
-                        _showEditLibraryDialog(lib, isLocal);
-                      } else if (value == 'change_cover' && isLocal) {
-                        final res = await FilePicker.platform.pickFiles(
-                          type: FileType.image,
-                        );
-                        final path = res?.files.single.path;
-                        if (path != null && mounted) {
-                          await context
-                              .read<LocalLibraryService>()
-                              .setLibraryArtwork(lib.id, path);
-                        }
-                      } else if (value == 'reset_cover' && isLocal) {
-                        await context
-                            .read<LocalLibraryService>()
-                            .setLibraryArtwork(lib.id, null);
-                      } else if (value == 'move_to_folder' && isLocal) {
-                        await _showMoveToFolderDialog(lib);
-                      } else if (value == 'move_out' &&
-                          isLocal &&
-                          insideFolderId != null) {
-                        await context
-                            .read<LocalLibraryService>()
-                            .removePlaylistFromFolder(lib.id, insideFolderId);
-                      } else if (value == 'export_csv') {
-                        final tracks = isLocal
-                            ? context
-                                .read<LocalLibraryService>()
-                                .getLibraryTracks(lib.id)
-                            : await context
-                                .read<AddonService>()
-                                .getLibraryTracks(lib.id);
-                        if (!mounted) return;
-                        final path = await context
-                            .read<LocalLibraryService>()
-                            .exportPlaylistCsv(lib.name, tracks);
-                        if (mounted && path != null) {
-                          AppToast.show(context, s.exportedToPath(path));
-                        }
-                      } else if (value == 'delete') {
-                        _confirmDeleteLibrary(lib, isLocal);
-                      }
-                    },
-                    itemBuilder: (_) => [
-                      PopupMenuItem(
-                        value: 'export_csv',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.table_chart_outlined, size: 18),
-                            const SizedBox(width: 10),
-                            Text(s.exportCsv),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        value: 'rename',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.edit_outlined, size: 18),
-                            const SizedBox(width: 10),
-                            Text(s.renameLabel),
-                          ],
-                        ),
-                      ),
-                      if (isLocal)
-                        const PopupMenuItem(
-                          value: 'change_cover',
-                          child: Row(
-                            children: [
-                              Icon(Icons.image_outlined, size: 18),
-                              SizedBox(width: 10),
-                              Text('Change cover'),
-                            ],
-                          ),
-                        ),
-                      if (isLocal &&
-                          context
-                                  .read<LocalLibraryService>()
-                                  .getLibraryArtwork(lib.id) !=
-                              null)
-                        const PopupMenuItem(
-                          value: 'reset_cover',
-                          child: Row(
-                            children: [
-                              Icon(Icons.hide_image_outlined, size: 18),
-                              SizedBox(width: 10),
-                              Text('Reset cover'),
-                            ],
-                          ),
-                        ),
-                      if (isLocal && insideFolderId == null)
-                        const PopupMenuItem(
-                          value: 'move_to_folder',
-                          child: Row(
-                            children: [
-                              Icon(Icons.create_new_folder_outlined, size: 18),
-                              SizedBox(width: 10),
-                              Text('Move to folder...'),
-                            ],
-                          ),
-                        ),
-                      if (isLocal && insideFolderId != null)
-                        const PopupMenuItem(
-                          value: 'move_out',
-                          child: Row(
-                            children: [
-                              Icon(Icons.drive_file_move_rtl_outlined,
-                                  size: 18),
-                              SizedBox(width: 10),
-                              Text('Move out of folder'),
-                            ],
-                          ),
-                        ),
-                      PopupMenuItem(
-                        value: 'delete',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.delete_outline,
-                                size: 18, color: Colors.redAccent),
-                            const SizedBox(width: 10),
-                            Text(s.deleteLabel,
-                                style:
-                                    const TextStyle(color: Colors.redAccent)),
-                          ],
-                        ),
-                      ),
-                    ],
-                  )
-                else
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Icon(
-                      Icons.chevron_right_rounded,
-                      color: isDark ? Colors.white38 : Colors.black38,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      child: content,
     );
   }
 
@@ -2552,7 +2642,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   // ========== LIBRARY DETAILS ==========
-  Widget _buildLibraryDetail(bool isDark, SettingsService settings, {
+  Widget _buildLibraryDetail(
+    bool isDark,
+    SettingsService settings, {
     required MusicLibrary library,
     required bool local,
     required List<Track>? tracks,
@@ -2560,6 +2652,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     required ValueChanged<int> onRemove,
   }) {
     final player = context.read<AudioPlayerService>();
+    final liquid = settings.uiStyle == AppUiStyle.liquid;
     final hasTracks = tracks != null && tracks.isNotEmpty;
     final s = AppStrings.of(context);
     final totalSecs = tracks?.fold<int>(
@@ -2582,12 +2675,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
         children: [
           Row(
             children: [
-              IconButton(
-                icon: const Icon(Icons.arrow_back_rounded),
-                color: isDark ? Colors.white : Colors.black,
-                onPressed: onBack,
-              ),
-              const SizedBox(width: 6),
+              if (liquid)
+                _liquidPlaylistAction(
+                  icon: CupertinoIcons.chevron_back,
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  onTap: onBack,
+                )
+              else
+                IconButton(
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  color: isDark ? Colors.white : Colors.black,
+                  onPressed: onBack,
+                ),
+              SizedBox(width: liquid ? 12 : 6),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -2605,9 +2705,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     const SizedBox(height: 2),
                     Text(
                       [
-                        local
-                            ? s.localPlaylistLabel
-                            : s.cloudPlaylistLabel,
+                        local ? s.localPlaylistLabel : s.cloudPlaylistLabel,
                         if (tracks != null) s.nSongs(tracks.length),
                         if (durLabel.isNotEmpty) durLabel,
                       ].join(' · '),
@@ -2619,6 +2717,31 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   ],
                 ),
               ),
+              if (liquid && hasTracks) ...[
+                const SizedBox(width: 8),
+                GlassPullDownButton(
+                  semanticLabel: '${s.playlistLabel} · ${s.settings}',
+                  buttonWidth: 40,
+                  buttonHeight: 40,
+                  icon: const Icon(CupertinoIcons.ellipsis, size: 20),
+                  items: [
+                    GlassMenuItem(
+                      title: s.downloadAll,
+                      icon: const Icon(CupertinoIcons.arrow_down_to_line),
+                      onTap: () => showDialog(
+                        context: context,
+                        builder: (_) => BatchDownloadDialog(tracks: tracks),
+                      ),
+                    ),
+                    if (local)
+                      GlassMenuItem(
+                        title: s.syncToCloud,
+                        icon: const Icon(CupertinoIcons.cloud_upload),
+                        onTap: () => _handleSync(context, tracks),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
           if (hasTracks) ...[
@@ -2627,57 +2750,72 @@ class _LibraryScreenState extends State<LibraryScreen> {
               spacing: 10,
               runSpacing: 8,
               children: [
-                ElevatedButton.icon(
-                  onPressed: () => player.playAll(tracks),
-                  icon: const Icon(Icons.play_arrow_rounded, size: 20),
-                  label: Text(s.playLabel),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primaryGreen,
-                    foregroundColor: Colors.black,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 18, vertical: 10),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20)),
-                    textStyle: const TextStyle(fontWeight: FontWeight.w700),
+                if (liquid) ...[
+                  _liquidPlaylistAction(
+                    icon: CupertinoIcons.play_fill,
+                    label: s.playLabel,
+                    emphasized: true,
+                    onTap: () => player.playAll(tracks),
                   ),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    player.playAllShuffled(tracks);
-                  },
-                  icon: const Icon(Icons.shuffle_rounded, size: 18),
-                  label: Text(s.shuffleLabel),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: isDark ? Colors.white : Colors.black,
-                    side: BorderSide(
-                      color: (isDark ? Colors.white : Colors.black)
-                          .withValues(alpha: 0.16),
+                  _liquidPlaylistAction(
+                    icon: CupertinoIcons.shuffle,
+                    label: s.shuffleLabel,
+                    onTap: () => player.playAllShuffled(tracks),
+                  ),
+                ] else ...[
+                  ElevatedButton.icon(
+                    onPressed: () => player.playAll(tracks),
+                    icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                    label: Text(s.playLabel),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.primaryGreen,
+                      foregroundColor: Colors.black,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 18, vertical: 10),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20)),
+                      textStyle: const TextStyle(fontWeight: FontWeight.w700),
                     ),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 10),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20)),
                   ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.download_rounded),
-                  color: isDark ? Colors.white70 : Colors.black54,
-                  tooltip: s.downloadAll,
-                  onPressed: () {
-                    showDialog(
-                      context: context,
-                      builder: (context) => BatchDownloadDialog(tracks: tracks),
-                    );
-                  },
-                ),
-                if (local)
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      player.playAllShuffled(tracks);
+                    },
+                    icon: const Icon(Icons.shuffle_rounded, size: 18),
+                    label: Text(s.shuffleLabel),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: isDark ? Colors.white : Colors.black,
+                      side: BorderSide(
+                        color: (isDark ? Colors.white : Colors.black)
+                            .withValues(alpha: 0.16),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 10),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20)),
+                    ),
+                  ),
                   IconButton(
-                    icon: const Icon(Icons.cloud_upload_outlined),
-                    color: AppTheme.primaryGreen,
-                    tooltip: s.syncToCloud,
-                    onPressed: () => _handleSync(context, tracks),
+                    icon: const Icon(Icons.download_rounded),
+                    color: isDark ? Colors.white70 : Colors.black54,
+                    tooltip: s.downloadAll,
+                    onPressed: () {
+                      showDialog(
+                        context: context,
+                        builder: (context) =>
+                            BatchDownloadDialog(tracks: tracks),
+                      );
+                    },
                   ),
+                  if (local)
+                    IconButton(
+                      icon: const Icon(Icons.cloud_upload_outlined),
+                      color: AppTheme.primaryGreen,
+                      tooltip: s.syncToCloud,
+                      onPressed: () => _handleSync(context, tracks),
+                    ),
+                ],
               ],
             ),
           ],
@@ -2700,6 +2838,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
                             ListView.builder(
                           controller: controller,
                           physics: physics,
+                          padding: liquid && widget.openLocalPlaylistId == null
+                              ? EdgeInsets.only(
+                                  bottom:
+                                      LiquidGlassTheme.scrollBottomClearance(
+                                          context,
+                                          base: 4))
+                              : null,
                           itemCount: tracks.length,
                           itemBuilder: (context, index) {
                             return TrackListTile(
@@ -2707,6 +2852,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                               tracks: tracks,
                               index: index,
                               libraryId: library.id,
+                              liquidPlaylistRow: liquid,
                               onPlay: () =>
                                   player.playAll(tracks.sublist(index)),
                               onRemove: () => onRemove(index),
@@ -2718,6 +2864,45 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ],
       ),
     );
+  }
+
+  Widget _liquidPlaylistAction({
+    required IconData icon,
+    required VoidCallback onTap,
+    String? label,
+    String? tooltip,
+    bool emphasized = false,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final button = GlassButton.custom(
+      onTap: onTap,
+      style: GlassButtonStyle.filled,
+      shape: const LiquidRoundedSuperellipse(borderRadius: 20),
+      width: label == null ? 40 : null,
+      height: 40,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: label == null ? 0 : 13),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon,
+                size: 17,
+                color: emphasized ? scheme.primary : scheme.onSurface),
+            if (label != null) ...[
+              const SizedBox(width: 6),
+              Text(label,
+                  style: TextStyle(
+                    color: scheme.onSurface,
+                    fontSize: 14,
+                    fontWeight: emphasized ? FontWeight.w700 : FontWeight.w500,
+                  )),
+            ],
+          ],
+        ),
+      ),
+    );
+    return tooltip == null ? button : Tooltip(message: tooltip, child: button);
   }
 
   // ========== DIALOGS ==========
