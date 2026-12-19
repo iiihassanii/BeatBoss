@@ -31,6 +31,42 @@
 
 ## Showcase
 
+### iOS customizations: before and after
+
+This fork builds on [TheVolecitor's BeatBoss](https://github.com/TheVolecitor/BeatBoss). The iOS changes shown below were made in December 2026 and are on the [`visualizer-upgrades` branch](https://github.com/iiihassanii/BeatBoss/tree/visualizer-upgrades), not on `main`. The project is licensed under [AGPLv3](LICENSE); see the [visualizer's third-party notices](https://github.com/iiihassanii/BeatBoss/blob/visualizer-upgrades/assets/beatboss_visualizer_notices.txt) for bundled components.
+
+Open any screenshot to see it at full size. These stills use demo media and include app previews and edited or cropped iPhone captures.
+
+#### Playback and visualizer
+
+01 · Now Playing with edge-to-edge artwork; 02 · Liquid Voice Orb and Particle Orb; 03 · 28 background styles and motion controls.
+
+<p>
+  <a href=".github/assets/beatboss-before-after/01-BeatBoss-Now-Playing.jpg"><img src=".github/assets/beatboss-before-after/01-BeatBoss-Now-Playing.jpg" alt="01: Now Playing, before and after" width="31%" /></a>
+  <a href=".github/assets/beatboss-before-after/02-BeatBoss-Visualizer.jpg"><img src=".github/assets/beatboss-before-after/02-BeatBoss-Visualizer.jpg" alt="02: spectrum bars, Liquid Voice Orb, and Particle Orb" width="31%" /></a>
+  <a href=".github/assets/beatboss-before-after/03-BeatBoss-Backgrounds.jpg"><img src=".github/assets/beatboss-before-after/03-BeatBoss-Backgrounds.jpg" alt="03: visualizer backgrounds and motion controls" width="31%" /></a>
+</p>
+
+#### Personalization and library
+
+04 · Private per-song video and optional static lock-screen artwork; 05 · local playlists on Home and the iOS icon; 06 · the redesigned playlists page.
+
+<p>
+  <a href=".github/assets/beatboss-before-after/04-BeatBoss-Video-and-Lock-Screen.jpg"><img src=".github/assets/beatboss-before-after/04-BeatBoss-Video-and-Lock-Screen.jpg" alt="04: private video backdrops and optional static lock-screen artwork" width="31%" /></a>
+  <a href=".github/assets/beatboss-before-after/05-BeatBoss-Home-and-Icon.jpg"><img src=".github/assets/beatboss-before-after/05-BeatBoss-Home-and-Icon.jpg" alt="05: iOS icon and playlists on Home" width="31%" /></a>
+  <a href=".github/assets/beatboss-before-after/06-BeatBoss-Playlists.jpg"><img src=".github/assets/beatboss-before-after/06-BeatBoss-Playlists.jpg" alt="06: playlists page and its new menu" width="31%" /></a>
+</p>
+
+#### Playlist actions and settings
+
+07 · Download All and Sync to Cloud; 08 · Download in the track menu; 09 · the `custom futures` settings group.
+
+<p>
+  <a href=".github/assets/beatboss-before-after/07-BeatBoss-Playlist-Detail.jpg"><img src=".github/assets/beatboss-before-after/07-BeatBoss-Playlist-Detail.jpg" alt="07: playlist detail actions, download all and sync" width="31%" /></a>
+  <a href=".github/assets/beatboss-before-after/08-BeatBoss-Track-Menu.jpg"><img src=".github/assets/beatboss-before-after/08-BeatBoss-Track-Menu.jpg" alt="08: the track menu with Download" width="31%" /></a>
+  <a href=".github/assets/beatboss-before-after/09-BeatBoss-Custom-Futures.jpg"><img src=".github/assets/beatboss-before-after/09-BeatBoss-Custom-Futures.jpg" alt="09: custom futures settings" width="31%" /></a>
+</p>
+
 ### UI Themes & Phase Transition
 
 https://github.com/user-attachments/assets/eaf6833e-41cd-47c8-9acd-74677dd622fb
