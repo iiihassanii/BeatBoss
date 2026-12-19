@@ -17,6 +17,7 @@ import 'artwork_theme.dart';
 import 'player_seekbar.dart';
 import 'widgets/audio_visualizer_layer.dart';
 import 'widgets/particle_orb_visualizer.dart';
+import 'widgets/actual_shader_backdrop.dart';
 
 /// Dedicated fullscreen audio visualiser with live style & motion options.
 class VisualizerScreen extends StatefulWidget {
@@ -132,7 +133,7 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
                   children: [
               if (settings.visualizerArtworkGradient)
                 Positioned.fill(
-                  child: VisualizerArtworkBackdrop(
+                  child: ActualShaderBackdrop(
                     scheme: scheme,
                     strength: settings.visualizerColorStrength,
                     coverColors: settings.visualizerCoverPalette,
