@@ -41,6 +41,7 @@ class SettingsService extends ChangeNotifier {
   static const String _keyVisualizerStyle = 'visualizer_style';
   static const String _keyPreviousVisualizerStyle = 'previous_visualizer_style';
   static const String _keyVisualizerArtworkGradient = 'visualizer_artwork_gradient';
+  static const String _keyVisualizerColorStrength = 'visualizer_color_strength';
   static const String _keyUseDynamicPlayerColors = 'dynamic_player_colors';
   static const String _keyCompactTrackList = 'compact_track_list';
   static const String _keyPlayerArtRadius = 'player_art_radius';
@@ -221,6 +222,17 @@ class SettingsService extends ChangeNotifier {
 
   Future<void> setVisualizerArtworkGradient(bool enabled) async {
     await _box.put(_keyVisualizerArtworkGradient, enabled);
+    notifyListeners();
+  }
+
+  double get visualizerColorStrength {
+    final stored = _box.get(_keyVisualizerColorStrength, defaultValue: 0.85);
+    return stored is num && stored.isFinite ? stored.toDouble().clamp(0.0, 1.0) : 0.85;
+  }
+
+  Future<void> setVisualizerColorStrength(double value) async {
+    if (!value.isFinite) return;
+    await _box.put(_keyVisualizerColorStrength, value.clamp(0.0, 1.0));
     notifyListeners();
   }
 
