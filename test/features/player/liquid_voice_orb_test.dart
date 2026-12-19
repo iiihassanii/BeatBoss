@@ -38,7 +38,9 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(320, 320));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final levels = StreamController<double>.broadcast();
-    Widget surface({bool reduced = false, bool liquid = true}) => MaterialApp(
+    Widget surface(
+            {bool reduced = false, bool liquid = true, ColorScheme? artwork}) =>
+        MaterialApp(
           theme: ThemeData.dark(),
           home: Builder(
               builder: (context) => MediaQuery(
@@ -53,6 +55,7 @@ void main() {
                                   levels: levels.stream,
                                   mode: ParticleOrbMode.playing,
                                   motionPreset: AudioMotionPreset.music,
+                                  artwork: artwork,
                                 )
                               : const SizedBox.expand(),
                         )),
@@ -83,6 +86,14 @@ void main() {
     levels.add(1);
     await tester.pump(const Duration(seconds: 1));
     expect(listEquals(still, await _read(tester, 'static-later')), isTrue);
+    final blueCover = ColorScheme.fromSeed(seedColor: const Color(0xFF2450FF));
+    await tester.pumpWidget(surface(reduced: true, artwork: blueCover));
+    await tester.pump();
+    final withCover = await _read(tester, 'blue-cover');
+    expect(listEquals(still, withCover), isFalse);
+    await tester.pumpWidget(surface(reduced: true));
+    await tester.pump();
+    expect(listEquals(still, await _read(tester, 'original-preset')), isTrue);
     await tester.pumpWidget(const SizedBox());
     await levels.close();
   });

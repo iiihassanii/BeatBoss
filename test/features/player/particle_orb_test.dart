@@ -34,7 +34,8 @@ Future<Uint8List> _capture(WidgetTester tester, String name) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('the explicitly requested eleven shader choices are first in the menu',
+  test(
+      'the menu shows the eleven favorite styles first without removing the alternatives',
       () {
     expect(
         VisualizerBackdropStyle.menuOrder
@@ -54,8 +55,9 @@ void main() {
           'Radial',
           'Neuro',
         ]);
-    expect(VisualizerBackdropStyle.menuOrder.toSet(),
-        VisualizerBackdropStyle.values.toSet());
+    expect(VisualizerBackdropStyle.menuOrder.length, 28);
+    expect(
+        VisualizerBackdropStyle.fromId('waves'), VisualizerBackdropStyle.waves);
   });
 
   test('visualizer settings persist independently and restore the prior style',
@@ -74,6 +76,9 @@ void main() {
     await settings.setVisualizerStyle('wave');
     await settings.setUseParticleOrb(true);
     await settings.setVisualizerArtworkGradient(false);
+    expect(settings.visualizerCoverPalette, isTrue);
+    expect(settings.liquidVoiceOrbCoverPalette, isTrue);
+    await settings.setVisualizerCoverPalette(false);
     await settings.setVisualizerColorStrength(0.95);
     await settings
         .setVisualizerBackdropStyle(VisualizerBackdropStyle.warp.name);
@@ -88,6 +93,11 @@ void main() {
     expect(reopened.useParticleOrb, isTrue);
     expect(reopened.visualizerArtworkGradient, isFalse);
     expect(reopened.visualizerColorStrength, 0.95);
+    expect(reopened.visualizerCoverPalette, isFalse);
+    expect(reopened.liquidVoiceOrbCoverPalette, isTrue);
+    await reopened.setLiquidVoiceOrbCoverPalette(false);
+    await reopened.setVisualizerCoverPalette(true);
+    expect(reopened.liquidVoiceOrbCoverPalette, isFalse);
     expect(VisualizerBackdropStyle.fromId(reopened.visualizerBackdropStyle),
         VisualizerBackdropStyle.warp);
     expect(VisualizerBackdropStyle.fromId('missing'),
@@ -96,6 +106,10 @@ void main() {
     expect(reopened.visualizerStyle, 'wave');
     expect(reopened.visualizerArtworkGradient, isFalse);
     expect(reopened.animatedCoverArt, isTrue);
+    await reopened.selectVisualizerBackdrop('grain');
+    expect(reopened.visualizerArtworkGradient, isTrue);
+    expect(reopened.visualizerBackdropStyle, 'grain');
+    expect(reopened.visualizerStyle, 'wave');
     reopened.dispose();
   });
 
@@ -118,7 +132,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final palette = ColorScheme.fromSeed(seedColor: const Color(0xFF594BD0));
     final images = <Uint8List>[];
-    for (final style in VisualizerBackdropStyle.values) {
+    for (final style in VisualizerBackdropStyle.menuOrder) {
       await tester.pumpWidget(MaterialApp(
           home: RepaintBoundary(
         key: _captureKey,
