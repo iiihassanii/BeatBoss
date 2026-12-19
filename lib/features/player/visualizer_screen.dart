@@ -135,6 +135,8 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
                   child: VisualizerArtworkBackdrop(
                     scheme: scheme,
                     strength: settings.visualizerColorStrength,
+                    coverColors: settings.visualizerCoverPalette,
+                    style: VisualizerBackdropStyle.fromId(settings.visualizerBackdropStyle),
                   ),
                 )
               else ...[
