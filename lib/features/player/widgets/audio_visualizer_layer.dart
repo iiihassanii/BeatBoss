@@ -9,6 +9,7 @@ import 'package:waveforms_audio/waveforms_audio.dart';
 
 import '../../../core/services/audio_player_service.dart';
 import '../../../core/services/settings_service.dart';
+import 'particle_orb_visualizer.dart';
 
 class VisualizerStyleOption {
   final String id;
@@ -38,6 +39,7 @@ class AudioVisualizerView extends StatefulWidget {
 
   static const List<VisualizerStyleOption> styles = [
     VisualizerStyleOption('off', 'Off'),
+    VisualizerStyleOption('particleOrb', 'Particle Orb'),
     VisualizerStyleOption('bars', 'Spectrum Bars'),
     VisualizerStyleOption('upwardBars', 'Upward Bars'),
     VisualizerStyleOption('mirrorSpectrum', 'Mirror Spectrum'),
@@ -168,6 +170,18 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
   ReactiveAudioController? _controller;
   StreamSubscription<PcmFrame>? _pcmSub;
   int? _lastTimestampUs;
+  Stream<PcmFrame>? _orbSource;
+  Stream<double>? _orbLevels;
+
+  Stream<double> _levelsFrom(Stream<PcmFrame> source) {
+    if (!identical(_orbSource, source)) {
+      _orbSource = source;
+      _orbLevels = source.map((frame) => frame.sampleRate < 8000
+          ? 0.0
+          : particleOrbLevel(frame.samples, frame.channels));
+    }
+    return _orbLevels!;
+  }
 
   void _ensureListening() {
     if (kIsWeb || _pcmSub != null) return;
@@ -205,9 +219,8 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
     } else {
       final dtUs = tsUs - _lastTimestampUs!;
       if (dtUs <= 0) return;
-      newFrames = ((dtUs / 1000000.0) * frame.sampleRate)
-          .round()
-          .clamp(1, totalFrames);
+      newFrames =
+          ((dtUs / 1000000.0) * frame.sampleRate).round().clamp(1, totalFrames);
     }
     _lastTimestampUs = tsUs;
 
@@ -255,9 +268,6 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
       styleId = 'orb';
     }
 
-    _ensureListening();
-    final ctrl = _controller!;
-
     final colors = widget.colors.isNotEmpty
         ? widget.colors
         : [
@@ -265,6 +275,34 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
             Theme.of(context).colorScheme.secondary,
           ];
 
+    if (styleId == 'particleOrb') {
+      _stopListening();
+      final player = context.read<AudioPlayerService>();
+      final (mode, trackId) =
+          context.select<AudioPlayerService, (ParticleOrbMode, String?)>(
+        (p) => (
+          p.isBuffering
+              ? ParticleOrbMode.buffering
+              : p.isPlaying
+                  ? ParticleOrbMode.playing
+                  : ParticleOrbMode.idle,
+          p.currentTrack?.id,
+        ),
+      );
+      final orb = ParticleOrbVisualizer(
+        levels: _levelsFrom(player.pcmStream),
+        mode: mode,
+        colors: colors,
+        motionPreset: widget.motionPreset,
+        sourceKey: trackId,
+      );
+      return widget.height == null
+          ? SizedBox.expand(child: orb)
+          : SizedBox(height: widget.height, width: double.infinity, child: orb);
+    }
+
+    _ensureListening();
+    final ctrl = _controller!;
     final box = LayoutBuilder(
       builder: (context, constraints) {
         final w = constraints.maxWidth.isFinite && constraints.maxWidth > 0
@@ -298,4 +336,3 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
     return SizedBox.expand(child: box);
   }
 }
-
