@@ -23,6 +23,7 @@ import '../../shared/artist_navigation.dart';
 import '../../shared/marquee_text.dart';
 import '../../shared/track_menu.dart';
 import '../animated_artwork.dart';
+import '../widgets/private_video_backdrop.dart';
 import '../artwork_theme.dart';
 import '../audio_stats_dialog.dart';
 import '../desktop_fullscreen_player.dart';
@@ -568,6 +569,7 @@ Widget _monolithGlowBackdrop({
   required bool isDark,
   Alignment center = const Alignment(-0.42, 0.0),
   required Widget child,
+  Widget? videoBackdrop,
 }) {
   if (!isDark) return child;
   return Stack(
@@ -817,6 +819,9 @@ class _MonolithExpandedPlayerSheet extends StatelessWidget {
             glowColor: glowColor,
             isDark: isDark,
             center: const Alignment(0.0, -0.28),
+            videoBackdrop: PrivateVideoBackdrop(
+              track: track, playing: snap.isPlaying, isDark: isDark,
+            ),
             child: Padding(
               padding: EdgeInsets.fromLTRB(
                 20,

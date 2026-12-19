@@ -27,6 +27,7 @@ import '../../shared/artist_navigation.dart';
 import '../../shared/marquee_text.dart';
 import '../../shared/track_menu.dart';
 import '../animated_artwork.dart';
+import '../widgets/private_video_backdrop.dart';
 import '../artwork_theme.dart';
 import '../audio_stats_dialog.dart';
 import '../desktop_fullscreen_player.dart';
@@ -86,6 +87,7 @@ Widget _liquidArtworkBackdrop({
   required Color glowColor,
   required bool isDark,
   required Widget child,
+  Widget? videoBackdrop,
 }) {
   final useBlur = kIsWeb || (!PlatformHelper.isWindows && !PlatformHelper.isLinux);
   return Stack(
@@ -636,6 +638,9 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
             imageUrl: track.displayImage,
             glowColor: artScheme.primary,
             isDark: isDark,
+            videoBackdrop: PrivateVideoBackdrop(
+              track: track, playing: snap.isPlaying, isDark: isDark,
+            ),
             child: Padding(
               padding: EdgeInsets.fromLTRB(
                 20,

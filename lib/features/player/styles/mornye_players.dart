@@ -26,6 +26,7 @@ import '../../shared/artist_navigation.dart';
 import '../../shared/marquee_text.dart';
 import '../../shared/track_menu.dart';
 import '../animated_artwork.dart';
+import '../widgets/private_video_backdrop.dart';
 import '../audio_stats_dialog.dart';
 import '../now_playing_actions.dart';
 import '../widgets/sleep_timer_sheet.dart';
@@ -666,6 +667,11 @@ class MornyeExpandedMobilePlayer extends StatelessWidget {
                 ),
               ),
             ),
+              Positioned.fill(
+                child: PrivateVideoBackdrop(
+                  track: track, playing: snap.isPlaying, isDark: isDark,
+                ),
+              ),
             Padding(
               padding: isLandscapeMobile
                   ? EdgeInsets.fromLTRB(

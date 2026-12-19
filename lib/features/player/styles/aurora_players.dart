@@ -25,6 +25,7 @@ import '../../shared/artist_navigation.dart';
 import '../../shared/marquee_text.dart';
 import '../../shared/track_menu.dart';
 import '../animated_artwork.dart';
+import '../widgets/private_video_backdrop.dart';
 import '../artwork_theme.dart';
 import '../audio_stats_dialog.dart';
 import '../now_playing_actions.dart';
@@ -1025,48 +1026,60 @@ class AuroraExpandedMobilePlayer extends StatelessWidget {
                 colors: [bgTop, bgBottom],
               ),
             ),
-            padding: isLandscapeMobile
-                ? EdgeInsets.fromLTRB(
-                    20 + pad.left, 10 + pad.top, 20 + pad.right, 10 + pad.bottom)
-                : EdgeInsets.fromLTRB(22, 12 + pad.top, 22, 16 + pad.bottom),
-            child: isLandscapeMobile
-                ? Row(
-                    children: [
-                      Center(child: artworkBox),
-                      const SizedBox(width: 24),
-                      Expanded(
-                        child: SingleChildScrollView(
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(
-                              minHeight:
-                                  size.height - pad.top - pad.bottom - 20,
-                            ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                              children: [
-                                topBar,
-                                titleRow,
-                                seekbarBox,
-                                transportRow,
-                                bottomRow,
-                              ],
+            clipBehavior: Clip.antiAlias,
+            child: Stack(
+              children: [
+              Positioned.fill(
+                child: PrivateVideoBackdrop(
+                  track: track, playing: snap.isPlaying, isDark: isDark,
+                ),
+              ),
+                Padding(
+                padding: isLandscapeMobile
+                    ? EdgeInsets.fromLTRB(
+                        20 + pad.left, 10 + pad.top, 20 + pad.right, 10 + pad.bottom)
+                    : EdgeInsets.fromLTRB(22, 12 + pad.top, 22, 16 + pad.bottom),
+                child: isLandscapeMobile
+                    ? Row(
+                        children: [
+                          Center(child: artworkBox),
+                          const SizedBox(width: 24),
+                          Expanded(
+                            child: SingleChildScrollView(
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  minHeight:
+                                      size.height - pad.top - pad.bottom - 20,
+                                ),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                  children: [
+                                    topBar,
+                                    titleRow,
+                                    seekbarBox,
+                                    transportRow,
+                                    bottomRow,
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
-                        ),
+                        ],
+                      )
+                    : Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          topBar,
+                          artworkBox,
+                          titleRow,
+                          seekbarBox,
+                          transportRow,
+                          bottomRow,
+                        ],
                       ),
-                    ],
-                  )
-                : Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      topBar,
-                      artworkBox,
-                      titleRow,
-                      seekbarBox,
-                      transportRow,
-                      bottomRow,
-                    ],
-                  ),
+                ),
+              ],
+            ),
           );
         },
       ),
