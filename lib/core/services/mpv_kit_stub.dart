@@ -146,10 +146,22 @@ class TrebleEffect extends AudioEffect {
   });
 }
 
+class CoverArt {
+  const CoverArt({required this.bytes, required this.mimeType});
+  final Uint8List bytes;
+  final String mimeType;
+}
+
 sealed class MediaSessionArtwork {
   const MediaSessionArtwork();
   static const MediaSessionArtwork embedded = _EmbeddedArtwork();
   static MediaSessionArtwork uri(Uri uri) => _UriArtwork(uri);
+  static MediaSessionArtwork custom(CoverArt cover) => _CustomArtwork(cover);
+}
+
+class _CustomArtwork extends MediaSessionArtwork {
+  const _CustomArtwork(this.cover);
+  final CoverArt cover;
 }
 
 class _EmbeddedArtwork extends MediaSessionArtwork {

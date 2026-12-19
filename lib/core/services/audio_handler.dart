@@ -4,6 +4,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import '../utils/platform_helper.dart';
+import '../../features/player/widgets/lock_screen_artwork.dart';
+import '../../features/player/widgets/particle_orb_visualizer.dart';
 import 'package:http/http.dart' as http;
 import 'mpv_kit_bridge.dart' hide Track;
 
@@ -382,6 +384,7 @@ class AppAudioHandler {
         _settingsService = settingsService,
         _streamCache = streamCache {
     _userVolume = _settingsService.playerVolume;
+    if (PlatformHelper.isIOS) _lastArtworkPreference = _artworkPreference;
     _settingsService.addListener(_onSettingsChanged);
     _homeWidget.setCommandHandler((cmd) {
       switch (cmd) {
@@ -563,7 +566,30 @@ class AppAudioHandler {
     await _applyAudioOptionsTo(p);
   }
 
+  // Limit regeneration when the strength slider emits many changes.
+  int _mediaArtworkGeneration = 0;
+  Timer? _artworkSettingsDebounce;
+  String? _lastArtworkPreference;
+
+  String get _artworkPreference => !_settingsService.lockScreenPresetArtwork
+      ? 'original'
+      : '${_settingsService.visualizerBackdropStyle}|'
+        '${_settingsService.visualizerCoverPalette}|'
+        '${_settingsService.visualizerColorStrength}';
+
   void _onSettingsChanged() {
+    if (PlatformHelper.isIOS && _lastArtworkPreference != _artworkPreference) {
+      _lastArtworkPreference = _artworkPreference;
+      ++_mediaArtworkGeneration;
+      _artworkSettingsDebounce?.cancel();
+      _artworkSettingsDebounce = Timer(const Duration(milliseconds: 250), () {
+        final track = _q.current;
+        if (track != null && _currentSourcePath != null && !_isSwitchingTrack) {
+          unawaited(_updateMediaSession(track,
+              duration: _playerInstance?.state.duration));
+        }
+      });
+    }
     if (!kIsWeb && _playerInstance != null) {
       unawaited(applyAudioSettings());
     }
@@ -728,6 +754,7 @@ class AppAudioHandler {
     final p = _playerInstance;
     if (p == null) return;
 
+    final request = ++_mediaArtworkGeneration;
     final cover = track.albumCover;
     final parsedCover = (cover != null && cover.isNotEmpty) ? Uri.tryParse(cover) : null;
     final artwork = parsedCover != null
@@ -740,47 +767,72 @@ class AppAudioHandler {
             ? Duration(seconds: track.duration!)
             : null;
 
-    try {
-      final isPodcast = track.isPodcast;
-      await p.setMediaSession(
-        MediaSession(
-          // Leave title/artist/album null so mpv prefers the file's internal
-          // metadata tags and falls back to Media.extras (addon track info).
-          artwork: artwork,
-          duration: resolvedDuration,
-          actions: isPodcast
-              ? const {
-                  MediaAction.play,
-                  MediaAction.pause,
-                  MediaAction.playPause,
-                  MediaAction.stop,
-                  MediaAction.next,
-                  MediaAction.previous,
-                  MediaAction.fastForward,
-                  MediaAction.rewind,
-                  MediaAction.seek,
-                }
-              : const {
-                  MediaAction.play,
-                  MediaAction.pause,
-                  MediaAction.playPause,
-                  MediaAction.stop,
-                  MediaAction.next,
-                  MediaAction.previous,
-                  MediaAction.seek,
-                },
-          fastForwardInterval:
-              Duration(seconds: _settingsService.podcastForwardSeconds),
-          rewindInterval:
-              Duration(seconds: _settingsService.podcastBackwardSeconds),
-          autoApplyPlaylistNavigation: false,
-          appName: 'BeatBoss',
-          desktopEntry: 'beatboss',
-        ),
-      );
-    } catch (e) {
-      print('[AudioHandler] setMediaSession failed: $e');
+    Future<void> publish(MediaSessionArtwork selectedArtwork) async {
+      try {
+        final isPodcast = track.isPodcast;
+        await p.setMediaSession(
+          MediaSession(
+            // Leave title/artist/album null so mpv prefers the file's internal
+            // metadata tags and falls back to Media.extras (addon track info).
+            artwork: selectedArtwork,
+            duration: resolvedDuration,
+            actions: isPodcast
+                ? const {
+                    MediaAction.play,
+                    MediaAction.pause,
+                    MediaAction.playPause,
+                    MediaAction.stop,
+                    MediaAction.next,
+                    MediaAction.previous,
+                    MediaAction.fastForward,
+                    MediaAction.rewind,
+                    MediaAction.seek,
+                  }
+                : const {
+                    MediaAction.play,
+                    MediaAction.pause,
+                    MediaAction.playPause,
+                    MediaAction.stop,
+                    MediaAction.next,
+                    MediaAction.previous,
+                    MediaAction.seek,
+                  },
+            fastForwardInterval:
+                Duration(seconds: _settingsService.podcastForwardSeconds),
+            rewindInterval:
+                Duration(seconds: _settingsService.podcastBackwardSeconds),
+            autoApplyPlaylistNavigation: false,
+            appName: 'BeatBoss',
+            desktopEntry: 'beatboss',
+          ),
+        );
+      } catch (e) {
+        print('[AudioHandler] setMediaSession failed: $e');
+      }
     }
+
+    await publish(artwork);
+    if (!PlatformHelper.isIOS || !_settingsService.lockScreenPresetArtwork ||
+        request != _mediaArtworkGeneration || cover == null || cover.isEmpty) {
+      return;
+    }
+    final provider = LockScreenArtwork.coverProviderFor(cover);
+    if (provider == null) return;
+    // Never wait for cover image decoding/rasterization in the playback path.
+    unawaited(LockScreenArtwork.compose(
+      provider: provider,
+      style: VisualizerBackdropStyle.fromId(_settingsService.visualizerBackdropStyle),
+      useCoverColors: _settingsService.visualizerCoverPalette,
+      strength: _settingsService.visualizerColorStrength,
+    ).then((bytes) async {
+      if (bytes == null || request != _mediaArtworkGeneration ||
+          !_settingsService.lockScreenPresetArtwork ||
+          !identical(p, _playerInstance) || _q.current?.id != track.id) {
+        return;
+      }
+      await publish(MediaSessionArtwork.custom(
+          CoverArt(bytes: bytes, mimeType: 'image/png')));
+    }));
   }
 
   // ========== PREFETCH & COMPLETION ==========
@@ -2197,6 +2249,8 @@ class AppAudioHandler {
   }
 
   Future<void> dispose() async {
+    ++_mediaArtworkGeneration;
+    _artworkSettingsDebounce?.cancel();
     _cancelCrossfade();
     await _stopDashProxy();
     _settingsService.removeListener(_onSettingsChanged);
