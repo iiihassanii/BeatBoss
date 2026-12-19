@@ -55,6 +55,7 @@ class SettingsService extends ChangeNotifier {
   static const String _keyPlayerArtShadow = 'player_art_shadow';
   static const String _keyPlayerShowBgArt = 'player_show_bg_art';
   static const String _keyAnimatedCoverArt = 'animated_cover_art';
+  static const String _keyPrivateVideoBackdrops = 'private_video_backdrops';
   static const String _keyLyricsCentered = 'lyrics_centered';
   static const String _keyLyricsDimOpacity = 'lyrics_dim_opacity';
   static const String _keyWordSyncedLyrics = 'word_synced_lyrics';
@@ -338,6 +339,14 @@ class SettingsService extends ChangeNotifier {
 
   Future<void> setAnimatedCoverArt(bool value) async {
     await _box.put(_keyAnimatedCoverArt, value);
+    notifyListeners();
+  }
+
+  bool get privateVideoBackdrops =>
+      _box.get(_keyPrivateVideoBackdrops, defaultValue: true) == true;
+
+  Future<void> setPrivateVideoBackdrops(bool value) async {
+    await _box.put(_keyPrivateVideoBackdrops, value);
     notifyListeners();
   }
 
