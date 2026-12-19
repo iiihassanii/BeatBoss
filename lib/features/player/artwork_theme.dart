@@ -9,14 +9,30 @@ import '../../core/services/artwork_palette_service.dart';
 class ArtworkTheme extends StatefulWidget {
   final String? imageUrl;
   final bool enabled;
-  final Widget Function(BuildContext context, ColorScheme scheme) builder;
+  final Widget Function(BuildContext context, ColorScheme scheme)? builder;
+  final Widget Function(
+          BuildContext context, ColorScheme scheme, ColorScheme? artwork)?
+      _paletteBuilder;
 
   const ArtworkTheme({
     super.key,
     required this.imageUrl,
     this.enabled = true,
-    required this.builder,
-  });
+    required Widget Function(BuildContext context, ColorScheme scheme)
+        this.builder,
+  }) : _paletteBuilder = null;
+
+  /// Also supplies the extracted cover scheme, separately from the app-theme
+  /// fallback. Use it for visuals with their own defaults when there is no art.
+  const ArtworkTheme.withPalette({
+    super.key,
+    required this.imageUrl,
+    this.enabled = true,
+    required Widget Function(
+            BuildContext context, ColorScheme scheme, ColorScheme? artwork)
+        builder,
+  })  : builder = null,
+        _paletteBuilder = builder;
 
   @override
   State<ArtworkTheme> createState() => _ArtworkThemeState();
@@ -51,9 +67,8 @@ class _ArtworkThemeState extends State<ArtworkTheme> {
     }
     final url = widget.imageUrl;
     final brightness = _brightness!;
-    final scheme = await context
-        .read<ArtworkPaletteService>()
-        .schemeFor(url, brightness);
+    final scheme =
+        await context.read<ArtworkPaletteService>().schemeFor(url, brightness);
     // Ignore an answer for a cover that is no longer showing.
     if (!mounted ||
         !widget.enabled ||
@@ -66,11 +81,12 @@ class _ArtworkThemeState extends State<ArtworkTheme> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(
-      context,
-      widget.enabled
-          ? (_scheme ?? Theme.of(context).colorScheme)
-          : Theme.of(context).colorScheme);
+  Widget build(BuildContext context) {
+    final artwork = widget.enabled ? _scheme : null;
+    final scheme = artwork ?? Theme.of(context).colorScheme;
+    return widget._paletteBuilder?.call(context, scheme, artwork) ??
+        widget.builder!(context, scheme);
+  }
 }
 
 /// Background for the player: a gradient from the cover's container color to

@@ -32,6 +32,7 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
   bool _showControls = true;
   bool _chromeVisible = true;
   bool _isOsFullscreen = false;
+  bool _backdropMenuOpen = false;
   Timer? _inactivityTimer;
 
   bool get _isDesktop =>
@@ -53,6 +54,7 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
 
   void _resetInactivityTimer() {
     _inactivityTimer?.cancel();
+    if (_backdropMenuOpen) return;
     _inactivityTimer = Timer(const Duration(seconds: 5), () {
       if (mounted && _chromeVisible) {
         setState(() => _chromeVisible = false);
@@ -97,10 +99,16 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
     final currentStyle =
         settings.visualizerStyle == 'off' ? 'orb' : settings.visualizerStyle;
 
-    return ArtworkTheme(
+    final coverForBackground =
+        settings.visualizerArtworkGradient || settings.useDynamicPlayerColors;
+    final coverForOrb =
+        currentStyle == 'voiceOrb' && settings.liquidVoiceOrbCoverPalette;
+
+    return ArtworkTheme.withPalette(
       imageUrl: track?.albumCover,
-      enabled: settings.visualizerArtworkGradient || settings.useDynamicPlayerColors,
-      builder: (context, scheme) {
+      enabled: coverForBackground || coverForOrb,
+      builder: (context, themed, artwork) {
+        final scheme = coverForBackground ? themed : Theme.of(context).colorScheme;
         final colors = <Color>[
           scheme.primary,
           scheme.secondary,
@@ -239,6 +247,39 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
                               ],
                             ),
                           ),
+                          PopupMenuButton<VisualizerBackdropStyle>(
+                            tooltip: 'Background style',
+                            icon: const Icon(Icons.wallpaper_rounded, color: Colors.white),
+                            style: IconButton.styleFrom(
+                              backgroundColor: Colors.black.withValues(alpha: 0.24),
+                              minimumSize: const Size(40, 40),
+                            ),
+                            initialValue: settings.visualizerArtworkGradient
+                                ? VisualizerBackdropStyle.fromId(settings.visualizerBackdropStyle)
+                                : null,
+                            onOpened: () {
+                              _backdropMenuOpen = true;
+                              _resetInactivityTimer();
+                            },
+                            onCanceled: () {
+                              _backdropMenuOpen = false;
+                              _onUserActivity();
+                            },
+                            onSelected: (style) {
+                              _backdropMenuOpen = false;
+                              _onUserActivity();
+                              unawaited(settings.selectVisualizerBackdrop(style.name));
+                            },
+                            itemBuilder: (_) => [
+                              for (final style in VisualizerBackdropStyle.menuOrder)
+                                CheckedPopupMenuItem(
+                                  value: style,
+                                  checked: settings.visualizerArtworkGradient &&
+                                      VisualizerBackdropStyle.fromId(settings.visualizerBackdropStyle) == style,
+                                  child: Text(style.label),
+                                ),
+                            ],
+                          ),
                           // Motion preset picker
                           PopupMenuButton<AudioMotionPreset>(
                             tooltip: 'Motion Preset',
@@ -317,6 +358,7 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
                             motionPreset: _motionPreset,
                             showWhenOff: true,
                             colors: colors,
+                            voiceOrbCoverPalette: coverForOrb ? artwork : null,
                           ),
                         ),
                       ),
