@@ -261,6 +261,22 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool get visualizerBackgroundBend =>
+      _box.get('visualizer_background_bend', defaultValue: true) == true;
+
+  Future<void> setVisualizerBackgroundBend(bool enabled) async {
+    await _box.put('visualizer_background_bend', enabled);
+    notifyListeners();
+  }
+
+  bool get visualizerOrbBend =>
+      _box.get('visualizer_orb_bend', defaultValue: false) == true;
+
+  Future<void> setVisualizerOrbBend(bool enabled) async {
+    await _box.put('visualizer_orb_bend', enabled);
+    notifyListeners();
+  }
+
   bool get visualizerCoverPalette =>
       _box.get(_keyVisualizerCoverPalette, defaultValue: true) == true;
 
