@@ -1,0 +1,357 @@
+[
+  {
+    "id": "mesh-gradient",
+    "kind": "mesh-gradient",
+    "label": "Mesh",
+    "props": {
+      "colors": [
+        "#e0eaff",
+        "#241d9a",
+        "#f75092",
+        "#9f50d3"
+      ],
+      "distortion": 0.8,
+      "swirl": 0.3,
+      "speed": 0.4
+    }
+  },
+  {
+    "id": "grain-gradient",
+    "kind": "grain-gradient",
+    "label": "Grain",
+    "props": {
+      "colors": [
+        "#7300ff",
+        "#eba8ff",
+        "#00bfff",
+        "#2a00ff"
+      ],
+      "colorBack": "#000000",
+      "softness": 0.6,
+      "speed": 0.5
+    }
+  },
+  {
+    "id": "grain-sunset",
+    "kind": "grain-gradient",
+    "label": "Grain: Sunset",
+    "props": {
+      "colors": [
+        "#ff7a00",
+        "#ff2e93",
+        "#ffce54",
+        "#8a2be2"
+      ],
+      "colorBack": "#1a0500",
+      "softness": 0.7,
+      "speed": 0.4
+    }
+  },
+  {
+    "id": "grain-pastel",
+    "kind": "grain-gradient",
+    "label": "Grain: Pastel",
+    "props": {
+      "colors": [
+        "#ffd6e8",
+        "#c9e4ff",
+        "#fff3c4",
+        "#d9c9ff"
+      ],
+      "colorBack": "#ffffff",
+      "softness": 0.85,
+      "speed": 0.3
+    }
+  },
+  {
+    "id": "mesh-aurora",
+    "kind": "mesh-gradient",
+    "label": "Mesh: Aurora",
+    "props": {
+      "colors": [
+        "#00ffb2",
+        "#0072ff",
+        "#a200ff",
+        "#001a2c"
+      ],
+      "distortion": 0.6,
+      "swirl": 0.5,
+      "speed": 0.3
+    }
+  },
+  {
+    "id": "mesh-citrus",
+    "kind": "mesh-gradient",
+    "label": "Mesh: Citrus",
+    "props": {
+      "colors": [
+        "#fff200",
+        "#ff8a00",
+        "#ff3d00",
+        "#ffe08a"
+      ],
+      "distortion": 0.7,
+      "swirl": 0.4,
+      "speed": 0.5
+    }
+  },
+  {
+    "id": "warp",
+    "kind": "warp",
+    "label": "Warp",
+    "props": {
+      "colors": [
+        "#121212",
+        "#9470ff",
+        "#121212",
+        "#8838ff"
+      ],
+      "speed": 0.4
+    }
+  },
+  {
+    "id": "waves",
+    "kind": "waves",
+    "label": "Waves",
+    "props": {
+      "colorFront": "#ffbb00",
+      "colorBack": "#000000"
+    }
+  },
+  {
+    "id": "voronoi",
+    "kind": "voronoi",
+    "label": "Voronoi",
+    "props": {
+      "colors": [
+        "#ff8247",
+        "#ffe53d"
+      ],
+      "speed": 0.3
+    }
+  },
+  {
+    "id": "swirl",
+    "kind": "swirl",
+    "label": "Swirl",
+    "props": {
+      "colorBack": "#180018",
+      "colors": [
+        "#ffd1d1",
+        "#ff8a8a",
+        "#660000"
+      ],
+      "speed": 0.2
+    }
+  },
+  {
+    "id": "dot-orbit",
+    "kind": "dot-orbit",
+    "label": "Orbit",
+    "props": {
+      "colors": [
+        "#ffc96b",
+        "#ff6200",
+        "#ff2f00"
+      ],
+      "colorBack": "#000000",
+      "speed": 0.6
+    }
+  },
+  {
+    "id": "dot-grid",
+    "kind": "dot-grid",
+    "label": "Grid",
+    "props": {
+      "colorBack": "#000000",
+      "colorFill": "#ffffff",
+      "colorStroke": "#ffaa00"
+    }
+  },
+  {
+    "id": "smoke-ring",
+    "kind": "smoke-ring",
+    "label": "Smoke",
+    "props": {
+      "colorBack": "#000000",
+      "colors": [
+        "#ffffff"
+      ],
+      "speed": 0.3
+    }
+  },
+  {
+    "id": "static-radial-gradient",
+    "kind": "static-radial-gradient",
+    "label": "Radial",
+    "props": {
+      "colorBack": "#000000",
+      "colors": [
+        "#00bbff",
+        "#00ffe1",
+        "#ffffff"
+      ]
+    }
+  },
+  {
+    "id": "neuro-noise",
+    "kind": "neuro-noise",
+    "label": "Neuro",
+    "props": {
+      "colorFront": "#ffffff",
+      "colorMid": "#47a6ff",
+      "colorBack": "#000000",
+      "speed": 0.4
+    }
+  },
+  {
+    "id": "water",
+    "kind": "water",
+    "label": "Water",
+    "props": {
+      "colorBack": "#909090",
+      "colorHighlight": "#ffffff",
+      "speed": 0.4
+    }
+  },
+  {
+    "id": "metaballs",
+    "kind": "metaballs",
+    "label": "Metaballs",
+    "props": {
+      "colors": [
+        "#ff5cf4",
+        "#4d9eff",
+        "#000000"
+      ],
+      "colorBack": "#000000",
+      "speed": 0.5
+    }
+  },
+  {
+    "id": "god-rays",
+    "kind": "god-rays",
+    "label": "Rays",
+    "props": {
+      "colors": [
+        "#ffcc66",
+        "#ff6a00"
+      ],
+      "colorBack": "#000000",
+      "speed": 0.4
+    }
+  },
+  {
+    "id": "spiral",
+    "kind": "spiral",
+    "label": "Spiral",
+    "props": {
+      "colors": [
+        "#7a5cff",
+        "#ff5ca6",
+        "#000000"
+      ],
+      "speed": 0.4
+    }
+  },
+  {
+    "id": "dithering",
+    "kind": "dithering",
+    "label": "Dither",
+    "props": {
+      "colorBack": "#000000",
+      "colorFront": "#00ff9d",
+      "speed": 0.4
+    }
+  },
+  {
+    "id": "pulsing-border",
+    "kind": "pulsing-border",
+    "label": "Pulse",
+    "props": {
+      "colors": [
+        "#00e5ff",
+        "#7000ff",
+        "#ff00c8"
+      ],
+      "colorBack": "#000000",
+      "speed": 0.5
+    }
+  },
+  {
+    "id": "color-panels",
+    "kind": "color-panels",
+    "label": "Panels",
+    "props": {
+      "colors": [
+        "#ff3d68",
+        "#ffb800",
+        "#3d7aff",
+        "#00ffb2"
+      ],
+      "speed": 0.3
+    }
+  },
+  {
+    "id": "static-mesh-gradient",
+    "kind": "static-mesh-gradient",
+    "label": "Static Mesh",
+    "props": {
+      "colors": [
+        "#ff8a3d",
+        "#ff3d9a",
+        "#3d5aff",
+        "#0a0a0a"
+      ]
+    }
+  },
+  {
+    "id": "static-mesh-dusk",
+    "kind": "static-mesh-gradient",
+    "label": "Static Mesh: Dusk",
+    "props": {
+      "colors": [
+        "#2b1055",
+        "#7597de",
+        "#f6a1c8",
+        "#0d0221"
+      ]
+    }
+  },
+  {
+    "id": "radial-ember",
+    "kind": "static-radial-gradient",
+    "label": "Radial: Ember",
+    "props": {
+      "colorBack": "#0a0000",
+      "colors": [
+        "#ff5100",
+        "#ffce00",
+        "#4a0000"
+      ]
+    }
+  },
+  {
+    "id": "simplex-noise",
+    "kind": "simplex-noise",
+    "label": "Simplex",
+    "props": {
+      "colors": [
+        "#ff6ec7",
+        "#6ec7ff",
+        "#000000"
+      ],
+      "speed": 0.4
+    }
+  },
+  {
+    "id": "perlin-noise",
+    "kind": "perlin-noise",
+    "label": "Perlin",
+    "props": {
+      "colorFront": "#00ffd5",
+      "colorBack": "#000000",
+      "speed": 0.3
+    }
+  }
+]

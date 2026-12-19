@@ -1,0 +1,5 @@
+import { build } from 'esbuild';
+import { writeFile } from 'node:fs/promises';
+const result = await build({entryPoints:[new URL('./beatboss_shader_host.jsx', import.meta.url).pathname],bundle:true,format:'iife',minify:true,write:false,legalComments:'inline',define:{'process.env.NODE_ENV':'"production"'},target:'safari15.0'});
+const script = result.outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
+await writeFile(new URL('../assets/beatboss_shader_host.html', import.meta.url),`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:"><title>BeatBoss Shader Backdrops</title><style>html,body,#surface{width:100%;height:100%;overflow:hidden;margin:0;padding:0;background:transparent}body{overscroll-behavior:none;touch-action:none;pointer-events:none}</style></head><body><div id="surface" aria-hidden="true"></div><script>${script}</script></body></html>`);
