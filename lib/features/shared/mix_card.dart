@@ -15,6 +15,9 @@ class MixCard extends StatelessWidget {
   /// Cover URLs to collage (the first four are used). Missing ones get a
   /// gradient placeholder.
   final List<String?> covers;
+
+  /// Optional ready-to-render playlist artwork instead of a collage.
+  final Widget? artwork;
   final VoidCallback? onTap;
   final VoidCallback? onPlay;
 
@@ -23,6 +26,7 @@ class MixCard extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.covers = const [],
+    this.artwork,
     this.onTap,
     this.onPlay,
   });
@@ -62,7 +66,10 @@ class MixCard extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Column(
+                    if (artwork != null) ...[
+                      CoverArt(imageUrl: null, seed: title, iconSize: 32),
+                      artwork!,
+                    ] else Column(
                       children: [
                         for (var row = 0; row < 2; row++)
                           Expanded(
