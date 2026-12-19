@@ -878,292 +878,312 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                       }
 
                       final width = constraints.maxWidth;
-                      final artHeight =
-                          (constraints.maxHeight - 360 - effectiveBottom)
-                              .clamp(230.0, width.clamp(230.0, 620.0));
                       final headerTop =
                           (topInset > 0 ? topInset : routePad.top) + 5;
+                      final controlsBottom = effectiveBottom.clamp(16.0, 96.0);
+                      final timeLabelHeight =
+                          MediaQuery.textScalerOf(context).scale(11.5) * 2;
+                      // Let the artwork grow into the space above the controls.
+                      // On short screens, reserve room for the artwork and the
+                      // controls, and allow the sheet to scroll if necessary.
+                      const minimumArtHeight = 230.0;
+                      const fixedControlsHeight = 310.0;
+                      final minimumHeight = minimumArtHeight +
+                          fixedControlsHeight +
+                          timeLabelHeight +
+                          controlsBottom;
                       return SingleChildScrollView(
                         physics: const ClampingScrollPhysics(),
-                        child: Column(
-                          children: [
-                            SizedBox(
-                              height: artHeight,
-                              width: width,
-                              child: Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  ArtworkSwipeDeck(
-                                    trackKey: track.id,
-                                    onNext: player.nextTrack,
-                                    onPrevious: player.previousTrack,
-                                    child: ShaderMask(
-                                      blendMode: BlendMode.dstIn,
-                                      shaderCallback: (bounds) =>
-                                          const LinearGradient(
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                        colors: [
-                                          Colors.white,
-                                          Colors.white,
-                                          Color(0xAFFFFFFF),
-                                          Colors.transparent
-                                        ],
-                                        stops: [0, 0.69, 0.83, 1],
-                                      ).createShader(bounds),
-                                      child: AnimatedArtworkScope(
-                                        track: track,
-                                        enabled: settings.animatedCoverArt,
-                                        isPlaying: snap.isPlaying,
-                                        builder: (context, videoCtrl) => Stack(
-                                          fit: StackFit.expand,
-                                          children: [
-                                            _liquidArt(track.displayImage,
-                                                width, 0, isDark),
-                                            AnimatedArtworkSurface(
-                                                controller: videoCtrl,
-                                                fit: BoxFit.cover),
+                        child: SizedBox(
+                          height: constraints.maxHeight < minimumHeight
+                              ? minimumHeight
+                              : constraints.maxHeight,
+                          child: Column(
+                            children: [
+                              Expanded(
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    ArtworkSwipeDeck(
+                                      trackKey: track.id,
+                                      onNext: player.nextTrack,
+                                      onPrevious: player.previousTrack,
+                                      child: ShaderMask(
+                                        blendMode: BlendMode.dstIn,
+                                        shaderCallback: (bounds) =>
+                                            const LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            Colors.white,
+                                            Colors.white,
+                                            Color(0xAFFFFFFF),
+                                            Colors.transparent
                                           ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const Positioned(
-                                    left: 0,
-                                    right: 0,
-                                    top: 0,
-                                    height: 120,
-                                    child: IgnorePointer(
-                                      child: DecoratedBox(
-                                        decoration: BoxDecoration(
-                                          gradient: LinearGradient(
-                                            begin: Alignment.topCenter,
-                                            end: Alignment.bottomCenter,
-                                            colors: [
-                                              Color(0x99000000),
-                                              Colors.transparent
+                                          stops: [0, 0.72, 0.86, 1],
+                                        ).createShader(bounds),
+                                        child: AnimatedArtworkScope(
+                                          track: track,
+                                          enabled: settings.animatedCoverArt,
+                                          isPlaying: snap.isPlaying,
+                                          builder: (context, videoCtrl) =>
+                                              Stack(
+                                            fit: StackFit.expand,
+                                            children: [
+                                              _liquidArt(track.displayImage,
+                                                  width, 0, isDark),
+                                              AnimatedArtworkSurface(
+                                                  controller: videoCtrl,
+                                                  fit: BoxFit.cover),
                                             ],
                                           ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                  Positioned(
-                                    left: 12,
-                                    right: 12,
-                                    top: headerTop,
-                                    child: Stack(
-                                      alignment: Alignment.center,
-                                      children: [
-                                        Semantics(
-                                          button: true,
-                                          label: 'Close Now Playing',
-                                          child: GestureDetector(
-                                            behavior: HitTestBehavior.opaque,
-                                            onTap: () => Navigator.pop(context),
-                                            child: SizedBox(
-                                              width: 72,
-                                              height: 48,
-                                              child: Center(
-                                                child: Container(
-                                                  width: 38,
-                                                  height: 4,
-                                                  decoration: BoxDecoration(
-                                                      color: Colors.white70,
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              2)),
+                                    const Positioned(
+                                      left: 0,
+                                      right: 0,
+                                      top: 0,
+                                      height: 120,
+                                      child: IgnorePointer(
+                                        child: DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            gradient: LinearGradient(
+                                              begin: Alignment.topCenter,
+                                              end: Alignment.bottomCenter,
+                                              colors: [
+                                                Color(0x99000000),
+                                                Colors.transparent
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Positioned(
+                                      left: 12,
+                                      right: 12,
+                                      top: headerTop,
+                                      child: Stack(
+                                        alignment: Alignment.center,
+                                        children: [
+                                          Semantics(
+                                            button: true,
+                                            label: 'Close Now Playing',
+                                            child: GestureDetector(
+                                              behavior: HitTestBehavior.opaque,
+                                              onTap: () =>
+                                                  Navigator.pop(context),
+                                              child: SizedBox(
+                                                width: 72,
+                                                height: 48,
+                                                child: Center(
+                                                  child: Container(
+                                                    width: 38,
+                                                    height: 4,
+                                                    decoration: BoxDecoration(
+                                                        color: Colors.white70,
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(2)),
+                                                  ),
                                                 ),
                                               ),
                                             ),
                                           ),
-                                        ),
-                                        if (!kIsWeb)
-                                          Align(
-                                            alignment: Alignment.centerRight,
-                                            child: IconButton(
-                                              tooltip: 'Visualiser',
-                                              onPressed: () =>
-                                                  Navigator.of(context).push(
-                                                MaterialPageRoute(
-                                                    builder: (_) =>
-                                                        const VisualizerScreen()),
+                                          if (!kIsWeb)
+                                            Align(
+                                              alignment: Alignment.centerRight,
+                                              child: IconButton(
+                                                tooltip: 'Visualiser',
+                                                onPressed: () =>
+                                                    Navigator.of(context).push(
+                                                  MaterialPageRoute(
+                                                      builder: (_) =>
+                                                          const VisualizerScreen()),
+                                                ),
+                                                icon: const Icon(
+                                                    Icons.graphic_eq_rounded,
+                                                    color: Colors.white),
                                               ),
-                                              icon: const Icon(
-                                                  Icons.graphic_eq_rounded,
-                                                  color: Colors.white),
                                             ),
-                                          ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
-                            Padding(
-                              padding: EdgeInsets.fromLTRB(
-                                  20, 2, 20, effectiveBottom.clamp(16.0, 96.0)),
-                              child: Column(children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: MarqueeText(
-                                        track.title,
-                                        style: TextStyle(
-                                          color: fg,
-                                          fontSize: 22,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 40,
-                                      height: 40,
-                                      child: IconButton(
-                                        padding: EdgeInsets.zero,
-                                        onPressed: () => context
-                                            .read<LocalLibraryService>()
-                                            .toggleFavourite(track),
-                                        icon: Icon(
-                                          isFav
-                                              ? CupertinoIcons.heart_fill
-                                              : CupertinoIcons.heart,
-                                          color: isFav ? accent : muted,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: ClickableArtistText(
-                                        track.artist,
-                                        style: TextStyle(
-                                            color: muted, fontSize: 15),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 40,
-                                      height: 40,
-                                      child: Center(
-                                        child: _LiquidPlayerMenuButton(
-                                            track: track,
-                                            player: player,
-                                            color: muted),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 14),
-                                _LiquidSlider(
-                                    player: player,
-                                    duration: snap.duration,
-                                    muted: muted),
-                                const SizedBox(height: 18),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    mainAxisAlignment: MainAxisAlignment.center,
+                              Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                    20, 2, 20, controlsBottom),
+                                child: Column(children: [
+                                  Row(
                                     children: [
-                                      Selector<AudioPlayerService, bool>(
-                                        selector: (_, p) => p.shuffleEnabled,
-                                        builder: (_, shuffle, __) => IconButton(
-                                          onPressed: player.toggleShuffle,
-                                          icon: Icon(
-                                            CupertinoIcons.shuffle,
-                                            size: 20,
-                                            color: shuffle ? accent : muted,
+                                      Expanded(
+                                        child: MarqueeText(
+                                          track.title,
+                                          style: TextStyle(
+                                            color: fg,
+                                            fontSize: 22,
+                                            fontWeight: FontWeight.w800,
                                           ),
                                         ),
                                       ),
-                                      SizedBox(width: width < 360 ? 0 : 7),
-                                      IconButton(
-                                        onPressed: player.previousTrack,
-                                        icon: Icon(CupertinoIcons.backward_fill,
-                                            size: 36, color: fg),
-                                      ),
-                                      SizedBox(width: width < 360 ? 0 : 14),
-                                      GlassButton.custom(
-                                        onTap: player.togglePlayPause,
-                                        child: Padding(
-                                          padding: const EdgeInsets.all(18),
-                                          child: snap.isBuffering
-                                              ? SizedBox(
-                                                  width: 30,
-                                                  height: 30,
-                                                  child:
-                                                      CircularProgressIndicator(
-                                                          strokeWidth: 2.5,
-                                                          color: fg),
-                                                )
-                                              : Icon(
-                                                  snap.isPlaying
-                                                      ? CupertinoIcons
-                                                          .pause_fill
-                                                      : CupertinoIcons
-                                                          .play_fill,
-                                                  color: fg,
-                                                  size: 38,
-                                                ),
-                                        ),
-                                      ),
-                                      SizedBox(width: width < 360 ? 0 : 14),
-                                      IconButton(
-                                        onPressed: player.nextTrack,
-                                        icon: Icon(CupertinoIcons.forward_fill,
-                                            size: 36, color: fg),
-                                      ),
-                                      SizedBox(width: width < 360 ? 0 : 7),
-                                      Selector<AudioPlayerService, LoopMode>(
-                                        selector: (_, p) => p.loopMode,
-                                        builder: (_, loop, __) => IconButton(
-                                          onPressed: player.toggleLoop,
+                                      SizedBox(
+                                        width: 40,
+                                        height: 40,
+                                        child: IconButton(
+                                          padding: EdgeInsets.zero,
+                                          onPressed: () => context
+                                              .read<LocalLibraryService>()
+                                              .toggleFavourite(track),
                                           icon: Icon(
-                                            loop == LoopMode.one
-                                                ? CupertinoIcons.repeat_1
-                                                : CupertinoIcons.repeat,
-                                            size: 20,
-                                            color: loop != LoopMode.off
-                                                ? accent
-                                                : muted,
+                                            isFav
+                                                ? CupertinoIcons.heart_fill
+                                                : CupertinoIcons.heart,
+                                            color: isFav ? accent : muted,
                                           ),
                                         ),
                                       ),
                                     ],
                                   ),
-                                ),
-                                const SizedBox(height: 14),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    IconButton(
-                                      onPressed: () => showModalBottomSheet(
-                                        context: context,
-                                        isScrollControlled: true,
-                                        backgroundColor: Colors.transparent,
-                                        builder: (_) => const LyricsScreen(),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: ClickableArtistText(
+                                          track.artist,
+                                          style: TextStyle(
+                                              color: muted, fontSize: 15),
+                                        ),
                                       ),
-                                      icon: Icon(Icons.lyrics_outlined,
-                                          size: 22, color: muted),
-                                    ),
-                                    const SizedBox(width: 56),
-                                    IconButton(
-                                      onPressed: () => showModalBottomSheet(
-                                        context: context,
-                                        isScrollControlled: true,
-                                        backgroundColor: Colors.transparent,
-                                        builder: (_) => const QueueScreen(),
+                                      SizedBox(
+                                        width: 40,
+                                        height: 40,
+                                        child: Center(
+                                          child: _LiquidPlayerMenuButton(
+                                              track: track,
+                                              player: player,
+                                              color: muted),
+                                        ),
                                       ),
-                                      icon: Icon(Icons.queue_music,
-                                          size: 23, color: muted),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 14),
+                                  _LiquidSlider(
+                                      player: player,
+                                      duration: snap.duration,
+                                      muted: muted),
+                                  const SizedBox(height: 18),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Selector<AudioPlayerService, bool>(
+                                          selector: (_, p) => p.shuffleEnabled,
+                                          builder: (_, shuffle, __) =>
+                                              IconButton(
+                                            onPressed: player.toggleShuffle,
+                                            icon: Icon(
+                                              CupertinoIcons.shuffle,
+                                              size: 20,
+                                              color: shuffle ? accent : muted,
+                                            ),
+                                          ),
+                                        ),
+                                        SizedBox(width: width < 360 ? 0 : 7),
+                                        IconButton(
+                                          onPressed: player.previousTrack,
+                                          icon: Icon(
+                                              CupertinoIcons.backward_fill,
+                                              size: 36,
+                                              color: fg),
+                                        ),
+                                        SizedBox(width: width < 360 ? 0 : 14),
+                                        GlassButton.custom(
+                                          onTap: player.togglePlayPause,
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(18),
+                                            child: snap.isBuffering
+                                                ? SizedBox(
+                                                    width: 30,
+                                                    height: 30,
+                                                    child:
+                                                        CircularProgressIndicator(
+                                                            strokeWidth: 2.5,
+                                                            color: fg),
+                                                  )
+                                                : Icon(
+                                                    snap.isPlaying
+                                                        ? CupertinoIcons
+                                                            .pause_fill
+                                                        : CupertinoIcons
+                                                            .play_fill,
+                                                    color: fg,
+                                                    size: 38,
+                                                  ),
+                                          ),
+                                        ),
+                                        SizedBox(width: width < 360 ? 0 : 14),
+                                        IconButton(
+                                          onPressed: player.nextTrack,
+                                          icon: Icon(
+                                              CupertinoIcons.forward_fill,
+                                              size: 36,
+                                              color: fg),
+                                        ),
+                                        SizedBox(width: width < 360 ? 0 : 7),
+                                        Selector<AudioPlayerService, LoopMode>(
+                                          selector: (_, p) => p.loopMode,
+                                          builder: (_, loop, __) => IconButton(
+                                            onPressed: player.toggleLoop,
+                                            icon: Icon(
+                                              loop == LoopMode.one
+                                                  ? CupertinoIcons.repeat_1
+                                                  : CupertinoIcons.repeat,
+                                              size: 20,
+                                              color: loop != LoopMode.off
+                                                  ? accent
+                                                  : muted,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ],
-                                ),
-                              ]),
-                            ),
-                          ],
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      IconButton(
+                                        onPressed: () => showModalBottomSheet(
+                                          context: context,
+                                          isScrollControlled: true,
+                                          backgroundColor: Colors.transparent,
+                                          builder: (_) => const LyricsScreen(),
+                                        ),
+                                        icon: Icon(Icons.lyrics_outlined,
+                                            size: 22, color: muted),
+                                      ),
+                                      const SizedBox(width: 56),
+                                      IconButton(
+                                        onPressed: () => showModalBottomSheet(
+                                          context: context,
+                                          isScrollControlled: true,
+                                          backgroundColor: Colors.transparent,
+                                          builder: (_) => const QueueScreen(),
+                                        ),
+                                        icon: Icon(Icons.queue_music,
+                                            size: 23, color: muted),
+                                      ),
+                                    ],
+                                  ),
+                                ]),
+                              ),
+                            ],
+                          ),
                         ),
                       );
                     },
