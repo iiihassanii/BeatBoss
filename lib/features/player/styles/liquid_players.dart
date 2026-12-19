@@ -33,6 +33,7 @@ import '../audio_stats_dialog.dart';
 import '../desktop_fullscreen_player.dart';
 import '../widgets/artwork_swipe_deck.dart';
 import '../widgets/actual_shader_backdrop.dart';
+import '../widgets/audio_bend.dart';
 import '../widgets/particle_orb_visualizer.dart';
 import '../now_playing_actions.dart';
 import '../widgets/sleep_timer_sheet.dart';
@@ -89,7 +90,9 @@ Widget _liquidArtworkBackdrop({
   required Color glowColor,
   required bool isDark,
   required Widget child,
+  Widget? shaderBackdrop,
   Widget? videoBackdrop,
+  Widget? foregroundScrim,
 }) {
   final useBlur =
       kIsWeb || (!PlatformHelper.isWindows && !PlatformHelper.isLinux);
@@ -127,6 +130,11 @@ Widget _liquidArtworkBackdrop({
           ),
         ),
       ),
+      if (shaderBackdrop != null) Positioned.fill(child: shaderBackdrop),
+      // The clip remains transparent until a valid local video is ready.
+      // Keep it over the shader, but under the artwork and all player chrome.
+      if (videoBackdrop != null) Positioned.fill(child: videoBackdrop),
+      if (foregroundScrim != null) Positioned.fill(child: foregroundScrim),
       child,
     ],
   );
@@ -636,62 +644,79 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
     return ArtworkTheme.withPalette(
       imageUrl: track.displayImage,
       enabled:
-          settings.useDynamicPlayerColors || settings.visualizerCoverPalette,
-      builder: (context, artScheme, artwork) {
+          settings.useDynamicPlayerColors || settings.visualizerArtworkGradient,
+      builder: (context, artScheme, _) {
         final routePad = MediaQuery.viewPaddingOf(context);
         final effectiveTop = (topInset > 0 ? topInset : routePad.top) + 22.0;
         final effectiveBottom =
             (bottomInset > 0 ? bottomInset : routePad.bottom) + 14.0;
         final size = MediaQuery.sizeOf(context);
         final portrait = size.width <= size.height;
+        final usePreset = settings.visualizerArtworkGradient;
+        final audioReactive = usePreset && settings.visualizerBackgroundBend;
+        final visible = ModalRoute.isCurrentOf(context) ?? true;
+        final tint = isDark ? Colors.black : Colors.white;
         return Scaffold(
           backgroundColor: Colors.transparent,
           body: _liquidArtworkBackdrop(
             imageUrl: track.displayImage,
             glowColor: artScheme.primary,
             isDark: isDark,
-            videoBackdrop: PrivateVideoBackdrop(
-              track: track,
-              playing: snap.isPlaying,
-              isDark: isDark,
-            ),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                if (settings.visualizerArtworkGradient) ...[
-                  IgnorePointer(
-                    child: ActualShaderBackdrop(
-                      scheme: artwork ?? Theme.of(context).colorScheme,
+            shaderBackdrop: usePreset
+                ? AudioBendDriver(
+                    source: player.pcmStream,
+                    sourceKey: track.id,
+                    active: !kIsWeb &&
+                        audioReactive &&
+                        visible &&
+                        snap.isPlaying &&
+                        !snap.isBuffering,
+                    builder: (context, bend) => ActualShaderBackdrop(
+                      scheme: artScheme,
                       imageUrl: track.displayImage,
                       style: VisualizerBackdropStyle.fromId(
                           settings.visualizerBackdropStyle),
                       strength: settings.visualizerColorStrength,
                       coverColors: settings.visualizerCoverPalette,
+                      audioBend: audioReactive ? bend : null,
                     ),
-                  ),
-                  IgnorePointer(
+                  )
+                : null,
+            videoBackdrop: PrivateVideoBackdrop(
+              track: track,
+              playing: snap.isPlaying,
+              isDark: isDark,
+            ),
+            foregroundScrim: usePreset
+                ? IgnorePointer(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: isDark
-                              ? const [
-                                  Color(0x10000000),
-                                  Color(0x62000000),
-                                  Color(0xA0000000)
-                                ]
-                              : const [
-                                  Color(0x10FFFFFF),
-                                  Color(0xB0FFFFFF),
-                                  Color(0xE0FFFFFF)
+                        gradient: portrait
+                            ? LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.transparent,
+                                  tint.withValues(alpha: isDark ? 0.38 : 0.60),
+                                  tint.withValues(alpha: isDark ? 0.42 : 0.73),
                                 ],
-                          stops: const [0.24, 0.65, 1],
-                        ),
+                                stops: const [0.49, 0.67, 1],
+                              )
+                            : LinearGradient(
+                                colors: [
+                                  Colors.transparent,
+                                  tint.withValues(alpha: isDark ? 0.51 : 0.73),
+                                  tint.withValues(alpha: isDark ? 0.60 : 0.80),
+                                ],
+                                stops: const [0.30, 0.52, 1],
+                              ),
                       ),
                     ),
-                  ),
-                ],
+                  )
+                : null,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
                 Padding(
                   padding: portrait
                       ? EdgeInsets.zero
