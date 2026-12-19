@@ -42,6 +42,8 @@ class SettingsService extends ChangeNotifier {
   static const String _keyPreviousVisualizerStyle = 'previous_visualizer_style';
   static const String _keyVisualizerArtworkGradient = 'visualizer_artwork_gradient';
   static const String _keyVisualizerColorStrength = 'visualizer_color_strength';
+  static const String _keyVisualizerBackdropStyle = 'visualizer_backdrop_style';
+  static const String _keyVisualizerCoverPalette = 'visualizer_cover_palette';
   static const String _keyUseDynamicPlayerColors = 'dynamic_player_colors';
   static const String _keyCompactTrackList = 'compact_track_list';
   static const String _keyPlayerArtRadius = 'player_art_radius';
@@ -222,6 +224,22 @@ class SettingsService extends ChangeNotifier {
 
   Future<void> setVisualizerArtworkGradient(bool enabled) async {
     await _box.put(_keyVisualizerArtworkGradient, enabled);
+    notifyListeners();
+  }
+
+  String get visualizerBackdropStyle =>
+      (_box.get(_keyVisualizerBackdropStyle, defaultValue: 'cover') as String?) ?? 'cover';
+
+  Future<void> setVisualizerBackdropStyle(String value) async {
+    await _box.put(_keyVisualizerBackdropStyle, value);
+    notifyListeners();
+  }
+
+  bool get visualizerCoverPalette =>
+      _box.get(_keyVisualizerCoverPalette, defaultValue: true) == true;
+
+  Future<void> setVisualizerCoverPalette(bool value) async {
+    await _box.put(_keyVisualizerCoverPalette, value);
     notifyListeners();
   }
 
