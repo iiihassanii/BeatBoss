@@ -115,7 +115,11 @@ flutter_icons:
 
 flutter:
   uses-material-design: true
+  shaders:
+    - assets/beatboss_voice_orb.frag
   assets:
+    - assets/beatboss_shader_host.html
+    - assets/beatboss_visualizer_notices.txt
     - assets/icon.png
     - assets/app_icon.ico
     - assets/tray_icon.png
