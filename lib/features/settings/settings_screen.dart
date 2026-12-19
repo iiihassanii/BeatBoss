@@ -1588,6 +1588,17 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
                   activeThumbColor: AppTheme.primaryGreen,
                 ),
               ),
+              if (PlatformHelper.isIOS)
+                ListTile(
+                  leading: const Icon(Icons.lock_outline),
+                  title: const Text('Lock Screen Preset Artwork'),
+                  subtitle: const Text('Show a still of the selected background around the cover in iPhone media controls'),
+                  trailing: _ThemedSwitch(
+                    value: settings.lockScreenPresetArtwork,
+                    onChanged: settings.setLockScreenPresetArtwork,
+                    activeThumbColor: AppTheme.primaryGreen,
+                  ),
+                ),
               ListTile(
                 leading: const Icon(Icons.gradient_rounded),
                 title: const Text('Animated Cover Colors'),
