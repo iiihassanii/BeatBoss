@@ -17,6 +17,7 @@ import 'styles/monolith_home.dart';
 import 'styles/mornye_home.dart';
 import 'widgets/home_header.dart';
 import 'widgets/home_sections.dart';
+import 'widgets/home_playlists.dart';
 import 'widgets/shelf_cards.dart';
 
 const _gap = SizedBox(height: 28);
@@ -124,6 +125,7 @@ class _HomeScreenState extends State<HomeScreen>
                     const HomeHeader(),
                     const SizedBox(height: 24),
                     QuickPicksSection(controller: c, recent: recent),
+                    const HomePlaylistsSection(),
                     if (c.sourceEnabled) ...[
                       _gap,
                       if (loggedOut) ...[
