@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
@@ -26,6 +28,7 @@ class _ArtworkSwipeDeckState extends State<ArtworkSwipeDeck>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   double _dragDx = 0.0;
+  double _deckWidth = 320.0;
   double _pointerDx = 0.0;
   double _pointerDy = 0.0;
   bool _lockedHorizontal = false;
@@ -54,10 +57,14 @@ class _ArtworkSwipeDeckState extends State<ArtworkSwipeDeck>
   void didUpdateWidget(ArtworkSwipeDeck oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.trackKey != oldWidget.trackKey && _pendingEntryDir != 0) {
-      final width = context.size?.width ?? 320.0;
       final dir = _pendingEntryDir;
       _pendingEntryDir = 0;
-      _animateTo(from: dir * width, to: 0.0);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final width = context.size?.width ?? _deckWidth;
+        _deckWidth = width.clamp(160.0, 600.0);
+        unawaited(_animateTo(from: dir * width, to: 0.0));
+      });
     }
   }
 
@@ -83,6 +90,7 @@ class _ArtworkSwipeDeckState extends State<ArtworkSwipeDeck>
   void _onDragStart(DragStartDetails details) {
     if (_isAnimating) return;
     _aborted = false;
+    _deckWidth = (context.size?.width ?? 320.0).clamp(160.0, 600.0);
   }
 
   void _onDragUpdate(DragUpdateDetails details) {
@@ -154,8 +162,7 @@ class _ArtworkSwipeDeckState extends State<ArtworkSwipeDeck>
 
   @override
   Widget build(BuildContext context) {
-    final width = (context.size?.width ?? 320.0).clamp(160.0, 600.0);
-    final progress = (_dragDx.abs() / width).clamp(0.0, 1.0);
+    final progress = (_dragDx.abs() / _deckWidth).clamp(0.0, 1.0);
     final opacity = (1.0 - progress * 0.45).clamp(0.0, 1.0);
     final scale = (1.0 - progress * 0.06).clamp(0.92, 1.0);
 
