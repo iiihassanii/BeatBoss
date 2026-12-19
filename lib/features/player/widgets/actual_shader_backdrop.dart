@@ -38,6 +38,7 @@ class ActualShaderBackdrop extends StatefulWidget {
 
 class _ActualShaderBackdropState extends State<ActualShaderBackdrop> {
   List<Color>? _palette;
+  bool _waitingForPalette = false;
   int _generation = 0;
 
   @override
@@ -55,22 +56,35 @@ class _ActualShaderBackdropState extends State<ActualShaderBackdrop> {
     }
   }
 
-  Future<void> _loadPalette() async {
+  void _loadPalette() {
     final generation = ++_generation;
-    if (!widget.coverColors || (widget.imageUrl?.isEmpty ?? true)) {
-      _palette = null;
-      return;
-    }
-    final palette = await context
-        .read<ArtworkPaletteService>()
-        .backdropFor(widget.imageUrl);
-    if (mounted && generation == _generation) {
-      setState(() => _palette = palette);
-    }
+    final url = widget.imageUrl;
+    _palette = null;
+    _waitingForPalette = false;
+    if (!widget.coverColors || url == null || url.isEmpty) return;
+
+    final service = context.read<ArtworkPaletteService>();
+    _palette = service.cachedBackdropFor(url);
+    if (_palette != null) return;
+
+    _waitingForPalette = true;
+    unawaited(service.backdropFor(url).then((palette) {
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _palette = palette;
+        _waitingForPalette = false;
+      });
+    }));
   }
 
   @override
   Widget build(BuildContext context) {
+    // Do not boot the shader with the preset colors while the cover palette
+    // is still pending. That is a different configuration (and, for some
+    // presets, even different geometry).
+    if (_waitingForPalette) {
+      return const ColoredBox(color: Color(0xFF141417));
+    }
     final palette = widget.coverColors ? _palette : null;
     final scheme = !widget.coverColors
         ? widget.scheme
@@ -327,7 +341,7 @@ class _OfflineShaderState extends State<_OfflineShader>
   @override
   Widget build(BuildContext context) => IgnorePointer(
         child: Stack(fit: StackFit.expand, children: [
-          if (!_shaderReady)
+          if (_failed)
             AudioBendSurface(
               signal: widget.audioBend,
               child: VisualizerArtworkBackdrop(
@@ -340,6 +354,14 @@ class _OfflineShaderState extends State<_OfflineShader>
             ),
           if (!_failed && _controller != null)
             WebViewWidget(controller: _controller!),
+          // Keep a quiet loading surface until the configured canvas has
+          // drawn, instead of briefly displaying a different renderer.
+          if (!_failed && !_shaderReady)
+            ColoredBox(
+              color: widget.coverColors
+                  ? widget.scheme.primaryContainer
+                  : const Color(0xFF141417),
+            ),
           if (_shaderReady)
             const DecoratedBox(
                 decoration: BoxDecoration(
