@@ -11,6 +11,7 @@ import '../../../core/services/audio_player_service.dart';
 import '../../../core/theme/liquid_theme.dart';
 import '../home_controller.dart';
 import '../widgets/home_sections.dart';
+import '../widgets/home_playlists.dart';
 import '../widgets/shelf_cards.dart';
 
 const _liquidGap = SizedBox(height: 26);
@@ -252,6 +253,7 @@ class LiquidHomeView extends StatelessWidget {
 
                           const SizedBox(height: 22),
                           QuickPicksSection(controller: c, recent: recent),
+                          const HomePlaylistsSection(),
                           if (c.sourceEnabled) ...[
                             _liquidGap,
                             if (loggedOut) ...[

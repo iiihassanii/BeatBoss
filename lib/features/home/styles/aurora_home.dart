@@ -15,6 +15,7 @@ import '../../shared/track_menu.dart';
 import '../home_controller.dart';
 import '../widgets/home_header.dart';
 import '../widgets/home_sections.dart';
+import '../widgets/home_playlists.dart';
 import '../widgets/shelf_cards.dart';
 
 /// Aurora-styled Home: LexendDeca typography, Broken icons, tonal pill chips,
@@ -174,6 +175,7 @@ class AuroraHomeView extends StatelessWidget {
                       const SizedBox(height: 26),
                       _AuroraQuickPicks(controller: controller, recent: recent),
 
+                      const HomePlaylistsSection(),
                       if (controller.sourceEnabled) ...[
                         if (loggedOut) ...[
                           const SizedBox(height: 26),

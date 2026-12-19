@@ -17,6 +17,7 @@ import '../../shared/track_menu.dart';
 import '../home_controller.dart';
 import '../widgets/home_header.dart';
 import '../widgets/home_sections.dart';
+import '../widgets/home_playlists.dart';
 import '../widgets/shelf_cards.dart';
 
 /// Mornye-styled Home: Google Sans Flex large display header, frosted glass
@@ -156,6 +157,7 @@ class MornyeHomeView extends StatelessWidget {
                         isDark: isDark,
                       ),
 
+                      const HomePlaylistsSection(),
                       if (controller.sourceEnabled) ...[
                         if (loggedOut) ...[
                           const SizedBox(height: 28),

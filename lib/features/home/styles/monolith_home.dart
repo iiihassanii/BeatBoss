@@ -6,6 +6,7 @@ import '../../../core/models/models.dart';
 import '../../../core/theme/monolith_theme.dart';
 import '../home_controller.dart';
 import '../widgets/home_sections.dart';
+import '../widgets/home_playlists.dart';
 import '../widgets/shelf_cards.dart';
 
 const _monolithGap = SizedBox(height: 26);
@@ -105,6 +106,7 @@ class MonolithHomeView extends StatelessWidget {
                       ),
                       const SizedBox(height: 22),
                       QuickPicksSection(controller: c, recent: recent),
+                      const HomePlaylistsSection(),
                       if (c.sourceEnabled) ...[
                         _monolithGap,
                         if (loggedOut) ...[
