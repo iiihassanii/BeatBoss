@@ -1,44 +1,111 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../../../core/services/artwork_palette_service.dart';
 import '../../../core/utils/platform_helper.dart';
+import 'audio_bend.dart';
 import 'particle_orb_visualizer.dart';
 
 const _shaderAsset = 'assets/beatboss_shader_host.html';
 
 /// Renders the actual licensed WebGL shaders from a bundled, offline page on
 /// iOS. Keeps the app's Flutter gradient on devices without WebGL support.
-class ActualShaderBackdrop extends StatelessWidget {
+class ActualShaderBackdrop extends StatefulWidget {
   const ActualShaderBackdrop(
       {super.key,
       required this.scheme,
+      this.imageUrl,
+      this.audioBend,
       required this.style,
       required this.strength,
       required this.coverColors});
 
   final ColorScheme scheme;
+  final String? imageUrl;
+  final ValueListenable<double>? audioBend;
   final VisualizerBackdropStyle style;
   final double strength;
   final bool coverColors;
 
   @override
+  State<ActualShaderBackdrop> createState() => _ActualShaderBackdropState();
+}
+
+class _ActualShaderBackdropState extends State<ActualShaderBackdrop> {
+  List<Color>? _palette;
+  int _generation = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPalette();
+  }
+
+  @override
+  void didUpdateWidget(ActualShaderBackdrop oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.imageUrl != widget.imageUrl ||
+        oldWidget.coverColors != widget.coverColors) {
+      _loadPalette();
+    }
+  }
+
+  Future<void> _loadPalette() async {
+    final generation = ++_generation;
+    if (!widget.coverColors || (widget.imageUrl?.isEmpty ?? true)) {
+      _palette = null;
+      return;
+    }
+    final palette = await context
+        .read<ArtworkPaletteService>()
+        .backdropFor(widget.imageUrl);
+    if (mounted && generation == _generation) {
+      setState(() => _palette = palette);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (!PlatformHelper.isIOS || style == VisualizerBackdropStyle.cover) {
-      return VisualizerArtworkBackdrop(
-        scheme: scheme,
-        style: style,
-        strength: strength,
-        coverColors: coverColors,
+    final palette = widget.coverColors ? _palette : null;
+    final scheme = !widget.coverColors
+        ? widget.scheme
+        : palette == null
+            ? widget.scheme.copyWith(
+                primary: const Color(0xFF444449),
+                secondary: const Color(0xFF343439),
+                tertiary: const Color(0xFF606066),
+                surfaceTint: const Color(0xFF141417),
+                primaryContainer: const Color(0xFF141417))
+            : widget.scheme.copyWith(
+                primary: palette[0],
+                secondary: palette[1],
+                tertiary: palette[2],
+                primaryContainer: palette[3],
+                surfaceTint: palette[3]);
+    if (!PlatformHelper.isIOS ||
+        widget.style == VisualizerBackdropStyle.cover) {
+      return AudioBendSurface(
+        signal: widget.audioBend,
+        child: VisualizerArtworkBackdrop(
+          scheme: scheme,
+          style: widget.style,
+          strength: widget.strength,
+          coverColors: palette != null,
+          faithfulCover: palette != null,
+        ),
       );
     }
     return _OfflineShader(
       scheme: scheme,
-      style: style,
-      strength: strength,
-      coverColors: coverColors,
+      audioBend: widget.audioBend,
+      style: widget.style,
+      strength: widget.strength,
+      coverColors: palette != null,
     );
   }
 }
@@ -46,10 +113,12 @@ class ActualShaderBackdrop extends StatelessWidget {
 class _OfflineShader extends StatefulWidget {
   const _OfflineShader(
       {required this.scheme,
+      required this.audioBend,
       required this.style,
       required this.strength,
       required this.coverColors});
   final ColorScheme scheme;
+  final ValueListenable<double>? audioBend;
   final VisualizerBackdropStyle style;
   final double strength;
   final bool coverColors;
@@ -69,11 +138,42 @@ class _OfflineShaderState extends State<_OfflineShader>
   bool _reduced = false;
   bool _foreground = true;
   String? _lastPayload;
+  final Stopwatch _motionClock = Stopwatch()..start();
+  int _lastBendMs = -100;
+  int? _lastBend;
+  bool _sendingBend = false;
+
+  Future<void> _sendBend() async {
+    if (!_shaderReady || _failed || _sendingBend || !mounted) return;
+    final raw = _routeVisible && _foreground && !_reduced
+        ? (widget.audioBend?.value ?? 0.0)
+        : 0.0;
+    final bend = (raw.clamp(0.0, 1.0) * 64).round();
+    final time = _motionClock.elapsedMilliseconds;
+    if (bend == _lastBend || (bend != 0 && time - _lastBendMs < 54)) return;
+    _lastBend = bend;
+    _lastBendMs = time;
+    _sendingBend = true;
+    try {
+      await _controller!
+          .runJavaScript('window.BeatBossShader.bend(${bend / 64});');
+    } catch (_) {
+      _fallback();
+    } finally {
+      _sendingBend = false;
+      if (mounted && (widget.audioBend?.value ?? 0) == 0 && bend != 0) {
+        unawaited(_sendBend());
+      }
+    }
+  }
+
+  void _onBend() => unawaited(_sendBend());
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.audioBend?.addListener(_onBend);
     _foreground = WidgetsBinding.instance.lifecycleState == null ||
         WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
     unawaited(_load());
@@ -107,7 +207,10 @@ class _OfflineShaderState extends State<_OfflineShader>
         if (!mounted || _failed) return;
         if (event.message == 'ready') {
           _timeout?.cancel();
-          if (!_shaderReady) setState(() => _shaderReady = true);
+          if (!_shaderReady) {
+            setState(() => _shaderReady = true);
+            _onBend();
+          }
         } else if (event.message == 'unsupported') {
           _fallback();
         }
@@ -136,11 +239,17 @@ class _OfflineShaderState extends State<_OfflineShader>
     _routeVisible = ModalRoute.isCurrentOf(context) ?? true;
     _reduced = MediaQuery.disableAnimationsOf(context);
     unawaited(_sendState());
+    _onBend();
   }
 
   @override
   void didUpdateWidget(_OfflineShader oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.audioBend != widget.audioBend) {
+      oldWidget.audioBend?.removeListener(_onBend);
+      widget.audioBend?.addListener(_onBend);
+      _onBend();
+    }
     unawaited(_sendState());
   }
 
@@ -148,6 +257,7 @@ class _OfflineShaderState extends State<_OfflineShader>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
     unawaited(_sendState());
+    _onBend();
   }
 
   Future<void> _sendState() async {
@@ -197,19 +307,19 @@ class _OfflineShaderState extends State<_OfflineShader>
   }
 
   String _coverHex(Color color) {
+    final strength = widget.strength.clamp(0.0, 1.0);
     final hsl = HSLColor.fromColor(color);
-    final amount = widget.strength.clamp(0.0, 1.0);
-    final sat = hsl.saturation < 0.08
-        ? hsl.saturation
-        : hsl.saturation * (0.76 + 0.24 * amount) +
-            (1.0 - hsl.saturation) * amount * 0.82;
-    final value = hsl.withSaturation(sat.clamp(0.0, 1.0)).toColor().toARGB32();
+    final value = hsl
+        .withLightness(hsl.lightness * (0.66 + 0.34 * strength))
+        .toColor()
+        .toARGB32();
     return '#${(value & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.audioBend?.removeListener(_onBend);
     _timeout?.cancel();
     super.dispose();
   }
@@ -218,11 +328,15 @@ class _OfflineShaderState extends State<_OfflineShader>
   Widget build(BuildContext context) => IgnorePointer(
         child: Stack(fit: StackFit.expand, children: [
           if (!_shaderReady)
-            VisualizerArtworkBackdrop(
-              scheme: widget.scheme,
-              style: widget.style,
-              strength: widget.strength,
-              coverColors: widget.coverColors,
+            AudioBendSurface(
+              signal: widget.audioBend,
+              child: VisualizerArtworkBackdrop(
+                scheme: widget.scheme,
+                style: widget.style,
+                strength: widget.strength,
+                coverColors: widget.coverColors,
+                faithfulCover: widget.coverColors,
+              ),
             ),
           if (!_failed && _controller != null)
             WebViewWidget(controller: _controller!),

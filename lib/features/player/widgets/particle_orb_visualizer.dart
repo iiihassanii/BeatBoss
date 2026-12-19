@@ -381,12 +381,14 @@ class VisualizerArtworkBackdrop extends StatefulWidget {
     this.strength = 0.85,
     this.style = VisualizerBackdropStyle.cover,
     this.coverColors = true,
+    this.faithfulCover = false,
   });
 
   final ColorScheme scheme;
   final double strength;
   final VisualizerBackdropStyle style;
   final bool coverColors;
+  final bool faithfulCover;
 
   @override
   State<VisualizerArtworkBackdrop> createState() => _BackdropState();
@@ -440,7 +442,8 @@ class _BackdropState extends State<VisualizerArtworkBackdrop>
         curve: Curves.easeInOut,
         builder: (context, scheme, child) => CustomPaint(
           painter: _ArtworkBackdropPainter(scheme, _motion, widget.strength,
-              widget.style, widget.coverColors),
+              widget.style, widget.coverColors,
+              faithfulCover: widget.faithfulCover),
           child: child,
         ),
         child: widget.style.textured
@@ -489,7 +492,8 @@ class _PaletteTween extends Tween<ColorScheme> {
 
 class _ArtworkBackdropPainter extends CustomPainter {
   _ArtworkBackdropPainter(
-      this.scheme, this.motion, double strength, this.style, this.coverColors)
+      this.scheme, this.motion, double strength, this.style, this.coverColors,
+      {this.faithfulCover = false})
       : strength = strength.clamp(0.0, 1.0),
         super(repaint: motion);
 
@@ -498,6 +502,7 @@ class _ArtworkBackdropPainter extends CustomPainter {
   final double strength;
   final VisualizerBackdropStyle style;
   final bool coverColors;
+  final bool faithfulCover;
   final _paint = Paint();
 
   @override
@@ -645,18 +650,27 @@ class _ArtworkBackdropPainter extends CustomPainter {
   }
 
   void _grain(Canvas canvas, Rect area, double t) {
-    final one = _vivid(scheme.primary);
-    final two = _vivid(scheme.tertiary);
-    final edge = _vivid(scheme.secondary);
-    final a = 0.53 + 0.45 * strength;
+    final sunset =
+        faithfulCover && style == VisualizerBackdropStyle.grainSunset;
+    final pastel =
+        faithfulCover && style == VisualizerBackdropStyle.grainPastel;
+    final one = _vivid(pastel ? scheme.tertiary : scheme.primary);
+    final two = _vivid(pastel ? scheme.primary : scheme.tertiary);
+    final edge = _vivid(pastel ? scheme.tertiary : scheme.secondary);
+    final a = (pastel ? 0.39 : 0.53) + 0.45 * strength;
     for (final side in [-1.0, 1.0]) {
       final center = Alignment(
-        side * 0.93 + 0.22 * math.sin(t + side),
-        side * -0.79 + 0.23 * math.cos(t + side),
+        (sunset ? side * 0.69 : side * 0.93) + 0.22 * math.sin(t + side),
+        (sunset ? 0.47 + side * 0.31 : side * -0.79) +
+            0.23 * math.cos(t + side),
       );
       _paint.shader = RadialGradient(
         center: center,
-        radius: 1.02,
+        radius: pastel
+            ? 1.33
+            : sunset
+                ? 0.89
+                : 1.02,
         colors: [
           one.withValues(alpha: a),
           one.withValues(alpha: a),
@@ -664,7 +678,9 @@ class _ArtworkBackdropPainter extends CustomPainter {
           two.withValues(alpha: a * 0.72),
           two.withValues(alpha: 0)
         ],
-        stops: const [0, 0.36, 0.47, 0.61, 1],
+        stops: pastel
+            ? const [0, 0.12, 0.27, 0.49, 1]
+            : const [0, 0.36, 0.47, 0.61, 1],
       ).createShader(area);
       canvas.drawRect(area, _paint);
     }
@@ -1112,6 +1128,11 @@ class _ArtworkBackdropPainter extends CustomPainter {
 
   Color _vivid(Color color) {
     final hsl = HSLColor.fromColor(color);
+    if (faithfulCover) {
+      return hsl
+          .withLightness(hsl.lightness * (0.66 + 0.34 * strength))
+          .toColor();
+    }
     if (!coverColors && style == VisualizerBackdropStyle.grainPastel) {
       return hsl
           .withLightness((hsl.lightness * 0.89).clamp(0.0, 1.0))
@@ -1142,7 +1163,8 @@ class _ArtworkBackdropPainter extends CustomPainter {
       old.scheme != scheme ||
       old.strength != strength ||
       old.style != style ||
-      old.coverColors != coverColors;
+      old.coverColors != coverColors ||
+      old.faithfulCover != faithfulCover;
 }
 
 /// Static grain rendered separately; the moving palette doesn't rebuild it.
