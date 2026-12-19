@@ -366,7 +366,7 @@ enum VisualizerBackdropStyle {
       this == radialEmber ||
       this == grid;
 
-  static VisualizerBackdropStyle fromId(String id) => values.firstWhere(
+  static VisualizerBackdropStyle fromId(String id) => menuOrder.firstWhere(
         (style) => style.name == id,
         orElse: () => cover,
       );

@@ -16,12 +16,14 @@ class LiquidVoiceOrb extends StatefulWidget {
     required this.mode,
     required this.motionPreset,
     this.sourceKey,
+    this.artwork,
   });
 
   final Stream<double> levels;
   final ParticleOrbMode mode;
   final AudioMotionPreset motionPreset;
   final Object? sourceKey;
+  final ColorScheme? artwork;
 
   @override
   State<LiquidVoiceOrb> createState() => _LiquidVoiceOrbState();
@@ -130,7 +132,13 @@ class _LiquidVoiceOrbState extends State<LiquidVoiceOrb>
       return ParticleOrbVisualizer(
         levels: widget.levels,
         mode: widget.mode,
-        colors: const [],
+        colors: [
+          if (widget.artwork case final cover?) ...[
+            cover.primary,
+            cover.secondary,
+            cover.tertiary
+          ],
+        ],
         motionPreset: widget.motionPreset,
         sourceKey: widget.sourceKey,
       );
@@ -141,11 +149,24 @@ class _LiquidVoiceOrbState extends State<LiquidVoiceOrb>
       label: 'Liquid Voice Orb',
       image: true,
       child: RepaintBoundary(
-          child: CustomPaint(
-        painter: _LiquidPainter(shader, _signal,
-            MediaQuery.devicePixelRatioOf(context).clamp(1.0, 2.0), _reduced),
-        child: const SizedBox.expand(),
-      )),
+        child: TweenAnimationBuilder<_OrbPigments>(
+          tween: _OrbPigmentTween(end: _pigmentsFromArtwork(widget.artwork)),
+          duration:
+              _reduced ? Duration.zero : const Duration(milliseconds: 600),
+          curve: Curves.easeInOut,
+          builder: (context, colors, child) => CustomPaint(
+            painter: _LiquidPainter(
+              shader,
+              _signal,
+              MediaQuery.devicePixelRatioOf(context).clamp(1.0, 2.0),
+              _reduced,
+              colors,
+            ),
+            child: child,
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
     );
   }
 }
@@ -164,8 +185,42 @@ class _OrbMaterial extends ChangeNotifier {
   }
 }
 
+typedef _OrbPigments = ({Color base, Color light, Color dark});
+
+const _originalPigments = (
+  base: Color(0xFFE8754D),
+  light: Color(0xFFFFE0AC),
+  dark: Color(0xFF346B52),
+);
+
+class _OrbPigmentTween extends Tween<_OrbPigments> {
+  _OrbPigmentTween({super.end});
+
+  @override
+  _OrbPigments lerp(double t) => (
+        base: Color.lerp(begin!.base, end!.base, t)!,
+        light: Color.lerp(begin!.light, end!.light, t)!,
+        dark: Color.lerp(begin!.dark, end!.dark, t)!,
+      );
+}
+
+_OrbPigments _pigmentsFromArtwork(ColorScheme? artwork) {
+  if (artwork == null) return _originalPigments;
+  final primary = HSLColor.fromColor(artwork.primary);
+  final shadow = HSLColor.fromColor(artwork.secondaryContainer);
+  final highlight = HSLColor.fromColor(artwork.tertiary);
+  return (
+    base: primary.withLightness(primary.lightness.clamp(0.43, 0.64)).toColor(),
+    light: highlight
+        .withLightness(highlight.lightness.clamp(0.75, 0.90))
+        .toColor(),
+    dark: shadow.withLightness(shadow.lightness.clamp(0.15, 0.30)).toColor(),
+  );
+}
+
 class _LiquidPainter extends CustomPainter {
-  _LiquidPainter(this.shader, this.signal, this.pixelRatio, this.reduced)
+  _LiquidPainter(
+      this.shader, this.signal, this.pixelRatio, this.reduced, this.pigments)
       : super(repaint: signal);
 
   final ui.FragmentShader shader;
@@ -173,7 +228,13 @@ class _LiquidPainter extends CustomPainter {
   final double pixelRatio;
   final bool reduced;
   final _paint = Paint();
-  static const _pigments = [0xE8754D, 0xFFE0AC, 0x346B52];
+  final _OrbPigments pigments;
+
+  void _putPigment(int start, Color color) {
+    shader.setFloat(start, color.r);
+    shader.setFloat(start + 1, color.g);
+    shader.setFloat(start + 2, color.b);
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -189,12 +250,9 @@ class _LiquidPainter extends CustomPainter {
     shader.setFloat(2, pixelRatio);
     shader.setFloat(3, reduced ? 0 : signal.seconds);
     shader.setFloat(4, activity);
-    for (var i = 0; i < _pigments.length; i++) {
-      final rgb = _pigments[i];
-      shader.setFloat(5 + i * 3, ((rgb >> 16) & 255) / 255);
-      shader.setFloat(6 + i * 3, ((rgb >> 8) & 255) / 255);
-      shader.setFloat(7 + i * 3, (rgb & 255) / 255);
-    }
+    _putPigment(5, pigments.base);
+    _putPigment(8, pigments.light);
+    _putPigment(11, pigments.dark);
     canvas.drawRect(Offset.zero & Size.square(side), _paint..shader = shader);
     canvas.restore();
   }
@@ -203,5 +261,6 @@ class _LiquidPainter extends CustomPainter {
   bool shouldRepaint(_LiquidPainter oldDelegate) =>
       oldDelegate.shader != shader ||
       oldDelegate.pixelRatio != pixelRatio ||
-      oldDelegate.reduced != reduced;
+      oldDelegate.reduced != reduced ||
+      oldDelegate.pigments != pigments;
 }

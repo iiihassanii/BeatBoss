@@ -24,6 +24,7 @@ class AudioVisualizerView extends StatefulWidget {
   final double? height;
   final List<Color> colors;
   final Color? inactiveColor;
+  final ColorScheme? voiceOrbCoverPalette;
   final String? styleOverride;
   final AudioMotionPreset motionPreset;
   final bool showWhenOff;
@@ -33,6 +34,7 @@ class AudioVisualizerView extends StatefulWidget {
     this.height,
     this.colors = const [],
     this.inactiveColor,
+    this.voiceOrbCoverPalette,
     this.styleOverride,
     this.motionPreset = AudioMotionPreset.music,
     this.showWhenOff = false,
@@ -297,6 +299,7 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
               mode: mode,
               motionPreset: widget.motionPreset,
               sourceKey: trackId,
+              artwork: widget.voiceOrbCoverPalette,
             )
           : ParticleOrbVisualizer(
               levels: _levelsFrom(player.pcmStream),
