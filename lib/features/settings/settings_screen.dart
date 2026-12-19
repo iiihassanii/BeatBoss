@@ -1579,6 +1579,16 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
                 ),
               ),
               ListTile(
+                leading: const Icon(Icons.bubble_chart_outlined),
+                title: const Text('Liquid Orb Cover Colors'),
+                subtitle: const Text('Use the album colors instead of the original orb palette'),
+                trailing: _ThemedSwitch(
+                  value: settings.liquidVoiceOrbCoverPalette,
+                  onChanged: settings.setLiquidVoiceOrbCoverPalette,
+                  activeThumbColor: AppTheme.primaryGreen,
+                ),
+              ),
+              ListTile(
                 leading: const Icon(Icons.gradient_rounded),
                 title: const Text('Animated Cover Colors'),
                 subtitle: const Text('Use the current cover for the visualizer background'),
