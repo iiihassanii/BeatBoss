@@ -39,6 +39,8 @@ class SettingsService extends ChangeNotifier {
   static const String _keyAccentColor = 'accent_color';
   static const String _keySeekbarStyle = 'seekbar_style';
   static const String _keyVisualizerStyle = 'visualizer_style';
+  static const String _keyPreviousVisualizerStyle = 'previous_visualizer_style';
+  static const String _keyVisualizerArtworkGradient = 'visualizer_artwork_gradient';
   static const String _keyUseDynamicPlayerColors = 'dynamic_player_colors';
   static const String _keyCompactTrackList = 'compact_track_list';
   static const String _keyPlayerArtRadius = 'player_art_radius';
@@ -188,13 +190,36 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Audio visualiser style ('off' or a VoiceVisualizerKind name).
+  /// Audio visualiser style ID ('off' or one of the selectable presets).
   String get visualizerStyle =>
-      (_box.get(_keyVisualizerStyle, defaultValue: 'bars') as String?) ??
-      'bars';
+      (_box.get(_keyVisualizerStyle, defaultValue: 'particleOrb') as String?) ??
+      'particleOrb';
 
   Future<void> setVisualizerStyle(String style) async {
+    final previous = visualizerStyle;
+    if (style == previous) return;
+    if (style == 'particleOrb') {
+      await _box.put(_keyPreviousVisualizerStyle, previous);
+    }
     await _box.put(_keyVisualizerStyle, style);
+    notifyListeners();
+  }
+
+  bool get useParticleOrb => visualizerStyle == 'particleOrb';
+
+  Future<void> setUseParticleOrb(bool enabled) {
+    if (enabled) return setVisualizerStyle('particleOrb');
+    if (!useParticleOrb) return Future.value();
+    final previous = _box.get(_keyPreviousVisualizerStyle, defaultValue: 'bars');
+    return setVisualizerStyle(
+        previous is String && previous != 'particleOrb' ? previous : 'bars');
+  }
+
+  bool get visualizerArtworkGradient =>
+      _box.get(_keyVisualizerArtworkGradient, defaultValue: true) == true;
+
+  Future<void> setVisualizerArtworkGradient(bool enabled) async {
+    await _box.put(_keyVisualizerArtworkGradient, enabled);
     notifyListeners();
   }
 
