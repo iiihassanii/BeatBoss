@@ -119,7 +119,7 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
                   settings.visualizerBackgroundBend) ||
               (orbStyle && settings.visualizerOrbBend)),
       builder: (context, bend) => ArtworkTheme.withPalette(
-        imageUrl: track?.albumCover,
+        imageUrl: track?.displayImage,
         enabled: coverForBackground || coverForOrb,
         builder: (context, themed, artwork) {
           final scheme =
