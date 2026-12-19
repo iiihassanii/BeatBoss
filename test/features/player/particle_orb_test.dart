@@ -50,6 +50,9 @@ void main() {
     await settings.setVisualizerStyle('wave');
     await settings.setUseParticleOrb(true);
     await settings.setVisualizerArtworkGradient(false);
+    await settings.setVisualizerColorStrength(0.95);
+    await settings
+        .setVisualizerBackdropStyle(VisualizerBackdropStyle.warp.name);
     expect(settings.visualizerStyle, 'particleOrb');
     expect(settings.visualizerArtworkGradient, isFalse);
     expect(settings.animatedCoverArt, isTrue);
@@ -60,6 +63,11 @@ void main() {
     await reopened.init();
     expect(reopened.useParticleOrb, isTrue);
     expect(reopened.visualizerArtworkGradient, isFalse);
+    expect(reopened.visualizerColorStrength, 0.95);
+    expect(VisualizerBackdropStyle.fromId(reopened.visualizerBackdropStyle),
+        VisualizerBackdropStyle.warp);
+    expect(VisualizerBackdropStyle.fromId('missing'),
+        VisualizerBackdropStyle.cover);
     await reopened.setUseParticleOrb(false);
     expect(reopened.visualizerStyle, 'wave');
     expect(reopened.visualizerArtworkGradient, isFalse);
@@ -78,6 +86,33 @@ void main() {
     expect(quiet, greaterThan(0));
     expect(particleOrbLevel([0.35, -0.35], 2), greaterThan(quiet));
     expect(particleOrbLevel([1, -1, ...List.filled(3072, 0.0)], 2), 0);
+  });
+
+  testWidgets('all 28 backdrop looks render and static presets stay still',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 620));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final palette = ColorScheme.fromSeed(seedColor: const Color(0xFF594BD0));
+    final images = <Uint8List>[];
+    for (final style in VisualizerBackdropStyle.values) {
+      await tester.pumpWidget(MaterialApp(
+          home: RepaintBoundary(
+        key: _captureKey,
+        child: VisualizerArtworkBackdrop(
+            scheme: palette, style: style, coverColors: false),
+      )));
+      await tester.pump(const Duration(milliseconds: 700));
+      final frame = await _capture(tester, 'backdrop-${style.name}');
+      expect(images.any((image) => listEquals(image, frame)), isFalse,
+          reason: style.name);
+      images.add(frame);
+      await tester.pump(const Duration(seconds: 3));
+      final next = await _capture(tester, 'backdrop-next-${style.name}');
+      expect(listEquals(frame, next), style.stationary, reason: style.name);
+      expect(tester.takeException(), isNull, reason: style.name);
+    }
+    expect(images.length, 28);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('reacts to music, buffers, and respects reduced motion',
