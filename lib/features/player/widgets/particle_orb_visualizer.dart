@@ -432,13 +432,7 @@ class _BackdropState extends State<VisualizerArtworkBackdrop>
   Widget build(BuildContext context) {
     final reduced = MediaQuery.disableAnimationsOf(context);
     final style = widget.style;
-    final palette = widget.coverColors || style.first == null
-        ? widget.scheme
-        : widget.scheme.copyWith(
-            primary: Color(style.first!),
-            secondary: Color(style.second!),
-            tertiary: Color(style.third!),
-            surfaceTint: Color(style.fourth ?? style.first!));
+    final palette = _backdropPalette(widget.scheme, style, widget.coverColors);
     return RepaintBoundary(
       child: TweenAnimationBuilder<ColorScheme>(
         tween: _PaletteTween(end: palette),
@@ -459,6 +453,31 @@ class _BackdropState extends State<VisualizerArtworkBackdrop>
       ),
     );
   }
+}
+
+ColorScheme _backdropPalette(
+        ColorScheme scheme, VisualizerBackdropStyle style, bool coverColors) =>
+    coverColors || style.first == null
+        ? scheme
+        : scheme.copyWith(
+            primary: Color(style.first!),
+            secondary: Color(style.second!),
+            tertiary: Color(style.third!),
+            surfaceTint: Color(style.fourth ?? style.first!));
+
+/// Draws the same stationary preset used when an animated surface is unavailable.
+void paintStaticVisualizerBackdrop(
+  Canvas canvas,
+  Size size, {
+  required ColorScheme scheme,
+  required VisualizerBackdropStyle style,
+  required double strength,
+  required bool coverColors,
+}) {
+  _ArtworkBackdropPainter(_backdropPalette(scheme, style, coverColors),
+          const AlwaysStoppedAnimation(0.0), strength, style, coverColors)
+      .paint(canvas, size);
+  if (style.textured) const _GrainDustPainter().paint(canvas, size);
 }
 
 class _PaletteTween extends Tween<ColorScheme> {
