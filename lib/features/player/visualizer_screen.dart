@@ -16,6 +16,7 @@ import '../../core/utils/platform_helper.dart';
 import 'artwork_theme.dart';
 import 'player_seekbar.dart';
 import 'widgets/audio_visualizer_layer.dart';
+import 'widgets/particle_orb_visualizer.dart';
 
 /// Dedicated fullscreen audio visualiser with live style & motion options.
 class VisualizerScreen extends StatefulWidget {
@@ -97,7 +98,7 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
 
     return ArtworkTheme(
       imageUrl: track?.albumCover,
-      enabled: settings.useDynamicPlayerColors,
+      enabled: settings.visualizerArtworkGradient || settings.useDynamicPlayerColors,
       builder: (context, scheme) {
         final colors = <Color>[
           scheme.primary,
@@ -129,35 +130,41 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
                 body: Stack(
                   fit: StackFit.expand,
                   children: [
-              if (track?.albumCover != null && track!.albumCover!.isNotEmpty)
+              if (settings.visualizerArtworkGradient)
                 Positioned.fill(
-                  child: Opacity(
-                    opacity: 0.22,
-                    child: ImageFiltered(
-                      imageFilter: ImageFilter.blur(sigmaX: 48, sigmaY: 48),
-                      child: CachedNetworkImage(
-                        imageUrl: track.albumCover!,
-                        fit: BoxFit.cover,
-                        memCacheWidth: 200,
+                  child: VisualizerArtworkBackdrop(scheme: scheme),
+                )
+              else ...[
+                if (track?.albumCover != null && track!.albumCover!.isNotEmpty)
+                  Positioned.fill(
+                    child: Opacity(
+                      opacity: 0.22,
+                      child: ImageFiltered(
+                        imageFilter: ImageFilter.blur(sigmaX: 48, sigmaY: 48),
+                        child: CachedNetworkImage(
+                          imageUrl: track.albumCover!,
+                          fit: BoxFit.cover,
+                          memCacheWidth: 200,
+                        ),
+                      ),
+                    ),
+                  ),
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: Alignment.center,
+                        radius: 1.1,
+                        colors: [
+                          scheme.primary.withValues(alpha: 0.14),
+                          const Color(0xCC090A0F),
+                          const Color(0xF206070B),
+                        ],
                       ),
                     ),
                   ),
                 ),
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: Alignment.center,
-                      radius: 1.1,
-                      colors: [
-                        scheme.primary.withValues(alpha: 0.14),
-                        const Color(0xCC090A0F),
-                        const Color(0xF206070B),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+              ],
               SafeArea(
                 top: false,
                 child: Padding(

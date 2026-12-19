@@ -28,6 +28,8 @@ import '../shared/artist_navigation.dart';
 import '../shared/marquee_text.dart';
 import '../shared/track_menu.dart';
 import 'animated_artwork.dart';
+import '../../core/utils/platform_helper.dart';
+import 'widgets/private_video_backdrop.dart';
 import 'artwork_theme.dart';
 import 'audio_stats_dialog.dart';
 import 'desktop_fullscreen_player.dart';
@@ -1336,6 +1338,8 @@ class _ExpandedMobilePlayer extends StatelessWidget {
                                 openCastOutputSwitcher(context);
                               } else if (value == 'sleep_timer') {
                                 showSleepTimerSheet(context);
+                              } else if (value == 'private_video') {
+                                showPrivateVideoOptions(context, track);
                               } else if (value == 'binaural') {
                                 Navigator.of(context).push(
                                   MaterialPageRoute(
@@ -1432,6 +1436,15 @@ class _ExpandedMobilePlayer extends StatelessWidget {
                                   ],
                                 ),
                               ),
+                              if (PlatformHelper.isIOS)
+                                const PopupMenuItem(
+                                  value: 'private_video',
+                                  child: Row(children: [
+                                    Icon(Icons.video_file_outlined, size: 18),
+                                    SizedBox(width: 10),
+                                    Text('Private Video Backdrop'),
+                                  ]),
+                                ),
                               if (!kIsWeb)
                                 const PopupMenuItem(
                                   value: 'binaural',
@@ -1856,48 +1869,59 @@ class _ExpandedMobilePlayer extends StatelessWidget {
                     opacity: settings.playerShowBgArt
                         ? settings.playerGradientOpacity
                         : 1.0,
-                    child: isLandscapeMobile
-                        ? Padding(
-                            padding: EdgeInsets.fromLTRB(
-                              20 + viewPadding.left,
-                              10 + viewPadding.top,
-                              20 + viewPadding.right,
-                              10 + viewPadding.bottom,
-                            ),
-                            child: Row(
-                              children: [
-                                Center(child: artBox),
-                                const SizedBox(width: 24),
-                                Expanded(
-                                  child: SingleChildScrollView(
-                                    controller: scrollController,
-                                    child: ConstrainedBox(
-                                      constraints: BoxConstraints(
-                                        minHeight: availableHeight - 20,
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: PrivateVideoBackdrop(
+                            track: track,
+                            playing: playerSnap.isPlaying,
+                            isDark: isDark,
+                          ),
+                        ),
+                        isLandscapeMobile
+                            ? Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  20 + viewPadding.left,
+                                  10 + viewPadding.top,
+                                  20 + viewPadding.right,
+                                  10 + viewPadding.bottom,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Center(child: artBox),
+                                    const SizedBox(width: 24),
+                                    Expanded(
+                                      child: SingleChildScrollView(
+                                        controller: scrollController,
+                                        child: ConstrainedBox(
+                                          constraints: BoxConstraints(
+                                            minHeight: availableHeight - 20,
+                                          ),
+                                          child: detailsColumn,
+                                        ),
                                       ),
-                                      child: detailsColumn,
                                     ),
+                                  ],
+                                ),
+                              )
+                            : SingleChildScrollView(
+                                controller: scrollController,
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    minHeight: screenHeight,
+                                  ),
+                                  child: Padding(
+                                    padding: EdgeInsets.fromLTRB(
+                                        20,
+                                        10 + viewPadding.top,
+                                        20,
+                                        12 + viewPadding.bottom),
+                                    child: detailsColumn,
                                   ),
                                 ),
-                              ],
-                            ),
-                          )
-                        : SingleChildScrollView(
-                            controller: scrollController,
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                minHeight: screenHeight,
                               ),
-                              child: Padding(
-                                padding: EdgeInsets.fromLTRB(
-                                    20,
-                                    10 + viewPadding.top,
-                                    20,
-                                    12 + viewPadding.bottom),
-                                child: detailsColumn,
-                              ),
-                            ),
-                          ),
+                      ],
+                    ),
                   );
                     },
                   ),
