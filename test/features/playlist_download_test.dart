@@ -22,6 +22,18 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+// 64 ms of generated mono silence, FLAC.
+final _flacSample = base64Decode(
+  'ZkxhQwAAACICQAJAAAALAAALAfQA8AAAAgAPNDsJMRJqIPEz1nwrAYo7hAAALg0AAABM'
+  'YXZmNjIuMTIuMTAzAQAAABUAAABlbmNvZGVyPUxhdmY2Mi4xMi4xMDP/+JQIACAAAAD9Ww==',
+);
+
+List<int> _mp4Box(String type, List<int> bytes) => [
+      ...Uint8List.view((ByteData(4)..setUint32(0, bytes.length + 8)).buffer),
+      ...ascii.encode(type),
+      ...bytes,
+    ];
+
 class _LoopbackHttpOverrides extends HttpOverrides {}
 
 class _Player extends ChangeNotifier implements AudioPlayerService {
@@ -56,6 +68,10 @@ class _Downloads extends DownloadManagerService {
   Track? requestedTrack;
   Map<String, String>? requestedHeaders;
   int? failureStatus;
+  DownloadFailureStage? failureStage;
+
+  @override
+  DownloadFailureStage? getFailureStage(String id) => failureStage;
 
   @override
   int? getHttpFailureStatus(String id) => failureStatus;
@@ -226,9 +242,10 @@ void main() {
   testWidgets('a failed download does not report success or list the track',
       (tester) async {
     await beginInOverflow(tester);
+    downloads.failureStage = DownloadFailureStage.storage;
     downloads.response.complete(false);
     await tester.pumpAndSettle();
-    expect(find.textContaining('Download failed'), findsOneWidget);
+    expect(find.text('Could not write to the download folder'), findsOneWidget);
     expect(settings.getDownloadedTracksList(), isEmpty);
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpWidget(const SizedBox());
@@ -252,12 +269,14 @@ void main() {
     expect(
         downloads.requestedHeaders, const {'User-Agent': 'FixtureClient/1.0'});
     downloads.failureStatus = 403;
+    downloads.failureStage = DownloadFailureStage.transfer;
     downloads.response.complete(false);
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 4));
     expect(find.text('Finished! 0 successful, 1 failed.'), findsOneWidget);
     expect(find.text('0 / 1 completed'), findsOneWidget);
     expect(find.text('HTTP 403'), findsOneWidget);
+    expect(find.text('Could not receive the audio file'), findsOneWidget);
     expect(settings.getDownloadedTracksList(), isEmpty);
     await capture(tester, 'beatboss-batch-result');
     await tester.tap(find.text('Close'));
@@ -268,10 +287,7 @@ void main() {
   test(
       'native media transfer preserves the declared client and lists a saved file',
       () => HttpOverrides.runWithHttpOverrides(() async {
-            final sample = base64Decode(
-              'ZkxhQwAAACICQAJAAAALAAALAfQA8AAAAgAPNDsJMRJqIPEz1nwrAYo7hAAALg0AAABM'
-              'YXZmNjIuMTIuMTAzAQAAABUAAABlbmNvZGVyPUxhdmY2Mi4xMi4xMDP/+JQIACAAAAD9Ww==',
-            ); // 64 ms of generated mono silence, FLAC.
+            final sample = _flacSample;
             final server =
                 await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
             addTearDown(() => server.close(force: true));
@@ -321,5 +337,64 @@ void main() {
             expect(service.getHttpFailureStatus('failed'), HttpStatus.notFound);
             expect(settings.getDownloadedTracksList().map((entry) => entry.id),
                 [track.id]);
+          }, _LoopbackHttpOverrides()));
+
+  test(
+      'unwritable folder is distinct from a missing source and registers nothing',
+      () async {
+    final service = DownloadManagerService(settingsService: settings);
+    addTearDown(service.dispose);
+    final notDirectory = File('${dir.path}/not-a-folder')
+      ..writeAsStringSync('fixture');
+    await settings.setDownloadLocation(notDirectory.path);
+    expect(
+        await service.downloadTrack(
+            track: track, streamUrl: 'https://example.test/audio'),
+        isFalse);
+    expect(service.getFailureStage(track.id), DownloadFailureStage.storage);
+    expect(service.getHttpFailureStatus(track.id), isNull);
+    expect(await service.downloadTrack(track: track, streamUrl: ''), isFalse);
+    expect(service.getFailureStage(track.id), DownloadFailureStage.source);
+    expect(settings.getDownloadedTracksList(), isEmpty);
+  });
+
+  test(
+      'downloads unencrypted segmented audio to a new folder',
+      () => HttpOverrides.runWithHttpOverrides(() async {
+            final server =
+                await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+            addTearDown(() => server.close(force: true));
+            final base = 'http://127.0.0.1:${server.port}';
+            final manifest = '''<MPD mediaPresentationDuration="PT0.064S">
+<Representation id="sample" bandwidth="1000">
+<SegmentTemplate initialization="$base/init" media="$base/part-\$Number\$">
+<SegmentTimeline><S d="1" /></SegmentTimeline>
+</SegmentTemplate></Representation></MPD>''';
+            final uri = Uri.dataFromString(manifest,
+                mimeType: 'application/dash+xml', encoding: utf8, base64: true);
+            server.listen((request) async {
+              final bytes = request.uri.path == '/init'
+                  ? _mp4Box(
+                      'dfLa', [0, 0, 0, 0, 0x80, ..._flacSample.sublist(5, 42)])
+                  : _mp4Box(
+                      'mdat', _flacSample.sublist(_flacSample.length - 11));
+              request.response.contentLength = bytes.length;
+              request.response.add(bytes);
+              await request.response.close();
+            });
+            final destination = Directory('${dir.path}/new-offline-directory');
+            await settings.setDownloadLocation(destination.path);
+            expect(await destination.exists(), isFalse);
+            final service = DownloadManagerService(settingsService: settings);
+            addTearDown(service.dispose);
+            expect(
+                await service.downloadTrack(
+                    track: track, streamUrl: uri.toString()),
+                isTrue);
+            expect(settings.getDownloadedTracksList().single.id, track.id);
+            final saved =
+                await File(settings.getLocalPath(track.id)!).readAsBytes();
+            expect(saved.take(4).toList(), ascii.encode('fLaC'));
+            expect(saved.length, greaterThan(42));
           }, _LoopbackHttpOverrides()));
 }
