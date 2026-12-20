@@ -6,6 +6,7 @@ import '../../core/services/history_service.dart';
 import '../../core/services/listening_stats.dart';
 import '../../core/services/settings_service.dart';
 import '../../core/theme/liquid_theme.dart';
+import '../shared/universal_image.dart';
 import '../../core/theme/app_theme.dart' show AppUiStyle;
 
 class ListeningStatsScreen extends StatefulWidget {
@@ -28,7 +29,36 @@ class _ListeningStatsScreenState extends State<ListeningStatsScreen> {
         ? LiquidGlassTheme.glassCard(child: child)
         : Card(margin: EdgeInsets.zero, child: child);
 
-    Widget ranking(String label, List<PlayCount> rows) => panel(Column(
+    Widget artwork(PlayCount item, bool artist) {
+      final name = item.name.trim();
+      final initials = name.isEmpty ? '?' : name.characters.first.toUpperCase();
+      final fallback = ColoredBox(
+          color: colors.primary.withValues(alpha: 0.16),
+          child: Center(
+              child: artist
+                  ? Text(initials,
+                      style: TextStyle(
+                          color: colors.primary, fontWeight: FontWeight.w700))
+                  : Icon(Icons.music_note_rounded,
+                      size: 22, color: colors.primary)));
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(artist ? 30 : 9),
+        child: SizedBox(
+            width: 40,
+            height: 40,
+            child: item.artwork == null
+                ? fallback
+                : AppArtworkImage(
+                    imageUrl: item.artwork!,
+                    fit: BoxFit.cover,
+                    memCacheWidth: 160,
+                    placeholder: (_, __) => fallback,
+                    errorWidget: (_, __, ___) => fallback)),
+      );
+    }
+
+    Widget ranking(String label, List<PlayCount> rows, {bool artist = false}) =>
+        panel(Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
@@ -37,9 +67,16 @@ class _ListeningStatsScreenState extends State<ListeningStatsScreen> {
                     style: Theme.of(context).textTheme.titleMedium)),
             for (var i = 0; i < rows.length; i++)
               ListTile(
-                leading: Text('${i + 1}'.padLeft(2, '0'),
-                    style: TextStyle(
-                        color: colors.primary, fontWeight: FontWeight.w700)),
+                leading: Row(mainAxisSize: MainAxisSize.min, children: [
+                  SizedBox(
+                      width: 20,
+                      child: Text('${i + 1}'.padLeft(2, '0'),
+                          style: TextStyle(
+                              color: colors.primary,
+                              fontWeight: FontWeight.w700))),
+                  const SizedBox(width: 6),
+                  artwork(rows[i], artist),
+                ]),
                 title: Text(rows[i].name,
                     maxLines: 1, overflow: TextOverflow.ellipsis),
                 subtitle: rows[i].subtitle?.isNotEmpty == true
@@ -94,7 +131,7 @@ class _ListeningStatsScreenState extends State<ListeningStatsScreen> {
           ranking('Top tracks', summary.topTracks),
           const SizedBox(height: 12),
           if (summary.topArtists.isNotEmpty)
-            ranking('Top artists', summary.topArtists),
+            ranking('Top artists', summary.topArtists, artist: true),
           const SizedBox(height: 14),
         ],
         Padding(
