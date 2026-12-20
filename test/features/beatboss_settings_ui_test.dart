@@ -1,0 +1,347 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:beatboss/core/models/models.dart';
+import 'package:beatboss/core/services/addon_service.dart';
+import 'package:beatboss/core/services/audio_player_service.dart';
+import 'package:beatboss/core/services/download_manager_service.dart';
+import 'package:beatboss/core/services/local_library_service.dart';
+import 'package:beatboss/core/services/settings_service.dart';
+import 'package:beatboss/core/services/update_service.dart';
+import 'package:beatboss/core/theme/app_theme.dart';
+import 'package:beatboss/core/utils/beatboss_haptics.dart';
+import 'package:beatboss/core/utils/hive/hive_provider.dart';
+import 'package:beatboss/features/player/styles/liquid_players.dart';
+import 'package:beatboss/features/player/widgets/now_playing_cover_reveal.dart';
+import 'package:beatboss/features/settings/settings_screen.dart';
+import 'package:beatboss/features/settings/app_icon_picker.dart';
+import 'package:beatboss/features/shared/track_list_tile.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+
+class _Player extends ChangeNotifier implements AudioPlayerService {
+  _Player(this.currentTrack);
+  @override
+  Track? currentTrack;
+  @override
+  final positionNotifier = ValueNotifier(const Duration(seconds: 102));
+  @override
+  Duration get duration => const Duration(seconds: 240);
+  @override
+  bool get isPlaying => currentTrack != null;
+  @override
+  bool get isBuffering => false;
+  @override
+  Future<void> togglePlayPause() async {}
+  @override
+  Future<void> nextTrack() async {}
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Library extends LocalLibraryService {
+  final liked = <String>{};
+  @override
+  List<MusicLibrary> getLibraries() =>
+      [MusicLibrary(id: 'fixture', name: 'Road music', trackCount: 0)];
+  @override
+  bool isFavourite(String trackId) => liked.contains(trackId);
+  @override
+  Future<void> toggleFavourite(Track track,
+      {AddonService? addonService}) async {
+    if (!liked.add(track.id)) liked.remove(track.id);
+    notifyListeners();
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Directory dir;
+  late SettingsService settings;
+  late _Library local;
+  late AddonService addons;
+  late DownloadManagerService downloads;
+  late UpdateService updates;
+  late _Player player;
+  final song =
+      Track(id: 'preview', title: 'Night Signals', artist: 'Studio Demo');
+  final boundary = GlobalKey();
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+  setUpAll(() async {
+    final fonts = Platform.environment['BEATBOSS_TEST_FONTS'];
+    if (fonts == null) return;
+    for (final (family, name) in [
+      ('Google Sans Flex', 'GoogleSansFlex.ttf'),
+      ('CupertinoSystemText', 'GoogleSansFlex.ttf'),
+      ('CupertinoSystemDisplay', 'GoogleSansFlex.ttf'),
+      ('Roboto', 'GoogleSansFlex.ttf'),
+      ('MaterialIcons', 'MaterialIcons-Regular.otf'),
+      ('packages/cupertino_icons/CupertinoIcons', 'CupertinoIcons.ttf'),
+    ]) {
+      final bytes = await File('$fonts/$name').readAsBytes();
+      await (FontLoader(family)
+            ..addFont(Future.value(ByteData.sublistView(bytes))))
+          .load();
+    }
+  });
+
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('beatboss-settings-');
+    Hive.init(dir.path);
+    final box = await Hive.openBox('beatboss_settings');
+    await box.put('hrir_path', '/unused-test.wav');
+    settings = SettingsService();
+    await settings.init();
+    await settings.setUiStyle(AppUiStyle.liquid);
+    await settings.setEnableMarquee(false);
+    local = _Library();
+    addons = AddonService(settingsService: settings);
+    downloads = DownloadManagerService(settingsService: settings);
+    updates = UpdateService(settings);
+    player = _Player(null);
+  });
+
+  tearDown(() async {
+    messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+    player.positionNotifier.dispose();
+    player.dispose();
+    downloads.dispose();
+    addons.dispose();
+    updates.dispose();
+    local.dispose();
+    settings.dispose();
+    await Hive.close();
+    await dir.delete(recursive: true);
+  });
+
+  Future<void> phone(WidgetTester tester, Widget body,
+      {Size size = const Size(390, 844)}) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() async {
+      debugDefaultTargetPlatformOverride = null;
+      await tester.binding.setSurfaceSize(null);
+    });
+    await tester.binding.setSurfaceSize(size);
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: settings),
+        ChangeNotifierProvider<LocalLibraryService>.value(value: local),
+        ChangeNotifierProvider.value(value: addons),
+        ChangeNotifierProvider.value(value: downloads),
+        ChangeNotifierProvider.value(value: updates),
+        ChangeNotifierProvider<AudioPlayerService>.value(value: player),
+      ],
+      child: Consumer<SettingsService>(
+        builder: (context, s, _) => RepaintBoundary(
+            key: boundary,
+            child: MaterialApp(
+              debugShowCheckedModeBanner: false,
+              theme: s.isDarkMode
+                  ? AppTheme.buildDarkTheme(uiStyle: s.uiStyle)
+                  : AppTheme.buildLightTheme(uiStyle: s.uiStyle),
+              home: Scaffold(body: SafeArea(child: body)),
+            )),
+      ),
+    ));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> capture(WidgetTester tester, String name) async {
+    final output = Platform.environment['BEATBOSS_TEST_PREVIEWS'];
+    if (output == null) return;
+    await tester.runAsync(() async {
+      final object =
+          boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await object.toImage(pixelRatio: 2);
+      try {
+        final data = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+        await File('$output/$name.png').writeAsBytes(data.buffer.asUint8List());
+      } finally {
+        image.dispose();
+      }
+    });
+  }
+
+  testWidgets('Settings expose everyday choices and preserve advanced settings',
+      (tester) async {
+    await phone(tester, const SettingsScreen());
+    expect(find.text('Color themes'), findsOneWidget);
+    expect(find.text('App icon'), findsOneWidget);
+    expect(find.text('Audio Output Driver'), findsNothing);
+    expect(find.text('custom futures'), findsNothing);
+    await capture(tester, 'BeatBoss-Settings-Liquid');
+    await tester.ensureVisible(find.text('Advanced settings'));
+    await tester.tap(find.text('Advanced settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Playback & audio'), findsOneWidget);
+    expect(find.text('custom futures'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await capture(tester, 'BeatBoss-Advanced-Liquid');
+    await tester.tap(find.text('custom futures'));
+    await tester.pumpAndSettle();
+    expect(find.text('Particle Orb'), findsWidgets);
+    expect(find.text('Animated Cover Colors'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await capture(tester, 'BeatBoss-Custom-Futures');
+  });
+
+  testWidgets(
+      'all supplied icons appear, native state switches or resets and errors do not change it',
+      (tester) async {
+    String? active;
+    bool reject = false;
+    final channel = AppIconPicker.channel;
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'state') return {'supported': true, 'active': active};
+      if (call.method == 'set') {
+        if (reject) throw PlatformException(code: 'change_failed');
+        active = call.arguments as String?;
+      }
+      return null;
+    });
+    await phone(tester, const SettingsScreen());
+    await tester.tap(find.text('App icon'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Image), findsNWidgets(10));
+    expect(find.text('Indigo Pink'), findsOneWidget);
+    await tester.tap(find.text('Blue'));
+    await tester.pumpAndSettle();
+    expect(active, 'AppIconGlacier');
+    if (Platform.environment['BEATBOSS_TEST_PREVIEWS'] != null) {
+      await tester.runAsync(() async {
+        for (final element in find.byType(Image).evaluate()) {
+          await precacheImage((element.widget as Image).image, element)
+              .timeout(const Duration(seconds: 4));
+        }
+      });
+      await tester.pumpAndSettle();
+    }
+    await capture(tester, 'BeatBoss-Supplied-App-Icons');
+    await tester.tap(find.text('Classic'));
+    await tester.pumpAndSettle();
+    expect(active, isNull);
+    reject = true;
+    await tester.tap(find.text('Green Teal'));
+    await tester.pumpAndSettle();
+    expect(active, isNull);
+    expect(
+        find.text('Could not change the app icon. Try again.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'preset color applies across Liquid theme and haptics respect the toggle',
+      (tester) async {
+    final events = <MethodCall>[];
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      events.add(call);
+      return null;
+    });
+    await phone(tester, const SettingsScreen());
+    await tester.tap(find.text('Color themes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Electric Blue'));
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+    await tester.pumpAndSettle();
+    expect(settings.accentColorValue, 0xFF3B82F6);
+    expect(
+        Theme.of(tester.element(find.text('Electric Blue')))
+            .colorScheme
+            .primary,
+        const Color(0xFF3B82F6));
+    expect(
+        events.where((c) => c.method == 'HapticFeedback.vibrate'), isNotEmpty);
+    await tester.runAsync(() => settings.setHapticFeedback(false));
+    events.clear();
+    BeatBossHaptics.tap(settings);
+    await tester.pump();
+    expect(events.where((c) => c.method == 'HapticFeedback.vibrate'), isEmpty);
+  });
+
+  testWidgets(
+      'right swipe likes once and left swipe opens playlists without removing row',
+      (tester) async {
+    await phone(
+        tester,
+        Align(
+            alignment: Alignment.topCenter,
+            child: TrackListTile(track: song, tracks: [song], index: 0)));
+    final tile = find.byType(TrackListTile);
+    await tester.drag(tile, const Offset(160, 0));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+    await tester.pumpAndSettle();
+    expect(local.isFavourite(song.id), isTrue);
+    expect(tile, findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.drag(tile, const Offset(160, 0));
+    await tester.pumpAndSettle();
+    expect(local.isFavourite(song.id), isTrue);
+    await tester.drag(tile, const Offset(-180, 0));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 45)));
+    await tester.pumpAndSettle();
+    expect(find.text('Road music'), findsOneWidget);
+    expect(tile, findsOneWidget);
+  });
+
+  testWidgets(
+      'cover reveal expands a measured thumbnail without replacing player state',
+      (tester) async {
+    final target = GlobalKey();
+    final firstRect = Rect.fromLTWH(24, 208, 40, 40);
+    await phone(tester, const SizedBox());
+    await tester.pumpWidget(MaterialApp(
+        home: NowPlayingCoverReveal(
+      origin: NowPlayingCoverOrigin(song.id, firstRect, 12),
+      targetKey: target,
+      poster: (size) => SizedBox(
+          key: const ValueKey('poster'),
+          width: size.width,
+          height: size.height),
+      child: Align(
+          alignment: Alignment.topCenter,
+          child: SizedBox(key: target, width: 324, height: 290)),
+    )));
+    await tester.pump();
+    expect(tester.getRect(find.byKey(const ValueKey('poster'))), firstRect);
+    await tester.pump(const Duration(milliseconds: 170));
+    expect(tester.getSize(find.byKey(const ValueKey('poster'))).width,
+        inExclusiveRange(40, 324));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('poster')), findsNothing);
+    expect(find.byKey(target), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Liquid mini-player renders the existing progress strip, unchanged',
+      (tester) async {
+    player.currentTrack = song;
+    await phone(
+        tester,
+        Center(
+            child: SizedBox(
+          width: 350,
+          height: 62,
+          child: LiquidMobileMiniBar(track: song, player: player, isDark: true),
+        )));
+    final bar = tester
+        .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator));
+    expect(bar.value, closeTo(.425, .001));
+    expect(bar.minHeight, 2.5);
+    expect(tester.takeException(), isNull);
+    await capture(tester, 'BeatBoss-Mini-Player-Progress');
+  });
+}
