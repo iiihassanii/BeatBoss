@@ -34,6 +34,7 @@ import '../audio_stats_dialog.dart';
 import '../desktop_fullscreen_player.dart';
 import '../widgets/artwork_swipe_deck.dart';
 import '../widgets/now_playing_cover_reveal.dart';
+import '../widgets/mini_player_vinyl.dart';
 import '../../../core/utils/beatboss_haptics.dart';
 import '../widgets/actual_shader_backdrop.dart';
 import '../widgets/audio_bend.dart';
@@ -147,7 +148,7 @@ Widget _liquidArtworkBackdrop({
 // MOBILE FLOATING GLASS MINI BAR
 // ============================================================================
 
-class LiquidMobileMiniBar extends StatelessWidget {
+class LiquidMobileMiniBar extends StatefulWidget {
   final Track track;
   final AudioPlayerService player;
   final bool isDark;
@@ -162,7 +163,20 @@ class LiquidMobileMiniBar extends StatelessWidget {
   });
 
   @override
+  State<LiquidMobileMiniBar> createState() => _LiquidMobileMiniBarState();
+}
+
+class _LiquidMobileMiniBarState extends State<LiquidMobileMiniBar> {
+  final _coverKey = GlobalKey();
+
+  @override
   Widget build(BuildContext context) {
+    final track = widget.track;
+    final player = widget.player;
+    final isDark = widget.isDark;
+    final spinVinyl = context.select<SettingsService, bool>(
+      (s) => s.miniPlayerVinyl,
+    );
     final fg = isDark ? Colors.white : Colors.black;
     final muted = isDark ? Colors.white60 : Colors.black54;
     final accent = Theme.of(context).colorScheme.primary;
@@ -171,10 +185,9 @@ class LiquidMobileMiniBar extends StatelessWidget {
       (p) => (isPlaying: p.isPlaying, isBuffering: p.isBuffering),
     );
 
-    final coverKey = GlobalKey();
     return GestureDetector(
       onTap: () => showLiquidExpandedPlayer(context,
-          origin: NowPlayingCoverOrigin.capture(coverKey.currentContext, track.id, 20)),
+          origin: NowPlayingCoverOrigin.capture(_coverKey.currentContext, track.id, 20)),
       child: GlassContainer(
         shape: const LiquidRoundedSuperellipse(borderRadius: 29),
         padding: const EdgeInsets.fromLTRB(10, 6, 10, 5),
@@ -183,7 +196,17 @@ class LiquidMobileMiniBar extends StatelessWidget {
             Expanded(
               child: Row(
                 children: [
-                  KeyedSubtree(key: coverKey, child: _liquidArt(track.displayImage, 40, 20, isDark)),
+                  KeyedSubtree(
+                    key: _coverKey,
+                    child: spinVinyl
+                        ? MiniPlayerVinyl(
+                            key: ValueKey(track.id),
+                            size: 40,
+                            playing: snap.isPlaying && !snap.isBuffering,
+                            label: _liquidArt(track.displayImage, 21.6, 10.8, isDark),
+                          )
+                        : _liquidArt(track.displayImage, 40, 20, isDark),
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -226,7 +249,7 @@ class LiquidMobileMiniBar extends StatelessWidget {
                             size: 22,
                           ),
                   ),
-                  if (!compact)
+                  if (!widget.compact)
                     IconButton(
                       visualDensity: VisualDensity.compact,
                       onPressed: player.nextTrack,
