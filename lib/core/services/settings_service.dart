@@ -8,6 +8,7 @@ import '../utils/platform_helper.dart'; // compile-time conditional
 import '../utils/custom_font_loader.dart';
 
 import '../models/models.dart';
+import '../models/downloaded_playlist.dart';
 import '../models/addon_models.dart';
 import '../theme/app_theme.dart';
 import 'stream_cache/cache_models.dart';
@@ -32,6 +33,7 @@ class SettingsService extends ChangeNotifier {
   static const String _keyDownloadedTracks = 'downloaded_tracks';
   // New: Store Track metadata (ID -> JSON)
   static const String _keyDownloadedTracksMeta = 'downloaded_tracks_meta';
+  static const String _keyDownloadedPlaylists = 'downloaded_playlists';
   // Addon system
   static const String _keyAddonsList = 'addons_list';
   static const String _keyActiveAddonId = 'active_addon_id';
@@ -759,12 +761,67 @@ class SettingsService extends ChangeNotifier {
     return tracks;
   }
 
+  /// Downloads that still have their own on-device audio file. Streaming
+  /// cache and separately attached music folders are not downloads.
+  List<Track> getAvailableDownloadedTracks() {
+    if (kIsWeb) return const [];
+    final files = getDownloadedTracks();
+    return getDownloadedTracksList().where((track) {
+      final path = files[track.id];
+      return path != null && PlatformHelper.fileExists(path);
+    }).toList(growable: false);
+  }
+
+  Map<String, dynamic> _downloadedPlaylistRecords() {
+    final raw = _box.get(_keyDownloadedPlaylists, defaultValue: '{}');
+    try {
+      return Map<String, dynamic>.from(jsonDecode(raw));
+    } catch (_) {
+      return {};
+    }
+  }
+
+  List<DownloadedPlaylist> getDownloadedPlaylists() {
+    final playlists = <DownloadedPlaylist>[];
+    for (final raw in _downloadedPlaylistRecords().values) {
+      try {
+        playlists.add(DownloadedPlaylist.fromJson(raw));
+      } catch (_) {
+        // A malformed snapshot must not hide valid downloads.
+      }
+    }
+    return playlists;
+  }
+
+  Future<bool> saveDownloadedPlaylist(DownloadedPlaylist playlist) async {
+    final available =
+        getAvailableDownloadedTracks().map((track) => track.id).toSet();
+    if (!playlist.trackIds.any(available.contains)) return false;
+    final records = _downloadedPlaylistRecords();
+    records[playlist.id] = playlist.toJson();
+    await _box.put(_keyDownloadedPlaylists, jsonEncode(records));
+    notifyListeners();
+    return true;
+  }
+
   Future<void> unregisterDownload(String trackId) async {
     final downloads = getDownloadedTracks();
     downloads.remove(trackId);
     _downloadedTracksCache = Map<String, String>.from(downloads);
     _downloadFileExistsCache.remove(trackId);
     await _box.put(_keyDownloadedTracks, jsonEncode(downloads));
+
+    // Retain the playlist order while any member remains, but a fully
+    // removed download group should not reappear on an unrelated download.
+    final storedPlaylists = getDownloadedPlaylists();
+    final remainingPlaylists = storedPlaylists.where(
+      (playlist) => playlist.trackIds.any(downloads.containsKey),
+    );
+    if (remainingPlaylists.length != storedPlaylists.length) {
+      await _box.put(_keyDownloadedPlaylists, jsonEncode({
+        for (final playlist in remainingPlaylists) playlist.id: playlist.toJson(),
+      }));
+    }
 
     // Remove meta
     final meta = getDownloadedTracksMeta();
@@ -816,6 +873,9 @@ class SettingsService extends ChangeNotifier {
       }
     }
     await _box.put(_keyDownloadedTracks, '{}');
+    await _box.delete(_keyDownloadedPlaylists);
+    _downloadedTracksCache = null;
+    _downloadFileExistsCache.clear();
     notifyListeners();
   }
 
