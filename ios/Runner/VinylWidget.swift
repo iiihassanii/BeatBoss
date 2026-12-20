@@ -38,7 +38,7 @@ private struct VinylFace: View {
     private var playback: VinylPlayback? { entry.playback }
     private var status: String {
         if let playback = playback { return playback.isPlaying ? "Last playing" : "Last paused" }
-        return snapshotsAvailable ? "Play in Widget Lab" : "Install test • no data"
+        return snapshotsAvailable ? "Play in Widget Lab" : VinylWidgetStore.unavailableMessage
     }
 
     var body: some View {
