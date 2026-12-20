@@ -6,7 +6,6 @@ import 'package:beatboss/core/models/downloaded_playlist.dart';
 import 'package:beatboss/core/models/models.dart';
 import 'package:beatboss/core/services/audio_player_service.dart';
 import 'package:beatboss/core/services/download_manager_service.dart';
-import 'package:beatboss/core/services/internet_reachability.dart';
 import 'package:beatboss/core/services/local_library_service.dart';
 import 'package:beatboss/core/services/settings_service.dart';
 import 'package:beatboss/core/theme/app_theme.dart';
@@ -110,13 +109,12 @@ void main() {
     await settings.registerDownload(track.id, file.path, track: track);
   }
 
-  Widget app(Widget content, {InternetReachability? network}) => MultiProvider(
+  Widget app(Widget content) => MultiProvider(
         providers: [
           ChangeNotifierProvider<SettingsService>.value(value: settings),
           ChangeNotifierProvider.value(value: local),
           ChangeNotifierProvider.value(value: downloads),
           ChangeNotifierProvider<AudioPlayerService>.value(value: player),
-          if (network != null) ChangeNotifierProvider.value(value: network),
         ],
         child: RepaintBoundary(
           key: imageKey,
@@ -206,8 +204,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets(
-      'Home replaces Playlists only while offline and restores it on reconnect',
+  testWidgets('Home offline stays below Playlists and shows only saved songs',
       (tester) async {
     await installPhoneSize(tester);
     await tester.runAsync(() async {
@@ -218,48 +215,28 @@ void main() {
       await settings.registerDownload(missing.id, '${dir.path}/missing.flac',
           track: missing);
     });
-    final paths = StreamController<bool>.broadcast();
-    var route = true;
-    var internet = true;
-    final network = InternetReachability(
-      pathChanges: paths.stream,
-      checkPath: () async => route,
-      probe: () async => internet,
-      interval: const Duration(seconds: 20),
-    );
-    await tester.pumpWidget(app(
-      const SingleChildScrollView(
-        padding: EdgeInsets.symmetric(horizontal: 20),
-        child: HomePlaylistsSection(),
-      ),
-      network: network,
-    ));
+    await tester.pumpWidget(app(const SingleChildScrollView(
+      padding: EdgeInsets.symmetric(horizontal: 20),
+      child: Column(children: [HomePlaylistsSection(), HomeOfflineSection()]),
+    )));
     await tester.pumpAndSettle();
     expect(find.text('Playlists'), findsOneWidget);
+    expect(find.text('offline'), findsOneWidget);
     expect(find.text('You are offline'), findsNothing);
-    route = false;
-    internet = false;
-    paths.add(false);
-    await tester.pumpAndSettle();
-    expect(find.text('Playlists'), findsNothing);
-    expect(find.text('You are offline'), findsOneWidget);
     expect(find.text(three.title), findsNothing);
+    expect(tester.getTopLeft(find.text('offline')).dy,
+        greaterThan(tester.getTopLeft(find.text('Playlists')).dy));
     await capture(tester, 'beatboss-offline-home');
     await tester.tap(find.text(two.title));
     expect(player.queued, ['one', 'two']);
     expect(player.start, 1);
-    route = true;
-    paths.add(true);
-    await tester.pumpAndSettle();
-    expect(find.text('You are offline'), findsOneWidget,
-        reason: 'Wi-Fi without working internet still uses the offline shelf');
-    internet = true;
-    await tester.pump(const Duration(seconds: 20));
-    await tester.pumpAndSettle();
-    expect(find.text('Playlists'), findsOneWidget);
-    expect(find.text('You are offline'), findsNothing);
     await tester.pumpWidget(const SizedBox());
-    network.dispose();
-    unawaited(paths.close());
+  });
+
+  testWidgets('Home still shows the offline heading when no songs are saved',
+      (tester) async {
+    await tester.pumpWidget(app(const HomeOfflineSection()));
+    expect(find.text('offline'), findsOneWidget);
+    expect(find.text('No downloaded songs yet'), findsOneWidget);
   });
 }
