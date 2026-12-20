@@ -4,6 +4,6 @@
 ```sh
 ffmpeg -f lavfi -i 'sine=frequency=330:duration=2' \
   -f lavfi -i 'sine=frequency=880:duration=3' \
-    -filter_complex '[0:a][1:a]concat=n=2:v=0:a=1' \
-      -c:a libopus -b:a 24k -f webm two_tones.webm
-      ```
+  -filter_complex '[0:a][1:a]concat=n=2:v=0:a=1' \
+  -c:a libopus -b:a 24k -f webm two_tones.webm
+```
