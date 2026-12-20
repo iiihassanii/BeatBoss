@@ -85,6 +85,15 @@ bool handleTrackMenuAction(BuildContext context, Track track, String action) {
   return false;
 }
 
+String downloadFailureMessage(AppStrings s, DownloadFailureStage? stage) =>
+    switch (stage) {
+      DownloadFailureStage.storage => s.downloadStorageFailed,
+      DownloadFailureStage.source => s.failedDownloadUrl,
+      DownloadFailureStage.transfer => s.downloadTransferFailed,
+      DownloadFailureStage.library => s.downloadLibraryFailed,
+      null => s.downloadFailedLabel,
+    };
+
 Future<void> downloadTrackWithFeedback(
     BuildContext context, Track track) async {
   final addons = context.read<AddonService>();
@@ -122,7 +131,8 @@ Future<void> downloadTrackWithFeedback(
     // Resolution may finish after the user navigates away. Do not abandon a
     // requested download just because the row that started it is gone.
     if (downloads.isDownloaded(id) || downloads.isDownloading(id)) return;
-    if (context.mounted) AppToast.show(context, s.downloadingTrack(track.title));
+    if (context.mounted)
+      AppToast.show(context, s.downloadingTrack(track.title));
     final saved = await downloads.downloadTrack(
       track: downloadTrack,
       streamUrl: url,
@@ -130,9 +140,8 @@ Future<void> downloadTrackWithFeedback(
     );
     if (context.mounted) {
       final status = downloads.getHttpFailureStatus(id);
-      final failure = status == null
-          ? s.downloadFailedLabel
-          : '${s.downloadFailedLabel} (HTTP $status)';
+      final detail = downloadFailureMessage(s, downloads.getFailureStage(id));
+      final failure = status == null ? detail : '$detail (HTTP $status)';
       AppToast.show(
         context,
         saved ? s.downloadedLabel : failure,

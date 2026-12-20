@@ -5,6 +5,7 @@ import '../../core/models/models.dart';
 import '../../core/services/download_manager_service.dart';
 import '../../core/services/addon_service.dart';
 import '../../core/services/settings_service.dart';
+import 'track_menu.dart';
 
 class BatchDownloadDialog extends StatefulWidget {
   final List<Track> tracks;
@@ -29,6 +30,7 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
   bool _stopRequested = false;
   bool _finished = false;
   final Set<int> _httpFailureStatuses = {};
+  final Set<DownloadFailureStage> _failureStages = {};
 
   // Concurrency
   final int _batchSize = 5;
@@ -117,11 +119,17 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
                   _failed++;
                   final status = dlService.getHttpFailureStatus(track.id);
                   if (status != null) _httpFailureStatuses.add(status);
+                  final stage = dlService.getFailureStage(track.id);
+                  if (stage != null) _failureStages.add(stage);
                 }
               });
             }
           } else {
-            if (mounted) setState(() => _failed++);
+            if (mounted)
+              setState(() {
+                _failed++;
+                _failureStages.add(DownloadFailureStage.source);
+              });
           }
         } catch (e) {
           print('Error downloading ${track.title}: $e');
@@ -219,6 +227,10 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
                       if (!_finished && _failed > 0)
                         Text(s.nFailed(_failed),
                             style: const TextStyle(color: Colors.red)),
+                      if (_finished)
+                        for (final stage in _failureStages)
+                          Text(downloadFailureMessage(s, stage),
+                              textAlign: TextAlign.center),
                       if (_finished && _httpFailureStatuses.isNotEmpty)
                         Text(_httpFailureStatuses
                             .take(3)
