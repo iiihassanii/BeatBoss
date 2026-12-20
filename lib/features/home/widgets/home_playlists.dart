@@ -5,7 +5,6 @@ import '../../../core/l10n/app_strings.dart';
 import '../../../core/models/models.dart';
 import '../../../core/services/audio_player_service.dart';
 import '../../../core/services/local_library_service.dart';
-import '../../../core/services/internet_reachability.dart';
 import '../../../core/services/settings_service.dart';
 import '../../../core/utils/platform_helper.dart';
 import '../../library/library_screen.dart';
@@ -21,8 +20,6 @@ class HomePlaylistsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final offline = context.watch<InternetReachability?>()?.offline ?? false;
-    if (offline) return const _OfflineDownloadsShelf();
     final libraries = context.watch<LocalLibraryService>().getLibraries();
     if (libraries.isEmpty) return const SizedBox.shrink();
     return Padding(
@@ -42,8 +39,8 @@ class HomePlaylistsSection extends StatelessWidget {
   }
 }
 
-class _OfflineDownloadsShelf extends StatelessWidget {
-  const _OfflineDownloadsShelf();
+class HomeOfflineSection extends StatelessWidget {
+  const HomeOfflineSection({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -56,8 +53,7 @@ class _OfflineDownloadsShelf extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('You are offline',
-                style: Theme.of(context).textTheme.titleLarge),
+            Text('offline', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 10),
             Text(AppStrings.of(context).noDownloadsYet,
                 style: TextStyle(color: scheme.onSurfaceVariant)),
@@ -68,7 +64,8 @@ class _OfflineDownloadsShelf extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 26),
       child: ShelfSection(
-        title: 'You are offline',
+        title: 'offline',
+        preserveTitleCase: true,
         subtitle: AppStrings.of(context).downloadedTracks,
         onSeeAll: () => DownloadsScreen.openAll(context),
         height: 205,
