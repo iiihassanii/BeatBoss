@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:provider/provider.dart';
@@ -15,8 +18,12 @@ import '../../core/services/settings_service.dart';
 import '../../core/services/download_manager_service.dart';
 import '../../core/models/models.dart';
 import '../../core/utils/app_toast.dart';
+import '../../core/utils/beatboss_haptics.dart';
+import '../../core/services/addon_service.dart';
 import 'marquee_text.dart';
 import 'track_menu.dart';
+import '../player/styles/liquid_players.dart' show showLiquidExpandedPlayer;
+import '../player/widgets/now_playing_cover_reveal.dart';
 
 /// Reusable Track List Tile - used across search, library, favourites
 class TrackListTile extends StatelessWidget {
@@ -118,7 +125,7 @@ class TrackListTile extends StatelessWidget {
       }
     }
 
-    final leadingWidget = isSelectionMode
+    final artwork = isSelectionMode
         ? Checkbox(
             value: isSelected,
             activeColor: AppTheme.primaryGreen,
@@ -166,6 +173,57 @@ class TrackListTile extends StatelessWidget {
                     ),
                   )
                 : null));
+
+    final coverKey = GlobalKey();
+    final opensNowPlaying = !isSelectionMode &&
+        uiSettings.showArt &&
+        !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.iOS ||
+            defaultTargetPlatform == TargetPlatform.android) &&
+        uiStyle == AppUiStyle.liquid;
+    final leadingWidget = !opensNowPlaying
+        ? artwork
+        : GestureDetector(
+            key: coverKey,
+            onTap: () {
+              final origin = NowPlayingCoverOrigin.capture(
+                  coverKey.currentContext, track.id, 10);
+              if (player.currentTrack?.id == track.id) {
+                showLiquidExpandedPlayer(context, origin: origin);
+                return;
+              }
+              final route = ModalRoute.of(context);
+              final ready = Completer<bool>();
+              void onTrackChanged() {
+                if (!ready.isCompleted && player.currentTrack?.id == track.id)
+                  ready.complete(true);
+              }
+
+              player.addListener(onTrackChanged);
+              try {
+                handleTap();
+                onTrackChanged();
+              } catch (_) {
+                player.removeListener(onTrackChanged);
+                rethrow;
+              }
+              unawaited(ready.future
+                  .timeout(const Duration(seconds: 2), onTimeout: () => false)
+                  .whenComplete(() => player.removeListener(onTrackChanged))
+                  .then((found) {
+                if (found &&
+                    context.mounted &&
+                    (route?.isCurrent ?? true) &&
+                    player.currentTrack?.id == track.id) {
+                  showLiquidExpandedPlayer(context, origin: origin);
+                }
+              }));
+            },
+            child: Semantics(
+                label: 'Open Now Playing for ${track.title}',
+                button: true,
+                child: artwork),
+          );
 
     final tileContent = Material(
       type: MaterialType.transparency,
@@ -399,100 +457,137 @@ class TrackListTile extends StatelessWidget {
       ),
     );
 
-    return RepaintBoundary(
-      child: GestureDetector(
-        onSecondaryTapUp: (details) =>
-            _showContextMenu(context, details.globalPosition, localLibrary),
-        child: uiStyle == AppUiStyle.liquid
-            ? Padding(
-                padding: EdgeInsets.symmetric(vertical: isCompact ? 0 : 4),
-                child: LiquidGlassTheme.glassSurface(
-                  radius: isCompact ? 0.0 : effectiveRadius,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
+    final tile = GestureDetector(
+      onSecondaryTapUp: (details) =>
+          _showContextMenu(context, details.globalPosition, localLibrary),
+      child: uiStyle == AppUiStyle.liquid
+          ? Padding(
+              padding: EdgeInsets.symmetric(vertical: isCompact ? 0 : 4),
+              child: LiquidGlassTheme.glassSurface(
+                radius: isCompact ? 0.0 : effectiveRadius,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? AppTheme.primaryGreen.withValues(alpha: 0.14)
+                        : isCurrentTrack
+                            ? (isDark
+                                ? Colors.white.withValues(
+                                    alpha: liquidPlaylistRow ? 0.04 : 0.08)
+                                : Colors.black.withValues(alpha: 0.05))
+                            : Colors.transparent,
+                    borderRadius: tileRadius,
+                    border: isSelected
+                        ? Border.all(color: AppTheme.primaryGreen, width: 1.2)
+                        : isCurrentTrack
+                            ? Border.all(
+                                color: (liquidPlaylistRow
+                                        ? Theme.of(context).colorScheme.primary
+                                        : AppTheme.primaryGreen)
+                                    .withValues(
+                                        alpha: liquidPlaylistRow ? 0.23 : 0.35),
+                                width: 1)
+                            : null,
+                  ),
+                  child: tileContent,
+                ),
+              ),
+            )
+          : Container(
+              margin: EdgeInsets.symmetric(
+                  vertical:
+                      (isCompact || uiStyle == AppUiStyle.mornye) ? 0 : 4),
+              decoration: uiStyle == AppUiStyle.mornye
+                  ? BoxDecoration(
+                      color: isSelected
+                          ? Theme.of(context)
+                              .colorScheme
+                              .primary
+                              .withValues(alpha: 0.12)
+                          : isCurrentTrack
+                              ? (isDark
+                                  ? Colors.white.withValues(alpha: 0.06)
+                                  : Colors.black.withValues(alpha: 0.04))
+                              : Colors.transparent,
+                      border: Border(
+                        bottom: BorderSide(
+                          color: (isDark ? Colors.white : Colors.black)
+                              .withValues(alpha: isDark ? 0.08 : 0.07),
+                          width: 0.5,
+                        ),
+                      ),
+                    )
+                  : BoxDecoration(
                       color: isSelected
                           ? AppTheme.primaryGreen.withValues(alpha: 0.14)
                           : isCurrentTrack
                               ? (isDark
-                                  ? Colors.white.withValues(
-                                      alpha: liquidPlaylistRow ? 0.04 : 0.08)
+                                  ? Colors.white.withValues(alpha: 0.08)
                                   : Colors.black.withValues(alpha: 0.05))
-                              : Colors.transparent,
+                              : (uiStyle == AppUiStyle.aurora
+                                  ? Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerHigh
+                                  : AppTheme.cardBackground(isDark, uiStyle)),
                       borderRadius: tileRadius,
                       border: isSelected
                           ? Border.all(color: AppTheme.primaryGreen, width: 1.2)
                           : isCurrentTrack
                               ? Border.all(
-                                  color: (liquidPlaylistRow
-                                          ? Theme.of(context)
-                                              .colorScheme
-                                              .primary
-                                          : AppTheme.primaryGreen)
-                                      .withValues(
-                                          alpha:
-                                              liquidPlaylistRow ? 0.23 : 0.35),
+                                  color: AppTheme.primaryGreen
+                                      .withValues(alpha: 0.3),
                                   width: 1)
-                              : null,
+                              : uiStyle == AppUiStyle.monolith
+                                  ? Border.all(
+                                      color: MonolithTheme.border(isDark),
+                                      width: 1)
+                                  : null,
                     ),
-                    child: tileContent,
-                  ),
-                ),
-              )
-            : Container(
-                margin: EdgeInsets.symmetric(
-                    vertical:
-                        (isCompact || uiStyle == AppUiStyle.mornye) ? 0 : 4),
-                decoration: uiStyle == AppUiStyle.mornye
-                    ? BoxDecoration(
-                        color: isSelected
-                            ? Theme.of(context)
-                                .colorScheme
-                                .primary
-                                .withValues(alpha: 0.12)
-                            : isCurrentTrack
-                                ? (isDark
-                                    ? Colors.white.withValues(alpha: 0.06)
-                                    : Colors.black.withValues(alpha: 0.04))
-                                : Colors.transparent,
-                        border: Border(
-                          bottom: BorderSide(
-                            color: (isDark ? Colors.white : Colors.black)
-                                .withValues(alpha: isDark ? 0.08 : 0.07),
-                            width: 0.5,
-                          ),
-                        ),
-                      )
-                    : BoxDecoration(
-                        color: isSelected
-                            ? AppTheme.primaryGreen.withValues(alpha: 0.14)
-                            : isCurrentTrack
-                                ? (isDark
-                                    ? Colors.white.withValues(alpha: 0.08)
-                                    : Colors.black.withValues(alpha: 0.05))
-                                : (uiStyle == AppUiStyle.aurora
-                                    ? Theme.of(context)
-                                        .colorScheme
-                                        .surfaceContainerHigh
-                                    : AppTheme.cardBackground(isDark, uiStyle)),
-                        borderRadius: tileRadius,
-                        border: isSelected
-                            ? Border.all(
-                                color: AppTheme.primaryGreen, width: 1.2)
-                            : isCurrentTrack
-                                ? Border.all(
-                                    color: AppTheme.primaryGreen
-                                        .withValues(alpha: 0.3),
-                                    width: 1)
-                                : uiStyle == AppUiStyle.monolith
-                                    ? Border.all(
-                                        color: MonolithTheme.border(isDark),
-                                        width: 1)
-                                    : null,
-                      ),
-                child: tileContent,
-              ),
-      ),
+              child: tileContent,
+            ),
     );
+    final canSwipe = !isSelectionMode &&
+        !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.iOS ||
+            defaultTargetPlatform == TargetPlatform.android);
+    if (!canSwipe) return RepaintBoundary(child: tile);
+    final scheme = Theme.of(context).colorScheme;
+    final like = _TrackSwipeHint(
+      alignment: Alignment.centerLeft,
+      icon: CupertinoIcons.heart_fill,
+      label: s.likeTrack,
+      color: scheme.primaryContainer,
+      foreground: scheme.onPrimaryContainer,
+      radius: tileRadius,
+    );
+    final playlist = _TrackSwipeHint(
+      alignment: Alignment.centerRight,
+      icon: CupertinoIcons.music_note_list,
+      label: s.addToLibrary,
+      color: scheme.secondaryContainer,
+      foreground: scheme.onSecondaryContainer,
+      radius: tileRadius,
+    );
+    return RepaintBoundary(
+        child: _TrackSwipeActions(
+      key: ValueKey(('swipe-track', track.id)),
+      rightHint: like,
+      leftHint: playlist,
+      onRight: () async {
+        // A right swipe is an idempotent like, never an unlike.
+        BeatBossHaptics.tap(context.read<SettingsService>());
+        if (localLibrary.isFavourite(track.id)) return;
+        await localLibrary.toggleFavourite(track,
+            addonService: context.read<AddonService?>());
+        if (context.mounted && localLibrary.isFavourite(track.id)) {
+          AppToast.show(context, s.addedToLikedSongs);
+        }
+      },
+      onLeft: () {
+        BeatBossHaptics.tap(context.read<SettingsService>());
+        return showAddToLibrarySheet(context, track);
+      },
+      child: tile,
+    ));
   }
 
   Future<void> _showLiquidTrackMenuSheet(
@@ -758,8 +853,7 @@ class TrackListTile extends StatelessWidget {
 
   Widget _buildDownloadButton(BuildContext context, Track track) {
     final trackId = track.id.toString();
-    final dlState = context.select<
-        DownloadManagerService,
+    final dlState = context.select<DownloadManagerService,
         ({bool isDownloaded, bool isDownloading, double? progress})>(
       (dm) {
         final downloading = dm.isDownloading(trackId);
@@ -813,8 +907,7 @@ class TrackListTile extends StatelessWidget {
               value: progress != null ? progress / 100 : null,
               strokeWidth: 3,
               backgroundColor: isDark ? Colors.white10 : Colors.black12,
-              valueColor:
-                  AlwaysStoppedAnimation<Color>(AppTheme.primaryGreen),
+              valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryGreen),
             ),
             if (progress != null)
               Text(
@@ -867,6 +960,135 @@ class TrackListTile extends StatelessWidget {
   }
 }
 
+/// A track never leaves the list: the gesture reveals an action, then recenters.
+class _TrackSwipeActions extends StatefulWidget {
+  const _TrackSwipeActions(
+      {super.key,
+      required this.rightHint,
+      required this.leftHint,
+      required this.onRight,
+      required this.onLeft,
+      required this.child});
+
+  final Widget rightHint;
+  final Widget leftHint;
+  final Future<void> Function() onRight;
+  final Future<void> Function() onLeft;
+  final Widget child;
+
+  @override
+  State<_TrackSwipeActions> createState() => _TrackSwipeActionsState();
+}
+
+class _TrackSwipeActionsState extends State<_TrackSwipeActions> {
+  double _dx = 0;
+  bool _dragging = false;
+  bool _acting = false;
+
+  Future<void> _finish({bool canceled = false}) async {
+    final dx = _dx;
+    setState(() {
+      _dragging = false;
+      _dx = 0;
+    });
+    if (canceled || _acting || dx.abs() < 65) return;
+    _acting = true;
+    try {
+      await (dx > 0 ? widget.onRight() : widget.onLeft());
+    } finally {
+      _acting = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragStart: (_) {
+          if (!_acting) setState(() => _dragging = true);
+        },
+        onHorizontalDragUpdate: (d) {
+          if (_dragging)
+            setState(() => _dx = (_dx + d.delta.dx).clamp(-122.0, 122.0));
+        },
+        onHorizontalDragEnd: (_) => _finish(),
+        onHorizontalDragCancel: () => _finish(canceled: true),
+        child: TweenAnimationBuilder<double>(
+          duration: _dragging || MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 155),
+          curve: Curves.easeOutCubic,
+          tween: Tween(end: _dx),
+          child: widget.child,
+          builder: (context, dx, child) => ClipRect(
+              child: Stack(children: [
+            if (dx != 0)
+              Positioned.fill(
+                  child: ClipRect(
+                clipper: _SwipeRevealClipper(dx),
+                child: dx > 0 ? widget.rightHint : widget.leftHint,
+              )),
+            Transform.translate(offset: Offset(dx, 0), child: child),
+          ])),
+        ),
+      );
+}
+
+class _SwipeRevealClipper extends CustomClipper<Rect> {
+  const _SwipeRevealClipper(this.dx);
+  final double dx;
+
+  @override
+  Rect getClip(Size size) => dx > 0
+      ? Rect.fromLTRB(0, 0, dx.clamp(0.0, size.width), size.height)
+      : Rect.fromLTRB(
+          (size.width + dx).clamp(0.0, size.width), 0, size.width, size.height);
+
+  @override
+  bool shouldReclip(_SwipeRevealClipper oldClipper) => oldClipper.dx != dx;
+}
+
+class _TrackSwipeHint extends StatelessWidget {
+  const _TrackSwipeHint(
+      {required this.alignment,
+      required this.icon,
+      required this.label,
+      required this.color,
+      required this.foreground,
+      required this.radius});
+
+  final Alignment alignment;
+  final IconData icon;
+  final String label;
+  final Color color;
+  final Color foreground;
+  final BorderRadius radius;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: Container(
+          alignment: alignment,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(color: color, borderRadius: radius),
+          child: Row(
+            textDirection: alignment == Alignment.centerLeft
+                ? TextDirection.ltr
+                : TextDirection.rtl,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: foreground, size: 22),
+              const SizedBox(width: 8),
+              Flexible(
+                  child: Text(label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          color: foreground, fontWeight: FontWeight.w700))),
+            ],
+          ),
+        ),
+      );
+}
+
 class _MusicVisualizer extends StatefulWidget {
   final Color color;
   final double size;
@@ -880,11 +1102,22 @@ class _MusicVisualizer extends StatefulWidget {
 class _MusicVisualizerState extends State<_MusicVisualizer>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
-  
+
   // Pre-calculated sine-like wave values for one period (0.0 to 1.0)
   // This avoids real-time math.sin calls for every bar on every frame.
   static const List<double> _waveData = [
-    0.5, 0.7, 0.9, 1.0, 0.9, 0.7, 0.5, 0.3, 0.1, 0.0, 0.1, 0.3
+    0.5,
+    0.7,
+    0.9,
+    1.0,
+    0.9,
+    0.7,
+    0.5,
+    0.3,
+    0.1,
+    0.0,
+    0.1,
+    0.3
   ];
 
   @override
@@ -892,7 +1125,8 @@ class _MusicVisualizerState extends State<_MusicVisualizer>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1200), // Slightly slower for smoother look
+      duration: const Duration(
+          milliseconds: 1200), // Slightly slower for smoother look
     )..repeat();
   }
 
