@@ -25,6 +25,7 @@ import '../../core/utils/app_toast.dart';
 import 'package:silky_scroll/silky_scroll.dart';
 import '../favourites/favourites_screen.dart';
 import '../downloads/downloads_screen.dart';
+import 'listening_stats_screen.dart';
 import '../import/playlist_import_dialog.dart';
 import '../player/player_bar.dart';
 import '../shared/addon_detail_screen.dart';
@@ -338,6 +339,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
         icon: Icons.download_done_rounded,
         title: s.downloads,
         subtitle: '$downloadCount ${downloadCount == 1 ? 'track' : 'tracks'}',
+      ),
+      const _LibrarySectionItem(
+        id: 'listening_stats',
+        icon: Icons.bar_chart_rounded,
+        title: 'Listening stats',
+        subtitle: 'Top songs and artists',
       ),
       if (localFolders.isSupported)
         _LibrarySectionItem(
@@ -671,6 +678,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       'playlists' => s.playlists,
       'albums' => s.albums,
       'downloads' => s.downloads,
+      'listening_stats' => 'Listening stats',
       'local_folders' => s.localFolders,
       'cloud' => s.cloud,
       'cache' => s.cache,
@@ -682,6 +690,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       'playlists' => _buildLocalLibraryList(isDark, settings),
       'albums' => _buildSavedAlbumsList(isDark, settings),
       'downloads' => const DownloadsScreen(),
+      'listening_stats' => const ListeningStatsScreen(),
       'local_folders' => _buildLocalFoldersHub(isDark, settings),
       'cloud' => hasAddonLibrary
           ? _buildAddonLibraryList(isDark, settings)
