@@ -87,10 +87,10 @@ bool handleTrackMenuAction(BuildContext context, Track track, String action) {
 
 String downloadFailureMessage(AppStrings s, DownloadFailureStage? stage) =>
     switch (stage) {
-      DownloadFailureStage.storage => s.downloadStorageFailed,
+      DownloadFailureStage.storage => 'Could not write to the download folder',
       DownloadFailureStage.source => s.failedDownloadUrl,
-      DownloadFailureStage.transfer => s.downloadTransferFailed,
-      DownloadFailureStage.library => s.downloadLibraryFailed,
+      DownloadFailureStage.transfer => 'Could not receive the audio file',
+      DownloadFailureStage.library => 'Could not add the file to Downloads',
       null => s.downloadFailedLabel,
     };
 
