@@ -167,8 +167,8 @@ class NowPlayingStoryCard extends StatelessWidget {
                                         imageUrl: track.displayImage,
                                         fit: BoxFit.cover,
                                         memCacheWidth: 1080,
-                                        placeholder: (_, _) => placeholder,
-                                        errorWidget: (_, _, _) =>
+                                        placeholder: (_, __) => placeholder,
+                                        errorWidget: (_, __, ___) =>
                                             placeholder)))),
                     SizedBox(height: 21 * unit),
                     Text(track.title,
