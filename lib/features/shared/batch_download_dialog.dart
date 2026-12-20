@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/models/models.dart';
+import '../../core/models/downloaded_playlist.dart';
 import '../../core/services/download_manager_service.dart';
 import '../../core/services/addon_service.dart';
 import '../../core/services/settings_service.dart';
@@ -10,7 +11,8 @@ import 'track_menu.dart';
 class BatchDownloadDialog extends StatefulWidget {
   final List<Track> tracks;
 
-  const BatchDownloadDialog({super.key, required this.tracks});
+  final DownloadedPlaylist? playlist;
+  const BatchDownloadDialog({super.key, required this.tracks, this.playlist});
 
   @override
   State<BatchDownloadDialog> createState() => _BatchDownloadDialogState();
@@ -29,6 +31,7 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
   String? _statusMessage;
   bool _stopRequested = false;
   bool _finished = false;
+  bool _groupSaved = false;
   final Set<int> _httpFailureStatuses = {};
   final Set<DownloadFailureStage> _failureStages = {};
 
@@ -43,24 +46,41 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
 
   Future<void> _calculateDownloads() async {
     final settings = context.read<SettingsService>();
+    final available = settings
+        .getAvailableDownloadedTracks()
+        .map((track) => track.id)
+        .toSet();
     final List<Track> pending = [];
     int exists = 0;
 
     for (final track in widget.tracks) {
-      if (settings.isDownloaded(track.id)) {
+      if (available.contains(track.id)) {
         exists++;
       } else {
         pending.add(track);
       }
     }
 
+    final grouped = pending.isEmpty && await _savePlaylist(settings);
     if (mounted) {
       setState(() {
+        _groupSaved = grouped;
         _toDownload = pending;
         _alreadyDownloadedCount = exists;
         _calculating = false;
         _total = pending.length;
       });
+    }
+  }
+
+  Future<bool> _savePlaylist(SettingsService settings) async {
+    final playlist = widget.playlist;
+    if (playlist == null) return false;
+    try {
+      return await settings.saveDownloadedPlaylist(playlist);
+    } catch (_) {
+      // A failed group save does not undo completed audio downloads.
+      return false;
     }
   }
 
@@ -71,6 +91,7 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
       _statusMessage = s.startingBatchDownload;
     });
 
+    final settings = context.read<SettingsService>();
     final dlService = context.read<DownloadManagerService>();
     final addonService = context.read<AddonService>();
 
@@ -125,11 +146,12 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
               });
             }
           } else {
-            if (mounted)
+            if (mounted) {
               setState(() {
                 _failed++;
                 _failureStages.add(DownloadFailureStage.source);
               });
+            }
           }
         } catch (e) {
           print('Error downloading ${track.title}: $e');
@@ -138,8 +160,11 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
       }));
     }
 
+    // Keep the tracks that finished even if the rest of the batch was stopped.
+    final grouped = await _savePlaylist(settings);
     if (mounted && !_stopRequested) {
       setState(() {
+        _groupSaved = grouped;
         _finished = true;
         _statusMessage = s.batchFinished(_completed, _failed);
       });
@@ -193,6 +218,9 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
                             : s.allSongsDownloaded,
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
+                      if (_groupSaved)
+                        const Text('Playlist saved in Downloads',
+                            textAlign: TextAlign.center),
                       if (_toDownload.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 8.0),
@@ -231,6 +259,9 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
                         for (final stage in _failureStages)
                           Text(downloadFailureMessage(s, stage),
                               textAlign: TextAlign.center),
+                      if (_groupSaved)
+                        const Text('Playlist saved in Downloads',
+                            textAlign: TextAlign.center),
                       if (_finished && _httpFailureStatuses.isNotEmpty)
                         Text(_httpFailureStatuses
                             .take(3)
@@ -242,7 +273,7 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
           if (!_started && !_stopRequested) ...[
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: Text(s.cancel),
+              child: Text(_groupSaved ? s.closeLabel : s.cancel),
             ),
             if (_toDownload.isNotEmpty)
               ElevatedButton(

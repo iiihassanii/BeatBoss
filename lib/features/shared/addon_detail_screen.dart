@@ -15,6 +15,7 @@ import '../../core/services/audio_player_service.dart';
 import '../../core/services/local_library_service.dart';
 import '../../core/services/settings_service.dart';
 import '../../core/models/models.dart';
+import '../../core/models/downloaded_playlist.dart';
 import '../../core/models/addon_models.dart';
 import '../../core/recommendations/rec_models.dart';
 import '../../core/recommendations/recommendation_service.dart';
@@ -140,6 +141,20 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
     final fresh = await recs.similarArtistsShelf(artist);
     if (!mounted || fresh == null || fresh.artists.isEmpty) return;
     setState(() => _fans = fresh);
+  }
+
+  Widget _downloadAllDialog(BuildContext context) {
+    final tracks = List<Track>.of(_tracks);
+    return BatchDownloadDialog(
+      tracks: tracks,
+      playlist: widget.type == AddonDetailType.playlist
+          ? DownloadedPlaylist(
+              id: 'cloud:${widget.addonId}:${widget.id}',
+              name: _title ?? AppStrings.of(context).playlistLabel,
+              trackIds: tracks.map((track) => track.id).toSet().toList(),
+            )
+          : null,
+    );
   }
 
   bool get _isArtist => widget.type == AddonDetailType.artist;
@@ -481,8 +496,7 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
                                   onPressed: () {
                                     showDialog(
                                       context: context,
-                                      builder: (context) =>
-                                          BatchDownloadDialog(tracks: _tracks),
+                                      builder: _downloadAllDialog,
                                     );
                                   },
                                   icon: Icon(
@@ -900,8 +914,7 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
                     onPressed: () {
                       showDialog(
                         context: context,
-                        builder: (context) =>
-                            BatchDownloadDialog(tracks: _tracks),
+                        builder: _downloadAllDialog,
                       );
                     },
                   ),
@@ -913,8 +926,7 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
                   onPressed: () {
                     showDialog(
                       context: context,
-                      builder: (context) =>
-                          BatchDownloadDialog(tracks: _tracks),
+                      builder: _downloadAllDialog,
                     );
                   },
                 ),
