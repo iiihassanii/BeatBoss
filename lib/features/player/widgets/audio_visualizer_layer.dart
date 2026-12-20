@@ -11,6 +11,7 @@ import '../../../core/services/audio_player_service.dart';
 import '../../../core/services/settings_service.dart';
 import 'particle_orb_visualizer.dart';
 import 'liquid_voice_orb.dart';
+import 'pixel_water_visualizer.dart';
 
 class VisualizerStyleOption {
   final String id;
@@ -44,6 +45,7 @@ class AudioVisualizerView extends StatefulWidget {
     VisualizerStyleOption('off', 'Off'),
     VisualizerStyleOption('particleOrb', 'Particle Orb'),
     VisualizerStyleOption('voiceOrb', 'Liquid Voice Orb'),
+    VisualizerStyleOption('pixelWater', 'Pixel Water'),
     VisualizerStyleOption('bars', 'Spectrum Bars'),
     VisualizerStyleOption('upwardBars', 'Upward Bars'),
     VisualizerStyleOption('mirrorSpectrum', 'Mirror Spectrum'),
@@ -278,6 +280,22 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
             Theme.of(context).colorScheme.primary,
             Theme.of(context).colorScheme.secondary,
           ];
+
+    if (styleId == 'pixelWater') {
+      _stopListening();
+      final player = context.read<AudioPlayerService>();
+      final playing = context.select<AudioPlayerService, bool>(
+        (p) => p.isPlaying && !p.isBuffering,
+      );
+      final water = PixelWaterVisualizer(
+        key: ValueKey(playing),
+        levels: playing ? _levelsFrom(player.pcmStream) : const Stream.empty(),
+        colors: colors,
+      );
+      return widget.height == null
+          ? SizedBox.expand(child: water)
+          : SizedBox(height: widget.height, width: double.infinity, child: water);
+    }
 
     if (styleId == 'particleOrb' || styleId == 'voiceOrb') {
       _stopListening();

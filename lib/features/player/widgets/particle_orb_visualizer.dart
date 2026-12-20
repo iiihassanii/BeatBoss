@@ -468,7 +468,7 @@ ColorScheme _backdropPalette(
             tertiary: Color(style.third!),
             surfaceTint: Color(style.fourth ?? style.first!));
 
-/// Draws the same stationary preset used when an animated surface is unavailable.
+/// Draws a deterministic frame of a preset for previews and video encoding.
 void paintStaticVisualizerBackdrop(
   Canvas canvas,
   Size size, {
@@ -476,9 +476,14 @@ void paintStaticVisualizerBackdrop(
   required VisualizerBackdropStyle style,
   required double strength,
   required bool coverColors,
+  double phase = 0,
 }) {
-  _ArtworkBackdropPainter(_backdropPalette(scheme, style, coverColors),
-          const AlwaysStoppedAnimation(0.0), strength, style, coverColors)
+  _ArtworkBackdropPainter(
+          _backdropPalette(scheme, style, coverColors),
+          AlwaysStoppedAnimation(style.stationary ? 0.0 : phase),
+          strength,
+          style,
+          coverColors)
       .paint(canvas, size);
   if (style.textured) const _GrainDustPainter().paint(canvas, size);
 }
