@@ -63,6 +63,25 @@ jobs:
       - name: Build unsigned iOS app
         run: flutter build ios --release --no-codesign
 
+      - name: Verify Classic and alternate icon registration
+        run: |
+          python3 - <<'PY'
+          import pathlib, plistlib
+          app = pathlib.Path('build/ios/iphoneos/Runner.app')
+          with (app / 'Info.plist').open('rb') as fp:
+              info = plistlib.load(fp)
+          assert info['CFBundleIdentifier'] == 'com.beatboss.beatboss', 'Main app identifier changed'
+          expected = {'AppIconDragonfruit', 'AppIconGlacier', 'AppIconUltraviolet', 'AppIconAfterhours', 'AppIconCream', 'AppIconJade', 'AppIconOrange', 'AppIconCyanBlue', 'AppIconIndigoPink'}
+          ios_icons = info['CFBundleIcons']
+          assert ios_icons['CFBundlePrimaryIcon']['CFBundleIconName'] == 'AppIcon', 'Classic no longer primary'
+          assert set(ios_icons['CFBundleAlternateIcons']) == expected, ios_icons['CFBundleAlternateIcons']
+          ipad_icons = info.get('CFBundleIcons~ipad')
+          if ipad_icons is not None:
+              assert set(ipad_icons.get('CFBundleAlternateIcons', {})) == expected, ipad_icons
+          assert (app / 'Assets.car').is_file(), 'Compiled icon catalog missing'
+          print('Classic and nine alternate icons verified in the standard BeatBoss app')
+          PY
+
       - name: Package unsigned IPA
         run: |
           rm -rf Payload BeatBoss-iOS-Unsigned.ipa
