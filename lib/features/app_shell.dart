@@ -913,29 +913,9 @@ class _AppShellState extends State<AppShell> {
                 final pillHeight = ui.lerpDouble(62.0, 58.0, t) ?? 62.0;
                 final pillRadius = ui.lerpDouble(31.0, 29.0, t) ?? 31.0;
 
-                final tabBar = GlassTabBar.bottom(
-                  verticalPadding: 0,
-                  horizontalPadding: 0,
+                final tabBar = LiquidDockTabs(
                   selectedIndex: safeTab,
                   onTabSelected: (tabIdx) => _onNavTap(navIndices[tabIdx]),
-                  tabs: [
-                    GlassTab(
-                      icon: const Icon(CupertinoIcons.house_fill),
-                      label: s.home,
-                    ),
-                    GlassTab(
-                      icon: const Icon(CupertinoIcons.music_albums_fill),
-                      label: s.library,
-                    ),
-                    GlassTab(
-                      icon: const Icon(CupertinoIcons.search),
-                      label: s.search,
-                    ),
-                    GlassTab(
-                      icon: const Icon(CupertinoIcons.gear_alt_fill),
-                      label: s.settings,
-                    ),
-                  ],
                 );
 
                 return SizedBox(
@@ -1418,4 +1398,30 @@ class PreviousTrackIntent extends Intent {
 
 class BackIntent extends Intent {
   const BackIntent();
+}
+
+/// The Liquid dock uses four centered icons; the route names stay available to
+/// VoiceOver and TalkBack without taking up visual space in the bar.
+class LiquidDockTabs extends StatelessWidget {
+  const LiquidDockTabs({super.key, required this.selectedIndex, required this.onTabSelected});
+  final int selectedIndex;
+  final ValueChanged<int> onTabSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    return GlassTabBar.bottom(
+      verticalPadding: 0,
+      horizontalPadding: 0,
+      iconSize: 25,
+      selectedIndex: selectedIndex,
+      onTabSelected: onTabSelected,
+      tabs: [
+        GlassTab(icon: const Icon(CupertinoIcons.house_fill), semanticLabel: s.home),
+        GlassTab(icon: const Icon(CupertinoIcons.music_albums_fill), semanticLabel: s.library),
+        GlassTab(icon: const Icon(CupertinoIcons.search), semanticLabel: s.search),
+        GlassTab(icon: const Icon(CupertinoIcons.gear_alt_fill), semanticLabel: s.settings),
+      ],
+    );
+  }
 }
