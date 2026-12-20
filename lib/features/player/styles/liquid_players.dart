@@ -33,6 +33,8 @@ import '../artwork_theme.dart';
 import '../audio_stats_dialog.dart';
 import '../desktop_fullscreen_player.dart';
 import '../widgets/artwork_swipe_deck.dart';
+import '../widgets/now_playing_cover_reveal.dart';
+import '../../../core/utils/beatboss_haptics.dart';
 import '../widgets/actual_shader_backdrop.dart';
 import '../widgets/audio_bend.dart';
 import '../widgets/particle_orb_visualizer.dart';
@@ -169,8 +171,10 @@ class LiquidMobileMiniBar extends StatelessWidget {
       (p) => (isPlaying: p.isPlaying, isBuffering: p.isBuffering),
     );
 
+    final coverKey = GlobalKey();
     return GestureDetector(
-      onTap: () => showLiquidExpandedPlayer(context),
+      onTap: () => showLiquidExpandedPlayer(context,
+          origin: NowPlayingCoverOrigin.capture(coverKey.currentContext, track.id, 20)),
       child: GlassContainer(
         shape: const LiquidRoundedSuperellipse(borderRadius: 29),
         padding: const EdgeInsets.fromLTRB(10, 6, 10, 5),
@@ -179,7 +183,7 @@ class LiquidMobileMiniBar extends StatelessWidget {
             Expanded(
               child: Row(
                 children: [
-                  _liquidArt(track.displayImage, 40, 20, isDark),
+                  KeyedSubtree(key: coverKey, child: _liquidArt(track.displayImage, 40, 20, isDark)),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -578,8 +582,15 @@ class LiquidDesktopBar extends StatelessWidget {
 // MOBILE EXPANDED LIQUID PLAYER (Portrait + Landscape)
 // ============================================================================
 
-void showLiquidExpandedPlayer(BuildContext context) {
+void showLiquidExpandedPlayer(BuildContext context, {NowPlayingCoverOrigin? origin}) {
   final outerPad = MediaQuery.viewPaddingOf(context);
+  final player = context.read<AudioPlayerService>();
+  final settings = context.read<SettingsService>();
+  final track = player.currentTrack;
+  final animates = origin != null && track?.id == origin.trackId &&
+      !MediaQuery.disableAnimationsOf(context) && !MediaQuery.accessibleNavigationOf(context);
+  final target = GlobalKey();
+  BeatBossHaptics.tap(settings);
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -587,23 +598,36 @@ void showLiquidExpandedPlayer(BuildContext context) {
     useRootNavigator: true,
     constraints: const BoxConstraints(maxWidth: double.infinity),
     backgroundColor: Colors.transparent,
-    builder: (sheetCtx) => PlayerSwipeDismissWrapper(
-      onDismiss: () => Navigator.of(sheetCtx).pop(),
-      child: _LiquidExpandedPlayerSheet(
-        topInset: outerPad.top,
-        bottomInset: outerPad.bottom,
-      ),
-    ),
+    sheetAnimationStyle: animates ? AnimationStyle.noAnimation : null,
+    builder: (sheetCtx) {
+      final playerSheet = PlayerSwipeDismissWrapper(
+        onDismiss: () => Navigator.of(sheetCtx).pop(),
+        child: _LiquidExpandedPlayerSheet(
+          topInset: outerPad.top,
+          bottomInset: outerPad.bottom,
+          coverTarget: animates ? target : null,
+        ),
+      );
+      if (!animates) return playerSheet;
+      return NowPlayingCoverReveal(
+        origin: origin,
+        targetKey: target,
+        poster: (_) => _liquidArt(track!.displayImage, 1024, 0, settings.isDarkMode),
+        child: playerSheet,
+      );
+    },
   );
 }
 
 class _LiquidExpandedPlayerSheet extends StatelessWidget {
   final double topInset;
   final double bottomInset;
+  final GlobalKey? coverTarget;
 
   const _LiquidExpandedPlayerSheet({
     required this.topInset,
     required this.bottomInset,
+    this.coverTarget,
   });
 
   @override
@@ -738,6 +762,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                               borderRadius: BorderRadius.circular(
                                   LiquidGlassTheme.radiusLarge),
                               child: SizedBox(
+                                key: coverTarget,
                                 width: artSize,
                                 height: artSize,
                                 child: AnimatedArtworkScope(
@@ -955,6 +980,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                             stops: [0, 0.76, 0.89, 1],
                                           ).createShader(bounds),
                                           child: AnimatedArtworkScope(
+                                            key: coverTarget,
                                             track: track,
                                             enabled: settings.animatedCoverArt,
                                             isPlaying: snap.isPlaying,
