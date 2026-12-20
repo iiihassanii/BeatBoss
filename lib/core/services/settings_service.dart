@@ -185,6 +185,16 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const _keyHapticFeedback = 'haptic_feedback';
+
+  bool get hapticFeedback => !_initialized ||
+      (_box.get(_keyHapticFeedback, defaultValue: true) as bool);
+
+  Future<void> setHapticFeedback(bool value) async {
+    await _box.put(_keyHapticFeedback, value);
+    notifyListeners();
+  }
+
   /// Fullscreen player seekbar style: 'normal', 'wavy', 'sleek', 'waveform', 'heartbeat', 'bars'.
   String get seekbarStyle =>
       (_box.get(_keySeekbarStyle, defaultValue: 'normal') as String?) ??

@@ -15,6 +15,7 @@ import 'last_fm_service.dart';
 import 'listenbrainz_service.dart';
 import 'local_folder_service.dart';
 import 'settings_service.dart';
+import '../utils/beatboss_haptics.dart';
 
 import 'discord_rpc_service.dart';
 
@@ -377,6 +378,7 @@ class AudioPlayerService with ChangeNotifier {
   // Controls
 
   Future<void> playTrack(Track track) async {
+    BeatBossHaptics.tap(_settingsService);
     _radioSeed = null;
     _autoplaySeed = track;
     await _handler.setRequestQueue([track]);
@@ -455,6 +457,7 @@ class AudioPlayerService with ChangeNotifier {
   }
 
   Future<void> togglePlayPause() async {
+    BeatBossHaptics.tap(_settingsService);
     if (_isPlaying) {
       await _handler.pause();
     } else {
@@ -500,8 +503,15 @@ class AudioPlayerService with ChangeNotifier {
     await seekTo(target);
   }
 
-  Future<void> nextTrack() => _handler.skipToNext();
-  Future<void> previousTrack() => _handler.skipToPrevious();
+  Future<void> nextTrack() {
+    BeatBossHaptics.tap(_settingsService);
+    return _handler.skipToNext();
+  }
+
+  Future<void> previousTrack() {
+    BeatBossHaptics.tap(_settingsService);
+    return _handler.skipToPrevious();
+  }
 
   Future<void> toggleShuffle() async {
     await _handler.setShuffleEnabled(!_shuffleEnabled);
