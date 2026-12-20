@@ -936,6 +936,20 @@ class AddonService extends ChangeNotifier {
     return null;
   }
 
+  final _artistArtwork = <(String, String), String>{};
+
+  String? cachedArtistArtwork(String? addonId, String? artistId) =>
+      addonId == null || artistId == null ? null : _artistArtwork[(addonId, artistId)];
+
+  AddonArtist? _rememberArtistArtwork(String addonId, String artistId, AddonArtist? artist) {
+    final artwork = artist?.artworkURL;
+    if (artwork != null && artwork.isNotEmpty) {
+      if (_artistArtwork.length >= 256) _artistArtwork.remove(_artistArtwork.keys.first);
+      _artistArtwork[(addonId, artistId)] = artwork;
+    }
+    return artist;
+  }
+
   Future<AddonArtist?> getArtistDetail(String artistId, {String? addonId}) async {
     final id = addonId ?? _activeAddonId;
     if (id == null) return null;
@@ -943,7 +957,7 @@ class AddonService extends ChangeNotifier {
     if (manifest == null) return null;
 
     if (manifest.addonType == AddonType.user) {
-      return _userHandlers[id]?.getArtistDetail(artistId);
+      return _rememberArtistArtwork(id, artistId, await _userHandlers[id]?.getArtistDetail(artistId));
     }
     try {
       final response = await _dio.get(
@@ -954,7 +968,7 @@ class AddonService extends ChangeNotifier {
         _emitNoticeFromData(manifest, response.data);
         final data = _toMap(response.data);
         final artistData = data['artist'] ?? data;
-        return AddonArtist.fromJson(artistData, addonId: id);
+        return _rememberArtistArtwork(id, artistId, AddonArtist.fromJson(artistData, addonId: id));
       }
     } catch (e) {
       print('[AddonService] Artist detail error: $e');

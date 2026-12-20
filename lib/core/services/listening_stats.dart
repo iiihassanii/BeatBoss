@@ -1,6 +1,11 @@
 import '../models/models.dart';
 
-typedef PlayCount = ({String name, String? subtitle, int count});
+typedef PlayCount = ({
+  String name,
+  String? subtitle,
+  String? artwork,
+  int count
+});
 
 typedef ListeningSummary = ({
   int plays,
@@ -10,18 +15,24 @@ typedef ListeningSummary = ({
   List<PlayCount> topArtists,
 });
 
-/// Never stores streams, secrets, or artwork URLs with the play history.
+/// Stores play metadata and artwork references only, never a media stream or
+/// full provider payload. Artwork with credentials or query tokens is omitted.
 class ListeningPlay {
-  const ListeningPlay(this.title, this.artist, this.at);
+  const ListeningPlay(this.title, this.artist, this.at,
+      {this.cover, this.artistPhoto});
 
   final String title;
   final String artist;
   final DateTime at;
+  final String? cover;
+  final String? artistPhoto;
 
   Map<String, dynamic> toJson() => {
         'title': title,
         'artist': artist,
         'at': at.toUtc().toIso8601String(),
+        if (cover != null) 'cover': cover,
+        if (artistPhoto != null) 'artistPhoto': artistPhoto,
       };
 
   static ListeningPlay? tryParse(dynamic value) {
@@ -32,8 +43,9 @@ class ListeningPlay {
     final at = DateTime.tryParse(value['at'] as String);
     return at == null
         ? null
-        : ListeningPlay(
-            value['title'] as String, value['artist'] as String, at);
+        : ListeningPlay(value['title'] as String, value['artist'] as String, at,
+            cover: _artRef(value['cover']),
+            artistPhoto: _artRef(value['artistPhoto']));
   }
 }
 
@@ -91,12 +103,20 @@ ListeningSummary summarizeListening(
     final artistKey = artist.toLowerCase();
     final trackKey = '${title.toLowerCase()}\u0000$artistKey';
     final track = tracks[trackKey];
-    tracks[trackKey] =
-        (name: title, subtitle: artist, count: (track?.count ?? 0) + 1);
+    tracks[trackKey] = (
+      name: title,
+      subtitle: artist,
+      artwork: e.cover ?? track?.artwork,
+      count: (track?.count ?? 0) + 1
+    );
     if (artistKey.isNotEmpty) {
       final act = artists[artistKey];
-      artists[artistKey] =
-          (name: artist, subtitle: null, count: (act?.count ?? 0) + 1);
+      artists[artistKey] = (
+        name: artist,
+        subtitle: null,
+        artwork: e.artistPhoto ?? act?.artwork,
+        count: (act?.count ?? 0) + 1
+      );
     }
   }
   List<PlayCount> top(Map<String, PlayCount> values) => (values.values.toList()
@@ -116,5 +136,33 @@ ListeningSummary summarizeListening(
   );
 }
 
-ListeningPlay playFromTrack(Track track, DateTime at) =>
-    ListeningPlay(track.title, track.artist, at);
+String? _artRef(Object? value) {
+  if (value is! String || value.isEmpty || value.length > 1800) return null;
+  final uri = Uri.tryParse(value);
+  if (uri == null || uri.hasQuery || uri.hasFragment || uri.userInfo.isNotEmpty)
+    return null;
+  if ((uri.scheme == 'https' || uri.scheme == 'http') && uri.hasAuthority)
+    return value;
+  if (!uri.hasScheme &&
+      (value.startsWith('/') || RegExp(r'^[A-Za-z]:[\\/]').hasMatch(value)))
+    return value;
+  if (uri.isScheme('file')) {
+    try {
+      return uri.toFilePath();
+    } catch (_) {
+      return null;
+    }
+  }
+  return null;
+}
+
+ListeningPlay playFromTrack(Track track, DateTime at, {String? artistPhoto}) =>
+    ListeningPlay(
+      track.title,
+      track.artist,
+      at,
+      cover: _artRef(track.albumCover),
+      artistPhoto: _artRef(artistPhoto ??
+          track.rawData?['artistArtworkURL'] ??
+          track.rawData?['artistImage']),
+    );

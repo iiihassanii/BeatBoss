@@ -15,12 +15,12 @@ class HistoryService with ChangeNotifier {
   ListeningSummary listeningSummary(int days, {DateTime? now}) =>
       summarizeListening(_plays, now: now ?? DateTime.now(), days: days);
 
-  void recordListeningPlay(Track track) {
+  void recordListeningPlay(Track track, {String? artistPhoto}) {
     if (track.isPodcast) return;
     final now = DateTime.now();
     _plays.removeWhere(
         (play) => play.at.isBefore(now.subtract(const Duration(days: 35))));
-    _plays.add(playFromTrack(track, now));
+    _plays.add(playFromTrack(track, now, artistPhoto: artistPhoto));
     if (_plays.length > 20000) _plays.removeRange(0, _plays.length - 20000);
     _persistStats();
     notifyListeners();
@@ -31,8 +31,11 @@ class HistoryService with ChangeNotifier {
     _statsWrite = _statsWrite.then((_) async {
       try {
         final path = await PlatformHelper.getHistoryFilePath(_statsFile);
-        if (path != null)
-          await PlatformHelper.writeFile(path, jsonEncode(_plays));
+        if (path != null) {
+          final pending = '$path.pending';
+          await PlatformHelper.writeFile(pending, jsonEncode(_plays));
+          await PlatformHelper.renameFile(pending, path);
+        }
       } catch (e) {
         debugPrint('Could not save listening stats: $e');
       }

@@ -337,7 +337,8 @@ class AudioPlayerService with ChangeNotifier {
       if (_listeningCounter.sample(pos,
           playing: _isPlaying && !_isBuffering && !_loadingNewTrack) &&
           listeningTrack != null) {
-        _historyService.recordListeningPlay(listeningTrack);
+        _historyService.recordListeningPlay(listeningTrack,
+          artistPhoto: _addonService.cachedArtistArtwork(listeningTrack.addonId, listeningTrack.artistId));
       }
 
       if (!_hasScrobbled && _currentTrack != null && _duration.inSeconds > 30) {
