@@ -242,17 +242,13 @@ class _AppShellState extends State<AppShell> {
               children: [
                 Column(
                   children: [
-                    // Main content area with SafeArea (mobile wraps full body;
-                    // desktop applies SafeArea only to the right-hand viewport
-                    // so the left sidebar fills flush to the top edge).
+                    // Each mobile tab owns its own safe-area policy; Liquid
+                    // Home paints its backdrop behind the system status bar.
                     Expanded(
                       child: isMobile
-                          ? SafeArea(
-                              bottom: false, // Don't add padding below content
-                              child: NotificationListener<ScrollNotification>(
-                                onNotification: _handleMobileScrollNotification,
-                                child: _buildMobileLayout(isDark),
-                              ),
+                          ? NotificationListener<ScrollNotification>(
+                              onNotification: _handleMobileScrollNotification,
+                              child: _buildMobileLayout(settings.uiStyle),
                             )
                           : _buildDesktopLayout(isDark),
                     ),
@@ -388,10 +384,19 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-  Widget _buildMobileLayout(bool isDark) {
+  Widget _buildMobileLayout(AppUiStyle uiStyle) {
     return SlideIndexedStack(
       index: _selectedIndex,
-      children: _screens,
+      children: [
+        for (final screen in _screens)
+          if (uiStyle == AppUiStyle.liquid && screen is HomeScreen)
+            // Keep the same wrapper when switching themes so Home retains its
+            // state. The Liquid Home view insets its controls, not its art.
+            SafeArea(top: false, bottom: false, left: false, right: false,
+                child: screen)
+          else
+            SafeArea(bottom: false, child: screen),
+      ],
     );
   }
 
