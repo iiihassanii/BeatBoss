@@ -43,6 +43,7 @@ dependencies:
   flutter_secure_storage: ^10.0.0
   web: ^1.1.1
   http: ^1.2.0
+  connectivity_plus: ^6.1.5
   crypto: ^3.0.3
 
   # UI Utilities
