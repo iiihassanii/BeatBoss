@@ -350,6 +350,7 @@ class AppStrings {
   String get addToLibrary => _t('addToLibrary');
   String get downloadLabel => _t('downloadLabel');
   String get downloadedLabel => _t('downloadedLabel');
+  String get downloadFailedLabel => _t('downloadFailedLabel');
   String get castLabel => _t('castLabel');
   String get castOutput => _t('castOutput');
   String get goToArtist => _t('goToArtist');
@@ -772,6 +773,7 @@ class AppStrings {
       'addToLibrary': 'Add to Library',
       'downloadLabel': 'Download',
       'downloadedLabel': 'Downloaded',
+      'downloadFailedLabel': 'Download failed',
       'castLabel': 'Cast',
       'castOutput': 'Cast / Output',
       'goToArtist': 'Go to Artist',
@@ -1156,6 +1158,7 @@ class AppStrings {
       'addToLibrary': 'Añadir a la biblioteca',
       'downloadLabel': 'Descargar',
       'downloadedLabel': 'Descargada',
+      'downloadFailedLabel': 'Error de descarga',
       'castLabel': 'Enviar a dispositivo',
       'castOutput': 'Enviar / Salida de audio',
       'goToArtist': 'Ir al artista',
@@ -1540,6 +1543,7 @@ class AppStrings {
       'addToLibrary': 'ライブラリに追加',
       'downloadLabel': 'ダウンロード',
       'downloadedLabel': 'ダウンロード済み',
+      'downloadFailedLabel': 'ダウンロードに失敗しました',
       'castLabel': 'デバイスにキャスト',
       'castOutput': '出力デバイス / キャスト',
       'goToArtist': 'アーティストページへ',
@@ -1924,6 +1928,7 @@ class AppStrings {
       'addToLibrary': 'Zur Bibliothek hinzufügen',
       'downloadLabel': 'Herunterladen',
       'downloadedLabel': 'Heruntergeladen',
+      'downloadFailedLabel': 'Download fehlgeschlagen',
       'castLabel': 'Auf Gerät wiedergeben',
       'castOutput': 'Wiedergabegerät / Cast',
       'goToArtist': 'Zum Künstler',
@@ -2308,6 +2313,7 @@ class AppStrings {
       'addToLibrary': 'Ajouter à la bibliothèque',
       'downloadLabel': 'Télécharger',
       'downloadedLabel': 'Téléchargé',
+      'downloadFailedLabel': 'Échec du téléchargement',
       'castLabel': 'Diffuser',
       'castOutput': 'Diffuser / Sortie audio',
       'goToArtist': 'Voir l\'artiste',
@@ -2692,6 +2698,7 @@ class AppStrings {
       'addToLibrary': '收藏到歌单',
       'downloadLabel': '下载',
       'downloadedLabel': '已下载',
+      'downloadFailedLabel': '下载失败',
       'castLabel': '投屏播放',
       'castOutput': '切换播放设备 / 投屏',
       'goToArtist': '查看歌手',
@@ -3076,6 +3083,7 @@ class AppStrings {
       'addToLibrary': '보관함에 추가',
       'downloadLabel': '다운로드',
       'downloadedLabel': '다운로드됨',
+      'downloadFailedLabel': '다운로드 실패',
       'castLabel': '기기 연결',
       'castOutput': '출력 기기 / 캐스트',
       'goToArtist': '아티스트 페이지로 이동',
@@ -3460,6 +3468,7 @@ class AppStrings {
       'addToLibrary': 'Dodaj do biblioteki',
       'downloadLabel': 'Pobierz',
       'downloadedLabel': 'Pobrano',
+      'downloadFailedLabel': 'Pobieranie nie powiodło się',
       'castLabel': 'Przesyłaj',
       'castOutput': 'Urządzenie wyjściowe / Cast',
       'goToArtist': 'Przejdź do wykonawcy',
