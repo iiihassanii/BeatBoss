@@ -49,6 +49,49 @@ import UIKit
       }
     }
 
+    if let registrar = registrar(forPlugin: "BeatBossAppIcons") {
+      let channel = FlutterMethodChannel(name: "com.beatboss.app/icons",
+                                         binaryMessenger: registrar.messenger())
+      channel.setMethodCallHandler { call, result in
+        DispatchQueue.main.async {
+          let app = UIApplication.shared
+          switch call.method {
+          case "state":
+            result(["supported": app.supportsAlternateIcons,
+                    "active": app.alternateIconName.map { $0 as Any } ?? NSNull()])
+          case "set":
+            guard app.supportsAlternateIcons else {
+              result(FlutterError(code: "unsupported", message: nil, details: nil))
+              return
+            }
+            let name = call.arguments as? String
+            let iPhoneIcons = Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any]
+            let iPadIcons = Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons~ipad") as? [String: Any]
+            let iphoneAlternates = iPhoneIcons?["CFBundleAlternateIcons"] as? [String: Any] ?? [:]
+            let ipadAlternates = iPadIcons?["CFBundleAlternateIcons"] as? [String: Any] ?? [:]
+            guard call.arguments == nil || call.arguments is NSNull ||
+                  name.map({ iphoneAlternates[$0] != nil || ipadAlternates[$0] != nil }) == true else {
+              result(FlutterError(code: "unknown_icon", message: nil, details: nil))
+              return
+            }
+            if app.alternateIconName == name { result(nil); return }
+            app.setAlternateIconName(name) { error in
+              DispatchQueue.main.async {
+                if let error = error {
+                  result(FlutterError(code: "change_failed",
+                                      message: error.localizedDescription, details: nil))
+                } else {
+                  result(nil)
+                }
+              }
+            }
+          default:
+            result(FlutterMethodNotImplemented)
+          }
+        }
+      }
+    }
+
     if let registrar = registrar(forPlugin: "BeatBossLyricsVideo") {
       let channel = FlutterMethodChannel(name: "com.beatboss.app/video_export",
                                          binaryMessenger: registrar.messenger())
