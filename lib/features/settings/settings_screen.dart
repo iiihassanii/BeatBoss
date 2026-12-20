@@ -315,6 +315,20 @@ class SettingsScreen extends StatelessWidget {
                       isDark: isDark,
                       onTap: () => _showAddWidgetSheet(context, isDark),
                     ),
+                  if (!kIsWeb && PlatformHelper.isIOS)
+                    _SettingsNavRow(
+                      icon: Icons.play_circle_outline_rounded,
+                      title: 'iPhone playback controls',
+                      subtitle: 'Lock Screen and Control Center',
+                      isDark: isDark,
+                      onTap: () => showDialog<void>(context: context,
+                        builder: (sheet) => AlertDialog(
+                          title: const Text('iPhone playback controls'),
+                          content: const Text('Start a song in BeatBoss. Use Now Playing on the Lock Screen or open Control Center to see the current song and control playback. This build does not add a Home Screen widget.'),
+                          actions: [TextButton(onPressed: () => Navigator.of(sheet).pop(),
+                            child: Text(strings.closeLabel))],
+                        )),
+                    ),
                 ],
               ),
               const SizedBox(height: 20),
