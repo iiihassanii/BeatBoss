@@ -126,7 +126,25 @@ flutter:
     - assets/tray_icon.ico
     - assets/yt_music_icon.png
     - assets/hrir/oal_dflt.wav
+    - assets/fonts/PlexArabic-OFL.txt
+    - assets/fonts/NotoNaskhArabic-OFL.txt
+    - assets/fonts/Manrope-OFL.txt
+    - assets/fonts/Fraunces-OFL.txt
   fonts:
+    - family: PlexArabic
+      fonts:
+        - asset: assets/fonts/PlexArabic-Regular.ttf
+        - asset: assets/fonts/PlexArabic-SemiBold.ttf
+          weight: 600
+    - family: NotoNaskhArabic
+      fonts:
+        - asset: assets/fonts/NotoNaskhArabic-Variable.ttf
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope-Variable.ttf
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces-Variable.ttf
     - family: LexendDeca
       fonts:
         - asset: assets/fonts/LexendDeca/LexendDeca-Thin.ttf
