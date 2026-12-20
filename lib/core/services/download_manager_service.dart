@@ -12,6 +12,8 @@ import '../utils/platform_helper.dart'; // compile-time conditional
 import 'download_manager_native.dart'
     if (dart.library.js_interop) 'download_manager_web.dart' as _dm;
 
+enum DownloadFailureStage { storage, source, transfer, library }
+
 class DownloadManagerService extends ChangeNotifier {
   static const MethodChannel _notifChannel =
       MethodChannel('com.beatboss.app/downloads');
@@ -29,6 +31,7 @@ class DownloadManagerService extends ChangeNotifier {
   final Map<String, CancelToken> _cancelTokens = {};
   final Map<String, String> _lastErrors = {};
   final Map<String, int> _lastHttpStatuses = {};
+  final Map<String, DownloadFailureStage> _lastFailureStages = {};
 
   void _notifyProgress(String trackId, String title, String artist, int pct) {
     if (kIsWeb || !PlatformHelper.isAndroid) return;
@@ -69,6 +72,16 @@ class DownloadManagerService extends ChangeNotifier {
   bool get hasActiveDownloads => _activeDownloads.isNotEmpty;
   String? getError(String trackId) => _lastErrors[trackId];
   int? getHttpFailureStatus(String trackId) => _lastHttpStatuses[trackId];
+  DownloadFailureStage? getFailureStage(String trackId) =>
+      _lastFailureStages[trackId];
+
+  void _recordFailure(String trackId, Object error, DownloadFailureStage stage) {
+    _lastFailureStages[trackId] = stage;
+    final status = error is DioException ? error.response?.statusCode : null;
+    if (status != null && status >= 400 && status <= 599) {
+      _lastHttpStatuses[trackId] = status;
+    }
+  }
 
   /// Cancels an active download by [trackId], if running.
   void cancelDownload(String trackId) {
@@ -163,9 +176,11 @@ class DownloadManagerService extends ChangeNotifier {
     }
     _lastErrors.remove(trackId);
     _lastHttpStatuses.remove(trackId);
+    _lastFailureStages.remove(trackId);
     if (streamUrl.trim().isEmpty) {
       const msg = 'Empty stream URL returned by provider';
       _lastErrors[trackId] = msg;
+      _lastFailureStages[trackId] = DownloadFailureStage.source;
       debugPrint('[Download] Error ($title): $msg');
       onComplete?.call(false, msg);
       return false;
@@ -193,15 +208,29 @@ class DownloadManagerService extends ChangeNotifier {
 
     if (isDash) {
         print('[Download] DASH manifest detected. Using segmented downloader.');
-        final downloadDir = kIsWeb ? '' : await _settingsService.getDownloadLocation();
-        return await _downloadDashTrack(
-          track: track,
-          manifestDataUri: streamUrl,
-          downloadDir: downloadDir,
-          safeName: safeName,
-          onProgress: onProgress,
-          onComplete: onComplete,
-        );
+        final String downloadDir;
+      try {
+        downloadDir =
+            kIsWeb ? '' : await _settingsService.getDownloadLocation();
+        if (!kIsWeb) await PlatformHelper.ensureDir(downloadDir);
+      } catch (error) {
+        _recordFailure(trackId, error, DownloadFailureStage.storage);
+        onComplete?.call(false, 'Download storage unavailable');
+        return false;
+      }
+      final saved = await _downloadDashTrack(
+        track: track,
+        manifestDataUri: streamUrl,
+        downloadDir: downloadDir,
+        safeName: safeName,
+        onProgress: onProgress,
+        onComplete: onComplete,
+      );
+      if (!saved) {
+        _lastFailureStages.putIfAbsent(
+            trackId, () => DownloadFailureStage.transfer);
+      }
+      return saved;
     }
 
     // ── WEB: standard direct download ──────────────────────────────────────
@@ -250,12 +279,13 @@ class DownloadManagerService extends ChangeNotifier {
     }
 
     // ── NATIVE: standard file download ──────────────────────────────────────
-    await _nativeRequestPermissions();
+    var failureStage = DownloadFailureStage.storage;
     _activeDownloads[trackId] = 0;
     _notifyProgress(trackId, title, artist, 0);
     notifyListeners();
 
     try {
+      await _nativeRequestPermissions();
       final downloadDir = await _settingsService.getDownloadLocation();
       await PlatformHelper.ensureDir(downloadDir);
 
@@ -266,6 +296,7 @@ class DownloadManagerService extends ChangeNotifier {
       final cancelToken = CancelToken();
       _cancelTokens[trackId] = cancelToken;
 
+      failureStage = DownloadFailureStage.transfer;
       final contentType = await _dm.downloadNativeFileWithResume(
         dio: _dio,
         url: streamUrl,
@@ -283,6 +314,7 @@ class DownloadManagerService extends ChangeNotifier {
         },
       );
 
+      failureStage = DownloadFailureStage.storage;
       // 2. Detect Format & Rename
       if (!PlatformHelper.fileExists(tempPath)) {
         throw Exception('Download failed - file not found');
@@ -304,6 +336,11 @@ class DownloadManagerService extends ChangeNotifier {
       
       await _writeMetadata(finalPath, track);
 
+      if (!PlatformHelper.fileExists(finalPath) ||
+          PlatformHelper.fileSize(finalPath) == 0) {
+        throw StateError('Saved media file is missing or empty');
+      }
+      failureStage = DownloadFailureStage.library;
       // Register download in settings (with metadata)
       await _settingsService.registerDownload(trackId, finalPath, track: track);
 
@@ -325,10 +362,13 @@ class DownloadManagerService extends ChangeNotifier {
               : e.toString());
       if (!isCancelled) {
         _lastErrors[trackId] = errText;
-        final status = e is DioException ? e.response?.statusCode : null;
-        if (status != null && status >= 400 && status <= 599) {
-          _lastHttpStatuses[trackId] = status;
-        }
+        _recordFailure(
+          trackId,
+          e,
+          PlatformHelper.isDiskError(e)
+              ? DownloadFailureStage.storage
+              : failureStage,
+        );
       }
       debugPrint('[Download] FAILED "$title" ($trackId): $errText\n$st');
       _cancelTokens.remove(trackId);
