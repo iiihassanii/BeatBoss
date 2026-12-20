@@ -1,6 +1,7 @@
 import 'package:darttubefix/darttubefix.dart';
 
 import '../models/models.dart';
+import '../utils/playlist_link.dart';
 import 'ytmusic_innertube.dart';
 
 /// YouTube / YouTube Music playlist metadata service powered by
@@ -11,29 +12,9 @@ class YouTubeService {
   YouTubeService({YtMusicInnerTube? innerTube})
       : _ytm = innerTube ?? YtMusicInnerTube();
 
-  /// Extract playlist ID from URL.
-  String? extractPlaylistId(String url) {
-    final patterns = [
-      RegExp(r'[?&]list=([a-zA-Z0-9_-]+)'),
-      RegExp(r'playlist\?list=([a-zA-Z0-9_-]+)'),
-    ];
+  String? extractPlaylistId(String url) => PlaylistLink.youtubeId(url);
 
-    for (final pattern in patterns) {
-      final match = pattern.firstMatch(url);
-      if (match != null) {
-        return match.group(1);
-      }
-    }
-    return null;
-  }
-
-  /// Validate if URL is a YouTube or YouTube Music playlist.
-  bool isValidPlaylistUrl(String url) {
-    if (!url.contains('youtube.com') && !url.contains('music.youtube.com')) {
-      return false;
-    }
-    return url.contains('list=');
-  }
+  bool isValidPlaylistUrl(String url) => extractPlaylistId(url) != null;
 
   /// Get playlist tracks (metadata only - title, channel) using YouTube Music
   /// InnerTube (`WEB_REMIX`) with `darttubefix` WEB fallback.
@@ -46,12 +27,14 @@ class YouTubeService {
       }
 
       print('[YouTube] Fetching playlist via YT Music InnerTube: $playlistId');
-      final results = await _ytm.getPlaylistItems(playlistId);
+      final results = await _ytm
+          .getPlaylistItems(playlistId)
+          .timeout(const Duration(seconds: 20));
       print('[YouTube] Found ${results.length} tracks');
       return results;
     } catch (e) {
-      print('[YouTube] Error fetching playlist: $e');
-      return const [];
+      throw const FormatException(
+          'Could not load this playlist. Check that it is public and try again.');
     }
   }
 

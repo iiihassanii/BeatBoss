@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import '../utils/playlist_link.dart';
+
 /// Spotify Service - Scrapes public playlist data
 class SpotifyService {
   final Dio _dio = Dio();
@@ -12,44 +14,18 @@ class SpotifyService {
     };
   }
 
-  bool isValidPlaylistUrl(String url) {
-    final trimmed = url.trim().toLowerCase();
-    return trimmed.contains('open.spotify.com/playlist/') ||
-        (trimmed.contains('tidal.com/') && trimmed.contains('/playlist/')) ||
-        (trimmed.contains('music.apple.com/') &&
-            trimmed.contains('/playlist/'));
-  }
+  bool isValidPlaylistUrl(String url) =>
+      PlaylistLink.workerParameter(url) != null;
 
   Future<List<SpotifyPlaylistItem>> getPlaylistTracks(String url) async {
     final List<SpotifyPlaylistItem> results = [];
+    final parameter = PlaylistLink.workerParameter(url);
+    if (parameter == null) return results;
     try {
-      final trimmed = url.trim();
-      final lower = trimmed.toLowerCase();
-      String? param;
-
-      if (lower.contains('open.spotify.com/playlist/')) {
-        // Handle https://open.spotify.com/playlist/ID?si=...
-        final RegExp regex = RegExp(r'playlist/([a-zA-Z0-9]+)');
-        final match = regex.firstMatch(trimmed);
-        if (match != null) {
-          param = match.group(1);
-        }
-      } else if ((lower.contains('tidal.com/') ||
-              lower.contains('music.apple.com/')) &&
-          lower.contains('/playlist/')) {
-        param = Uri.encodeQueryComponent(trimmed);
-      }
-
-      if (param == null || param.isEmpty) {
-        print('[Spotify] Could not extract playlist ID/URL');
-        return [];
-      }
-
-      final workerUrl =
-          'https://beatboss-spotify.thevolecitor.workers.dev/?playlist=$param';
-      print('[Spotify] Fetching from: $workerUrl');
-
-      final response = await _dio.get(workerUrl);
+      final response = await _dio.get(
+        'https://beatboss-spotify.thevolecitor.workers.dev/',
+        queryParameters: {'playlist': parameter},
+      ).timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200 && response.data is List) {
         for (var item in response.data) {
@@ -88,7 +64,8 @@ class SpotifyService {
         }
       }
     } catch (e) {
-      print('[Spotify] Error: $e');
+      throw const FormatException(
+          'Could not load this playlist. Check that it is public and try again.');
     }
     return results;
   }

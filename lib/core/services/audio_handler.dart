@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import '../utils/platform_helper.dart';
@@ -22,6 +21,7 @@ import 'dash_stream_audio_source.dart';
 import 'download_manager_service.dart';
 import 'hrir_service.dart';
 import 'queue_model.dart';
+import 'playback_transition.dart';
 import 'settings_service.dart';
 import 'stream_cache_service.dart';
 import 'youtube_music_addon_handler.dart';
@@ -168,6 +168,7 @@ class AppAudioHandler {
   Timer? _crossfadeTimer;
   bool _isCrossfading = false;
   bool _isPreparingCrossfade = false;
+  int _crossfadeGeneration = 0;
   double _userVolume = (PlatformHelper.isAndroid || PlatformHelper.isIOS) ? 1.0 : 0.8;
   double get volume => _userVolume;
 
@@ -1034,6 +1035,7 @@ class AppAudioHandler {
       _broadcastState();
       return;
     }
+    _cancelCrossfade();
     try {
       await _player.pause();
     } catch (_) {}
@@ -1074,6 +1076,7 @@ class AppAudioHandler {
         _isSwitchingTrack) {
       return;
     }
+    if (_isCrossfading || _isPreparingCrossfade) _cancelCrossfade();
     try {
       await _player.seek(position);
     } catch (_) {}
@@ -1659,15 +1662,8 @@ class AppAudioHandler {
 
       final mediaUri = isLocalFile ? Uri.file(audioUrl).toString() : audioUrl;
       final decKey = _currentStreamResult?.decryptionKey?.trim();
-      final extraHeaders = _currentStreamResult?.headers;
-      final mediaHeaders = isLocalFile
-          ? null
-          : <String, String>{
-              'User-Agent': 'BeatBoss/1.0 (Flutter)',
-              if (extraHeaders != null)
-                for (final e in extraHeaders.entries)
-                  e.key: e.value.replaceAll(RegExp(r'[\r\n,\x00]'), ''),
-            };
+      final mediaHeaders = isLocalFile ? null :
+          playbackMediaHeaders(_currentStreamResult?.headers);
       await _player.open(
         Media(
           mediaUri,
@@ -1730,6 +1726,7 @@ class AppAudioHandler {
   }
 
   void _cancelCrossfade() {
+    _crossfadeGeneration++;
     _cancelGapless();
     _crossfadeTimer?.cancel();
     _crossfadeTimer = null;
@@ -1779,8 +1776,10 @@ class AppAudioHandler {
     }
     if (_loopMode == LoopMode.one) return;
 
-    final dur = _playerInstance?.state.duration;
-    if (dur == null || dur.inSeconds <= 3) return;
+    final current = _playerInstance?.state;
+    if (current == null || !current.playWhenReady) return;
+    final dur = current.duration;
+    if (dur.inSeconds <= 3) return;
     if (!_q.hasNext && _loopMode != LoopMode.all) return;
 
     final timeLeft = dur - position;
@@ -1825,7 +1824,12 @@ class AppAudioHandler {
       bool isLocalFile = false;
       AddonStreamResult? nextStreamResult;
 
-      if (_downloadManager.isDownloaded(nextTrack.id)) {
+      final localSource = nextTrack.addonId == 'local_file' ? nextTrack.streamURL : null;
+      if (localSource != null && PlatformHelper.fileExists(localSource)) {
+        audioUrl = localSource;
+        isLocalFile = true;
+      }
+      if (!isLocalFile && _downloadManager.isDownloaded(nextTrack.id)) {
         final localPath = _downloadManager.getLocalPath(nextTrack.id);
         if (localPath != null && PlatformHelper.fileExists(localPath)) {
           audioUrl = localPath;
@@ -1864,7 +1868,8 @@ class AppAudioHandler {
 
       final fmt = nextStreamResult?.format?.toLowerCase();
       final manifest = nextStreamResult?.manifest?.toLowerCase();
-      if (manifest == 'dash' || fmt == 'dash' || audioUrl.contains('.mpd')) {
+      if (manifest == 'dash' || fmt == 'dash' || audioUrl.contains('.mpd') ||
+          audioUrl.contains('<MPD') || nextStreamResult?.decryptionKey?.isNotEmpty == true) {
         return;
       }
 
@@ -1878,7 +1883,7 @@ class AppAudioHandler {
           mediaUri,
           httpHeaders: isLocalFile
               ? null
-              : const {'User-Agent': 'BeatBoss/1.0 (Flutter)'},
+              : playbackMediaHeaders(nextStreamResult?.headers),
           extras: _mediaExtras(nextTrack),
         ),
         play: false,
@@ -1983,6 +1988,14 @@ class AppAudioHandler {
     final outgoing = _playerInstance;
     if (outgoing == null) return;
     final int sourceRequestId = _lastRequestId;
+    final generation = ++_crossfadeGeneration;
+    bool valid() => generation == _crossfadeGeneration &&
+        sourceRequestId == _lastRequestId && identical(_playerInstance, outgoing) &&
+        !_isSwitchingTrack && !_settingsService.bitPerfectMode &&
+        outgoing.state.playWhenReady &&
+        nextIndex == (_q.hasNext ? _q.currentIndex + 1 :
+          (_loopMode == LoopMode.all ? 0 : -1)) &&
+        nextIndex < _q.length && identical(_q.tracks[nextIndex], nextTrack);
     _isPreparingCrossfade = true;
 
     Player? incoming;
@@ -1991,7 +2004,12 @@ class AppAudioHandler {
       bool isLocalFile = false;
       AddonStreamResult? nextStreamResult;
 
-      if (_downloadManager.isDownloaded(nextTrack.id)) {
+      final localSource = nextTrack.addonId == 'local_file' ? nextTrack.streamURL : null;
+      if (localSource != null && PlatformHelper.fileExists(localSource)) {
+        audioUrl = localSource;
+        isLocalFile = true;
+      }
+      if (!isLocalFile && _downloadManager.isDownloaded(nextTrack.id)) {
         final localPath = _downloadManager.getLocalPath(nextTrack.id);
         if (localPath != null && PlatformHelper.fileExists(localPath)) {
           audioUrl = localPath;
@@ -2020,16 +2038,13 @@ class AppAudioHandler {
         }
       }
 
-      if (sourceRequestId != _lastRequestId ||
-          _isSwitchingTrack ||
-          _settingsService.bitPerfectMode) {
-        return;
-      }
+      if (!valid()) return;
       if (audioUrl == null || audioUrl.trim().isEmpty) return;
 
       final fmt = nextStreamResult?.format?.toLowerCase();
       final manifest = nextStreamResult?.manifest?.toLowerCase();
-      if (manifest == 'dash' || fmt == 'dash' || audioUrl.contains('.mpd')) {
+      if (manifest == 'dash' || fmt == 'dash' || audioUrl.contains('.mpd') ||
+          audioUrl.contains('<MPD') || nextStreamResult?.decryptionKey?.isNotEmpty == true) {
         return;
       }
 
@@ -2043,15 +2058,24 @@ class AppAudioHandler {
           mediaUri,
           httpHeaders: isLocalFile
               ? null
-              : const {'User-Agent': 'BeatBoss/1.0 (Flutter)'},
+              : playbackMediaHeaders(nextStreamResult?.headers),
           extras: _mediaExtras(nextTrack),
         ),
         play: true,
       );
 
-      if (sourceRequestId != _lastRequestId ||
-          _isSwitchingTrack ||
-          _settingsService.bitPerfectMode) {
+      // Do not cut to a muted or stalled stream. Normal end-of-track
+      // advancement remains the fallback if preopening does not start in time.
+      if (!incoming.state.playing && valid()) {
+        try {
+          await incoming.stream.playing.firstWhere((playing) => playing)
+              .timeout(const Duration(milliseconds: 1300));
+        } on TimeoutException {
+          await incoming.dispose();
+          return;
+        }
+      }
+      if (!valid() || !incoming.state.playing) {
         await incoming.dispose();
         return;
       }
@@ -2063,10 +2087,6 @@ class AppAudioHandler {
         sub.cancel();
       }
       _subscriptions.clear();
-      try {
-        await outgoing.setMediaSession(null);
-      } catch (_) {}
-
       _isCrossfading = true;
       _crossfadePlayer = outgoing;
       _playerInstance = incoming;
@@ -2088,7 +2108,10 @@ class AppAudioHandler {
           ? Duration(seconds: activeNext.duration!)
           : Duration.zero;
       _setupPlayerListeners(incoming);
-      await _updateMediaSession(activeNext, duration: trackDur);
+      unawaited(outgoing.setMediaSession(null).catchError((_) {}).then<void>((_) async {
+        if (fadeRequestId != _lastRequestId) return;
+        await _updateMediaSession(activeNext, duration: trackDur);
+      }));
       _currentTrackController
           .add(CurrentTrackEvent(track: activeNext, duration: trackDur));
       _homeWidget.update(
@@ -2119,7 +2142,8 @@ class AppAudioHandler {
           ? (outDur - outgoing.state.position).inMilliseconds
           : crossfadeSec * 1000;
       final totalMs = outRemainingMs.clamp(500, crossfadeSec * 1000);
-      final startedAt = DateTime.now();
+      final clock = Stopwatch()..start();
+      var volumeWritePending = false;
 
       _crossfadeTimer?.cancel();
       _crossfadeTimer =
@@ -2132,19 +2156,20 @@ class AppAudioHandler {
           return;
         }
 
-        final elapsed = DateTime.now().difference(startedAt).inMilliseconds;
-        final rawT = (elapsed / totalMs).clamp(0.0, 1.0);
-        final t = smartMix ? (rawT * rawT * (3.0 - 2.0 * rawT)) : rawT;
-
-        final outVol = _userVolume * 100.0 * math.cos(t * math.pi / 2);
-        final inVol = _userVolume * 100.0 * math.sin(t * math.pi / 2);
-
+        if (volumeWritePending) return;
+        volumeWritePending = true;
+        final progress = (clock.elapsedMilliseconds / totalMs).clamp(0.0, 1.0);
+        final gains = crossfadeGains(progress, smartMix: smartMix);
         try {
-          await outgoing.setVolume(outVol.clamp(0.0, 100.0));
-          await incoming!.setVolume(inVol.clamp(0.0, 100.0));
-        } catch (_) {}
-
-        if (t >= 1.0) {
+          await Future.wait([
+            outgoing.setVolume((_userVolume * 100 * gains.outgoing).clamp(0.0, 100.0)),
+            incoming!.setVolume((_userVolume * 100 * gains.incoming).clamp(0.0, 100.0)),
+          ]);
+        } catch (_) {} finally {
+          volumeWritePending = false;
+        }
+        if (generation != _crossfadeGeneration || fadeRequestId != _lastRequestId) return;
+        if (progress >= 1.0) {
           timer.cancel();
           _crossfadeTimer = null;
           _isCrossfading = false;
@@ -2160,6 +2185,12 @@ class AppAudioHandler {
       });
     } catch (e) {
       print('[AudioHandler] Crossfade failed: $e');
+      if (generation != _crossfadeGeneration) {
+        if (incoming != null && _playerInstance != incoming) {
+          unawaited(incoming.dispose().catchError((_) {}));
+        }
+        return;
+      }
       _isCrossfading = false;
       _crossfadeTimer?.cancel();
       _crossfadeTimer = null;
@@ -2175,7 +2206,7 @@ class AppAudioHandler {
             .catchError((_) {});
       }
     } finally {
-      _isPreparingCrossfade = false;
+      if (generation == _crossfadeGeneration) _isPreparingCrossfade = false;
     }
   }
 

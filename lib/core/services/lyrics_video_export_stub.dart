@@ -7,6 +7,7 @@ Future<String?> exportLyricsVideoImpl({
   required Duration duration,
   required String outputPath,
   void Function(double progress, String status)? onProgress,
+  Map<String, String>? audioHeaders,
 }) async {
   throw UnsupportedError('Video export is not supported on Web.');
 }
@@ -24,6 +25,7 @@ Future<String?> exportAnimatedLyricsVideoImpl({
   required Duration duration,
   required String outputPath,
   void Function(double progress, String status)? onProgress,
+  Map<String, String>? audioHeaders,
 }) async {
   throw UnsupportedError('Video export is not supported on Web.');
 }

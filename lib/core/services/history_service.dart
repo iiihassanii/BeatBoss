@@ -2,10 +2,58 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../models/models.dart';
+import 'listening_stats.dart';
 import '../utils/platform_helper.dart'; // compile-time conditional
 
 class HistoryService with ChangeNotifier {
   static const String _fileName = 'dab_history.json';
+
+  static const _statsFile = 'beatboss_listening_stats.json';
+  final List<ListeningPlay> _plays = [];
+  Future<void> _statsWrite = Future.value();
+
+  ListeningSummary listeningSummary(int days, {DateTime? now}) =>
+      summarizeListening(_plays, now: now ?? DateTime.now(), days: days);
+
+  void recordListeningPlay(Track track) {
+    if (track.isPodcast) return;
+    final now = DateTime.now();
+    _plays.removeWhere(
+        (play) => play.at.isBefore(now.subtract(const Duration(days: 35))));
+    _plays.add(playFromTrack(track, now));
+    if (_plays.length > 20000) _plays.removeRange(0, _plays.length - 20000);
+    _persistStats();
+    notifyListeners();
+  }
+
+  void _persistStats() {
+    if (kIsWeb) return;
+    _statsWrite = _statsWrite.then((_) async {
+      try {
+        final path = await PlatformHelper.getHistoryFilePath(_statsFile);
+        if (path != null)
+          await PlatformHelper.writeFile(path, jsonEncode(_plays));
+      } catch (e) {
+        debugPrint('Could not save listening stats: $e');
+      }
+    });
+  }
+
+  Future<void> _loadStats() async {
+    try {
+      final path = await PlatformHelper.getHistoryFilePath(_statsFile);
+      if (path == null) return;
+      final raw = await PlatformHelper.readFile(path);
+      if (raw == null) return;
+      final parsed = jsonDecode(raw);
+      if (parsed is List) {
+        _plays.addAll(
+            parsed.map(ListeningPlay.tryParse).whereType<ListeningPlay>());
+      }
+    } catch (e) {
+      debugPrint('Could not load listening stats: $e');
+    }
+  }
 
   List<Track> _recentlyPlayed = [];
   List<String> _recentSearches = [];
@@ -17,7 +65,7 @@ class HistoryService with ChangeNotifier {
 
   Future<void> init() async {
     if (_initialized) return;
-    if (!kIsWeb) await _load();
+    if (!kIsWeb) await Future.wait([_load(), _loadStats()]);
     _initialized = true;
   }
 
@@ -55,6 +103,9 @@ class HistoryService with ChangeNotifier {
   }
 
   Future<void> clearHistory() async {
+    _plays.clear();
+    _persistStats();
+    await _statsWrite;
     _recentlyPlayed.clear();
     _recentSearches.clear();
     notifyListeners();

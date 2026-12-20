@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
@@ -69,6 +70,9 @@ List<String> _desktopEncoderFlags(
 
 Future<bool> isFfmpegAvailableImpl() async {
   if (Platform.isAndroid) return true;
+  if (Platform.isIOS) {
+    return await _videoExportChannel.invokeMethod<bool>('available') ?? false;
+  }
   try {
     final res = await Process.run('ffmpeg', ['-version']);
     return res.exitCode == 0;
@@ -103,6 +107,69 @@ Future<({String path, bool isTemp})> _ensureLocalAudioForAndroid(
   }
 }
 
+/// AVFoundation needs a local file to trim and mux; never forward arbitrary
+/// provider headers, cookies, or credentials in this optional export path.
+Future<File?> _prepareIosClipAudio(
+  String source,
+  Map<String, String>? headers,
+  void Function(double progress, String status)? onProgress,
+) async {
+  final url = Uri.tryParse(source);
+  if (url == null || (url.scheme != 'https' && url.scheme != 'http')) return null;
+  if (url.userInfo.isNotEmpty) throw StateError('Unsupported audio URL.');
+  onProgress?.call(0.02, 'Preparing audio…');
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
+  File? output;
+  IOSink? sink;
+  const limit = 160 * 1024 * 1024;
+  try {
+    final request = await client.getUrl(url).timeout(const Duration(seconds: 12));
+    request.followRedirects = true;
+    for (final header in headers?.entries ?? const <MapEntry<String, String>>[]) {
+      if (header.key.toLowerCase() == 'user-agent' &&
+          !header.value.contains(RegExp(r'[\r\n\x00]'))) {
+        request.headers.set(HttpHeaders.userAgentHeader, header.value);
+        break;
+      }
+    }
+    final response = await request.close().timeout(const Duration(seconds: 18));
+    if (response.statusCode != HttpStatus.ok) {
+      throw StateError('Audio could not be read (HTTP ${response.statusCode}).');
+    }
+    if (response.contentLength > limit) throw StateError('Audio is too large for video export.');
+    final type = response.headers.contentType?.mimeType;
+    final ext = switch (type) {
+      'audio/flac' || 'audio/x-flac' => 'flac',
+      'audio/mpeg' => 'mp3',
+      'audio/wav' || 'audio/x-wav' => 'wav',
+      'audio/aac' => 'aac',
+      'audio/ogg' => 'ogg',
+      _ => RegExp(r'\.(m4a|mp3|aac|wav|flac|ogg)$', caseSensitive: false)
+              .firstMatch(url.path)?.group(1)?.toLowerCase() ?? 'm4a',
+    };
+    final temp = await getTemporaryDirectory();
+    output = File('${temp.path}${Platform.pathSeparator}bb_clip_audio_${DateTime.now().microsecondsSinceEpoch}.$ext');
+    sink = output.openWrite();
+    var received = 0;
+    final chunks = response.timeout(const Duration(seconds: 16)).map((data) {
+      received += data.length;
+      if (received > limit) throw StateError('Audio is too large for video export.');
+      return data;
+    });
+    await sink.addStream(chunks).timeout(const Duration(seconds: 100));
+    await sink.close();
+    if (received == 0) throw StateError('No audio was received.');
+    return output;
+  } catch (_) {
+    client.close(force: true);
+    try { await sink?.close(); } catch (_) {}
+    try { await output?.delete(); } catch (_) {}
+    rethrow;
+  } finally {
+    client.close(force: true);
+  }
+}
+
 Future<String?> exportLyricsVideoImpl({
   required Uint8List pngBytes,
   required String audioSource,
@@ -110,7 +177,32 @@ Future<String?> exportLyricsVideoImpl({
   required Duration duration,
   required String outputPath,
   void Function(double progress, String status)? onProgress,
+  Map<String, String>? audioHeaders,
 }) async {
+  if (Platform.isIOS) {
+    final codec = await ui.instantiateImageCodec(pngBytes);
+    try {
+      final image = (await codec.getNextFrame()).image;
+      try {
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+        if (bytes == null) throw StateError('Could not render the video card.');
+        final totalMs = duration.inMilliseconds.clamp(1500, 120000);
+        const fps = 2;
+        return await exportAnimatedLyricsVideoImpl(
+          width: image.width, height: image.height, fps: fps,
+          frameCount: (totalMs * fps / 1000).ceil(),
+          renderFrameRgba: (_) async => bytes.buffer.asUint8List(),
+          shouldReusePreviousFrame: (_) => true,
+          audioSource: audioSource, start: start, duration: duration,
+          outputPath: outputPath, onProgress: onProgress, audioHeaders: audioHeaders,
+        );
+      } finally {
+        image.dispose();
+      }
+    } finally {
+      codec.dispose();
+    }
+  }
   final tempDir = await getTemporaryDirectory();
   final stamp = DateTime.now().millisecondsSinceEpoch;
   final imgFile = File('${tempDir.path}${Platform.pathSeparator}card_$stamp.png');
@@ -302,12 +394,13 @@ Future<String?> exportAnimatedLyricsVideoImpl({
   required Duration duration,
   required String outputPath,
   void Function(double progress, String status)? onProgress,
+  Map<String, String>? audioHeaders,
 }) async {
   final totalMs = duration.inMilliseconds.clamp(1500, 120000);
   final startSec = (start.inMilliseconds / 1000.0).toStringAsFixed(3);
   final durSec = (totalMs / 1000.0).toStringAsFixed(3);
 
-  if (Platform.isAndroid) {
+  if (Platform.isAndroid || Platform.isIOS) {
     _videoExportChannel.setMethodCallHandler((call) async {
       if (call.method == 'onProgress' && call.arguments is Map) {
         final args = call.arguments as Map;
@@ -316,19 +409,25 @@ Future<String?> exportAnimatedLyricsVideoImpl({
         onProgress?.call(p, s);
       }
     });
+    File? tempAudio;
+    var started = false;
     try {
+      if (Platform.isIOS) {
+        tempAudio = await _prepareIosClipAudio(audioSource, audioHeaders, onProgress);
+      }
       onProgress?.call(0.03, 'Starting native encoder...');
       await _videoExportChannel.invokeMethod('startAnimated', {
         'width': width,
         'height': height,
         'fps': fps,
         'frameCount': frameCount,
-        'audioPath': audioSource,
+        'audioPath': tempAudio?.path ?? audioSource,
         'startMs': start.inMilliseconds,
         'durationMs': totalMs,
         'outputPath': outputPath,
         'bitRate': bitRate,
       });
+      started = true;
       var i = 0;
       while (i < frameCount) {
         if (i > 0 && (shouldReusePreviousFrame?.call(i) ?? false)) {
@@ -354,11 +453,12 @@ Future<String?> exportAnimatedLyricsVideoImpl({
       return res ?? outputPath;
     } catch (e) {
       try {
-        await _videoExportChannel.invokeMethod('cancelAnimated');
+        if (started) await _videoExportChannel.invokeMethod('cancelAnimated');
       } catch (_) {}
       rethrow;
     } finally {
       _videoExportChannel.setMethodCallHandler(null);
+      try { await tempAudio?.delete(); } catch (_) {}
     }
   }
 

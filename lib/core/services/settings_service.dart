@@ -1049,6 +1049,10 @@ class SettingsService extends ChangeNotifier {
           label: 'Monospace',
           family: PlatformHelper.isWindows ? 'Consolas' : 'monospace'
         ),
+        (label: 'IBM Plex Sans Arabic · عربي', family: 'PlexArabic'),
+        (label: 'Noto Naskh Arabic · نسخ', family: 'NotoNaskhArabic'),
+        (label: 'Manrope', family: 'Manrope'),
+        (label: 'Fraunces', family: 'Fraunces'),
       ];
 
   String? get fontFamily {

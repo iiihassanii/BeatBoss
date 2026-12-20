@@ -9,6 +9,7 @@ import '../models/addon_models.dart';
 import '../utils/platform_helper.dart';
 import 'addon_service.dart';
 import 'audio_handler.dart';
+import 'listening_stats.dart';
 import 'history_service.dart';
 import 'last_fm_service.dart';
 import 'listenbrainz_service.dart';
@@ -174,6 +175,7 @@ class AudioPlayerService with ChangeNotifier {
   }
 
   final HistoryService _historyService;
+  final _listeningCounter = ListeningPlayCounter();
   final LastFmService _lastFmService;
   final ListenBrainzService? _listenBrainzService;
   final DiscordRpcService _discordRpcService; // Discord
@@ -244,6 +246,7 @@ class AudioPlayerService with ChangeNotifier {
       _bufferedPosition =
           _loadingNewTrack ? Duration.zero : state.bufferedPosition;
       _isBuffering = state.buffering || state.loading;
+      if (!state.playing || _isBuffering) _listeningCounter.breakProgress();
       _updateCurrentLyric();
 
       _loopMode = state.loopMode;
@@ -275,7 +278,8 @@ class AudioPlayerService with ChangeNotifier {
         final previousId = previousTrack?.id;
         _currentTrack = track;
         _duration = event.duration;
-        if (_currentTrack?.id != previousId) {
+        if (_currentTrack?.id != previousId || previousTrack?.addonId != track.addonId) {
+          _listeningCounter.reset();
           DiagnosticLogService.logInfo(
             'Track changed: ${track.title} - ${track.artist} (id=${track.id}, addon=${track.addonId})',
           );
@@ -303,6 +307,7 @@ class AudioPlayerService with ChangeNotifier {
           _updateDiscordPresence(debounced: true);
         }
       } else {
+        _listeningCounter.reset();
         _currentTrack = null;
         _loadingNewTrack = false;
         _duration = Duration.zero;
@@ -328,6 +333,12 @@ class AudioPlayerService with ChangeNotifier {
     _handler.positionStream.listen((pos) {
       _position = _loadingNewTrack ? Duration.zero : pos;
       final lyricChanged = _updateCurrentLyric();
+      final listeningTrack = _currentTrack;
+      if (_listeningCounter.sample(pos,
+          playing: _isPlaying && !_isBuffering && !_loadingNewTrack) &&
+          listeningTrack != null) {
+        _historyService.recordListeningPlay(listeningTrack);
+      }
 
       if (!_hasScrobbled && _currentTrack != null && _duration.inSeconds > 30) {
         final thresholdSeconds = (_duration.inSeconds / 2).clamp(0, 240).toDouble();
@@ -455,6 +466,7 @@ class AudioPlayerService with ChangeNotifier {
   Future<void> stop() => _handler.stop();
 
   Future<void> seekToSlider(int value) async {
+    _listeningCounter.breakProgress();
     if (_duration.inMilliseconds > 0) {
       final position = Duration(
           milliseconds: (value / 1000 * _duration.inMilliseconds).round());
@@ -464,6 +476,7 @@ class AudioPlayerService with ChangeNotifier {
   }
 
   Future<void> seekTo(Duration position) async {
+    _listeningCounter.breakProgress();
     await _handler.seek(position);
     _updateDiscordPresence();
   }
