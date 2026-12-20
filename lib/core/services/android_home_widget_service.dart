@@ -22,6 +22,9 @@ class AndroidHomeWidgetService {
     });
   }
 
+  static const MethodChannel _iosVinyl =
+      MethodChannel('com.beatboss.app/ios_vinyl_widget');
+  (String?, String?, String?, bool)? _lastVinyl;
   String? _lastSignature;
   int _lastProgress = -1;
   DateTime? _lastProgressAt;
@@ -61,6 +64,23 @@ class AndroidHomeWidgetService {
     Track? track,
     required bool isPlaying,
   }) async {
+    if (!kIsWeb && PlatformHelper.isIOS) {
+      final signature = (track?.title, track?.artist, track?.albumCover, isPlaying);
+      if (signature == _lastVinyl) return;
+      _lastVinyl = signature;
+      try {
+        final ok = await _iosVinyl.invokeMethod<bool>('publish', {
+          'title': track?.title,
+          'artist': track?.artist,
+          'art': track?.albumCover,
+          'playing': isPlaying,
+        });
+        if (ok != true && _lastVinyl == signature) _lastVinyl = null;
+      } catch (_) {
+        if (_lastVinyl == signature) _lastVinyl = null;
+      }
+      return;
+    }
     if (kIsWeb || !PlatformHelper.isAndroid) return;
 
     final title = track?.title ?? 'BeatBoss';
