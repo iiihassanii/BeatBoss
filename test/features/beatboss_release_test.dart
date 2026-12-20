@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 
 import 'package:beatboss/core/models/models.dart';
 import 'package:beatboss/core/services/artwork_palette_service.dart';
+import 'package:beatboss/core/services/audio_player_service.dart';
 import 'package:beatboss/core/services/history_service.dart';
 import 'package:beatboss/core/services/listening_stats.dart';
 import 'package:beatboss/core/services/playback_transition.dart';
@@ -13,11 +14,15 @@ import 'package:beatboss/core/services/settings_service.dart';
 import 'package:beatboss/core/services/spotify_service.dart';
 import 'package:beatboss/core/services/youtube_service.dart';
 import 'package:beatboss/core/theme/app_theme.dart';
+import 'package:beatboss/core/theme/liquid_theme.dart';
 import 'package:beatboss/core/utils/playlist_link.dart';
 import 'package:beatboss/features/import/playlist_import_dialog.dart';
+import 'package:beatboss/features/app_shell.dart' show LiquidDockTabs;
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:beatboss/features/lyrics/lyrics_card_sheet.dart';
 import 'package:beatboss/features/lyrics/lyrics_video_backdrop.dart';
 import 'package:beatboss/features/player/now_playing_story.dart';
+import 'package:beatboss/features/queue/queue_screen.dart';
 import 'package:beatboss/features/player/widgets/particle_orb_visualizer.dart';
 import 'package:beatboss/features/player/widgets/pixel_water_visualizer.dart';
 import 'package:beatboss/features/library/listening_stats_screen.dart';
@@ -27,6 +32,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:provider/provider.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 class _SpotifyFixture extends SpotifyService {
   String? requested;
@@ -37,6 +43,43 @@ class _SpotifyFixture extends SpotifyService {
       SpotifyPlaylistItem(title: 'After Hours', artist: 'Studio Fixture')
     ];
   }
+}
+
+class _QueueFixture extends ChangeNotifier implements AudioPlayerService {
+  List<Track> rows = [];
+  int? tapped, removed;
+  bool cleared = false;
+  @override
+  List<Track> get internalQueue => rows;
+  @override
+  List<int> get queueIds => List<int>.generate(rows.length, (i) => i + 1);
+  @override
+  int get currentIndex => 1;
+  @override
+  int? get autoplayStartIndex => rows.length > 3 ? 3 : null;
+  @override
+  Track? get radioSeed => null;
+  @override
+  Track? get autoplaySeed => rows.firstOrNull;
+  @override
+  Future<void> playFromQueue(int index) async {
+    tapped = index;
+  }
+
+  @override
+  Future<void> removeFromQueue(int index) async {
+    removed = index;
+  }
+
+  @override
+  Future<void> reorderQueue(int oldIndex, int newIndex) async {}
+  @override
+  void clearQueueKeepCurrent() {
+    cleared = true;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
@@ -139,6 +182,7 @@ void main() {
     late SettingsService settings;
     late HistoryService history;
     late GlobalKey captureKey;
+    late _QueueFixture queuePlayer;
     final spotifyService = _SpotifyFixture();
 
     setUpAll(() async {
@@ -153,6 +197,9 @@ void main() {
         if (Platform.environment['BEATBOSS_MATERIAL_ICONS']
             case final String icons)
           ('MaterialIcons', icons),
+        if (Platform.environment['BEATBOSS_CUPERTINO_ICONS']
+            case final String icons)
+          ('packages/cupertino_icons/CupertinoIcons', icons),
       ];
       for (final (name, path) in paths) {
         final bytes = await File(path).readAsBytes();
@@ -172,12 +219,14 @@ void main() {
       await settings.setUiStyle(AppUiStyle.liquid);
       history = HistoryService();
       captureKey = GlobalKey();
+      queuePlayer = _QueueFixture();
     });
 
     tearDown(() async {
       await Future<void>.delayed(Duration.zero);
       history.dispose();
       settings.dispose();
+      queuePlayer.dispose();
       await Hive.close();
       await tmp.delete(recursive: true);
     });
@@ -186,6 +235,8 @@ void main() {
           providers: [
             ChangeNotifierProvider.value(value: settings),
             ChangeNotifierProvider.value(value: history),
+            ChangeNotifierProvider<AudioPlayerService>.value(
+                value: queuePlayer),
             Provider(create: (_) => ArtworkPaletteService()),
             Provider<SpotifyService>.value(value: spotifyService),
             Provider(create: (_) => YouTubeService()),
@@ -194,7 +245,8 @@ void main() {
               key: captureKey,
               child: MaterialApp(
                 debugShowCheckedModeBanner: false,
-                theme: AppTheme.buildDarkTheme(uiStyle: AppUiStyle.liquid),
+                theme: LiquidGlassTheme.buildTheme(
+                    isDark: true, accent: const Color(0xFFE72521)),
                 builder: (_, child) => MediaQuery(
                     data: MediaQueryData(
                         size: const Size(390, 844), disableAnimations: reduced),
@@ -278,10 +330,13 @@ void main() {
     }
 
     Future<void> settleArt(WidgetTester tester, int expected) async {
-      int loaded() => tester.widgetList<RawImage>(find.byType(RawImage))
-          .where((widget) => widget.image != null).length;
+      int loaded() => tester
+          .widgetList<RawImage>(find.byType(RawImage))
+          .where((widget) => widget.image != null)
+          .length;
       for (var i = 0; i < 24 && loaded() < expected; i++) {
-        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)));
         await tester.pump(const Duration(milliseconds: 25));
       }
       expect(loaded(), greaterThanOrEqualTo(expected));
@@ -354,6 +409,18 @@ void main() {
       history.recordListeningPlay(fixture);
       expect(history.listeningSummary(30).topTracks.single.artwork, cover);
       expect(history.listeningSummary(30).topArtists.single.artwork, portrait);
+      history.recordListeningPlay(
+          fixture.copyWith(
+              id: 'after',
+              title: 'After Hours',
+              artist: 'Calm Circuit',
+              albumCover: portrait),
+          artistPhoto: cover);
+      history.recordListeningPlay(fixture.copyWith(
+          id: 'rain',
+          title: 'Rain Check',
+          artist: 'Studio 34',
+          albumCover: cover));
       await phone(tester, const ListeningStatsScreen());
       await tester.tap(find.text('Last 30 days'));
       await tester.pumpAndSettle();
@@ -375,6 +442,112 @@ void main() {
       expect(spotifyService.requested, '0123456789ABCDabcdEFGH');
       expect(find.text('After Hours'), findsOneWidget);
       expect(find.text('Studio Fixture'), findsOneWidget);
+    });
+
+    testWidgets(
+        'Liquid dock centers four icon-only routes and keeps semantic labels',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      var selected = 0;
+      await phone(
+          tester,
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+                child: SizedBox(
+                    height: 62,
+                    child: LiquidDockTabs(
+                        selectedIndex: 0,
+                        onTabSelected: (value) => selected = value))),
+          ));
+      final dock = find.byType(LiquidDockTabs);
+      const icons = [
+        CupertinoIcons.house_fill,
+        CupertinoIcons.music_albums_fill,
+        CupertinoIcons.search,
+        CupertinoIcons.gear_alt_fill
+      ];
+      final centerY = tester.getCenter(dock).dy;
+      for (final icon in icons) {
+        final marks = find.descendant(of: dock, matching: find.byIcon(icon));
+        expect(marks, findsWidgets);
+        expect(tester.getCenter(marks.first).dy, closeTo(centerY, 2));
+      }
+      expect(find.text('Home'), findsNothing);
+      expect(find.text('Search'), findsNothing);
+      expect(find.bySemanticsLabel('Search'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Search'));
+      await tester.pumpAndSettle();
+      expect(selected, 2);
+      expect(tester.takeException(), isNull);
+      semantics.dispose();
+      await preview(tester, 'bb-liquid-dock');
+    });
+
+    testWidgets(
+        'Liquid Queue uses glass and keeps play, remove and clear wired',
+        (tester) async {
+      final cover = await sampleArtwork(tester, 'queue-cover');
+      final alternate =
+          await sampleArtwork(tester, 'queue-cover-alt', portrait: true);
+      queuePlayer.rows = [
+        fixture.copyWith(id: 'a', title: 'Night Signals', albumCover: cover),
+        fixture.copyWith(
+            id: 'b',
+            title: 'Warm Tapes',
+            artist: 'Calm Circuit',
+            albumCover: alternate),
+        fixture.copyWith(
+            id: 'c',
+            title: 'City Code',
+            artist: 'Studio 34',
+            albumCover: cover),
+        fixture.copyWith(
+            id: 'd',
+            title: 'Late Train',
+            artist: 'Studio One',
+            albumCover: alternate),
+      ];
+      await phone(
+          tester,
+          Builder(
+              builder: (context) => DecoratedBox(
+                    decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                            begin: Alignment.topRight,
+                            end: Alignment.bottomLeft,
+                            colors: [
+                          Color(0xFF73487C),
+                          Color(0xFF284E6A),
+                          Color(0xFF101D36)
+                        ])),
+                    child: Center(
+                        child: TextButton(
+                            onPressed: () => showModalBottomSheet<void>(
+                                context: context,
+                                isScrollControlled: true,
+                                backgroundColor: Colors.transparent,
+                                builder: (_) => const QueueScreen()),
+                            child: const Text('Open queue'))),
+                  )));
+      await tester.tap(find.text('Open queue'));
+      await tester.pumpAndSettle();
+      await settleArt(tester, 2);
+      expect(find.byType(GlassSwitch), findsOneWidget);
+      expect(find.byType(GlassButton), findsOneWidget);
+      expect(find.byIcon(Icons.graphic_eq_rounded), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await preview(tester, 'bb-liquid-queue');
+      await tester.tap(find.text('City Code'));
+      await tester.pumpAndSettle();
+      expect(queuePlayer.tapped, 2);
+      await tester.tap(find.byIcon(Icons.remove_circle_outline_rounded).first);
+      await tester.pumpAndSettle();
+      expect(queuePlayer.removed, 0);
+      await tester.tap(find.text('Clear Queue'));
+      await tester.pumpAndSettle();
+      expect(queuePlayer.cleared, true);
     });
 
     testWidgets(
