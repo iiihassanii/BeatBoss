@@ -12,6 +12,7 @@ import 'package:beatboss/core/theme/app_theme.dart';
 import 'package:beatboss/core/utils/beatboss_haptics.dart';
 import 'package:beatboss/core/utils/hive/hive_provider.dart';
 import 'package:beatboss/features/player/styles/liquid_players.dart';
+import 'package:beatboss/features/player/widgets/mini_player_vinyl.dart';
 import 'package:beatboss/features/player/widgets/now_playing_cover_reveal.dart';
 import 'package:beatboss/features/settings/settings_screen.dart';
 import 'package:beatboss/features/settings/app_icon_picker.dart';
@@ -31,10 +32,18 @@ class _Player extends ChangeNotifier implements AudioPlayerService {
   final positionNotifier = ValueNotifier(const Duration(seconds: 102));
   @override
   Duration get duration => const Duration(seconds: 240);
+  bool? _playing;
+  bool _buffering = false;
   @override
-  bool get isPlaying => currentTrack != null;
+  bool get isPlaying => _playing ?? currentTrack != null;
   @override
-  bool get isBuffering => false;
+  bool get isBuffering => _buffering;
+  void updateTransport({required bool playing, bool buffering = false}) {
+    _playing = playing;
+    _buffering = buffering;
+    notifyListeners();
+  }
+
   @override
   Future<void> togglePlayPause() async {}
   @override
@@ -185,10 +194,129 @@ void main() {
     await capture(tester, 'BeatBoss-Advanced-Liquid');
     await tester.tap(find.text('custom futures'));
     await tester.pumpAndSettle();
+    expect(find.text('Spinning Vinyl'), findsOneWidget);
     expect(find.text('Particle Orb'), findsWidgets);
     expect(find.text('Animated Cover Colors'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await capture(tester, 'BeatBoss-Custom-Futures');
+  });
+
+  testWidgets(
+      'vinyl spins with playback, pauses, respects motion settings and can be turned off',
+      (tester) async {
+    final path = '${dir.path}/vinyl-cover.png';
+    await tester.runAsync(() async {
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      const extent = Rect.fromLTWH(0, 0, 128, 128);
+      canvas.drawRect(
+          extent,
+          Paint()
+            ..shader = const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF14C6DB), Color(0xFF234996), Color(0xFFFD9E36)],
+            ).createShader(extent));
+      canvas.drawCircle(
+          const Offset(85, 41), 24, Paint()..color = const Color(0xFFFFDA85));
+      final picture = recorder.endRecording();
+      final art = await picture.toImage(128, 128);
+      final png = (await art.toByteData(format: ui.ImageByteFormat.png))!;
+      await File(path).writeAsBytes(png.buffer.asUint8List());
+      art.dispose();
+      picture.dispose();
+    });
+    final track = Track(
+        id: 'vinyl-fixture',
+        title: song.title,
+        artist: song.artist,
+        albumCover: path);
+    player.currentTrack = track;
+    player.updateTransport(playing: false);
+    final reduced = ValueNotifier(false);
+    addTearDown(reduced.dispose);
+    await phone(
+        tester,
+        Center(
+            child: ValueListenableBuilder<bool>(
+          valueListenable: reduced,
+          builder: (context, reduce, _) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: reduce),
+            child: SizedBox(
+                width: 355,
+                height: 60,
+                child: LiquidMobileMiniBar(
+                  track: track,
+                  player: player,
+                  isDark: true,
+                )),
+          ),
+        )));
+    final vinyl = find.byType(MiniPlayerVinyl);
+    final rotation =
+        find.descendant(of: vinyl, matching: find.byType(RotationTransition));
+    double angle() => tester.widget<RotationTransition>(rotation).turns.value;
+    expect(settings.miniPlayerVinyl, isTrue);
+    expect(vinyl, findsOneWidget);
+    expect(
+        tester
+            .widget<LinearProgressIndicator>(
+                find.byType(LinearProgressIndicator))
+            .minHeight,
+        2.5);
+    expect(angle(), 0);
+    final picture = find.descendant(of: vinyl, matching: find.byType(RawImage));
+    bool loaded() =>
+        tester.widgetList<RawImage>(picture).any((item) => item.image != null);
+    for (var attempt = 0; attempt < 24 && !loaded(); attempt++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 45)));
+      await tester.pump(const Duration(milliseconds: 25));
+    }
+    expect(loaded(), isTrue);
+    player.updateTransport(playing: true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(angle(), closeTo(0.25, 0.01));
+    await capture(tester, 'BeatBoss-Mini-Vinyl-playing');
+    player.updateTransport(playing: false);
+    await tester.pump();
+    final stopped = angle();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(angle(), stopped);
+    player.updateTransport(playing: true, buffering: true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 310));
+    expect(angle(), stopped);
+    player.updateTransport(playing: true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 340));
+    expect(angle(), isNot(stopped));
+    reduced.value = true;
+    await tester.pump();
+    final reduceStops = angle();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(angle(), reduceStops);
+    await tester.runAsync(() => settings.setMiniPlayerVinyl(false));
+    await tester.pump();
+    expect(vinyl, findsNothing);
+    expect(
+        tester
+            .widget<LinearProgressIndicator>(
+                find.byType(LinearProgressIndicator))
+            .minHeight,
+        2.5);
+    final original = find.byType(RawImage);
+    bool originalLoaded() => tester.widgetList<RawImage>(original).any(
+        (item) => item.image != null && item.width == 40 && item.height == 40);
+    for (var attempt = 0; attempt < 24 && !originalLoaded(); attempt++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 45)));
+      await tester.pump(const Duration(milliseconds: 25));
+    }
+    expect(originalLoaded(), isTrue);
+    await capture(tester, 'BeatBoss-Mini-Vinyl-off');
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(
@@ -329,6 +457,7 @@ void main() {
       'Liquid mini-player renders the existing progress strip, unchanged',
       (tester) async {
     player.currentTrack = song;
+    player.updateTransport(playing: false);
     await phone(
         tester,
         Center(
