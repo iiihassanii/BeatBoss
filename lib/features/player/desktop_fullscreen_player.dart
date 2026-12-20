@@ -1,4 +1,5 @@
 import 'dart:ui';
+import 'now_playing_story.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -285,7 +286,9 @@ class _DesktopFullscreenPlayerState extends State<DesktopFullscreenPlayer> {
                               onSelected: (value) {
                                 if (value == 'add_library') {
                                   showAddTracksToLibrarySheet(context, [track]);
-                                } else if (value == 'artist') {
+                                } else if (value == 'story') {
+  showNowPlayingStory(context, track);
+} else if (value == 'artist') {
                                   openArtistForTrack(context, track);
                                 } else if (value == 'album') {
                                   openAlbumForTrack(context, track);
@@ -329,7 +332,8 @@ class _DesktopFullscreenPlayerState extends State<DesktopFullscreenPlayer> {
                                       ],
                                     ),
                                   ),
-                                  PopupMenuItem(
+                                  const PopupMenuItem(value: 'story', child: Text('Share story')),
+PopupMenuItem(
                                     value: 'artist',
                                     child: Row(
                                       children: [

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'now_playing_story.dart';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -1326,7 +1327,9 @@ class _ExpandedMobilePlayer extends StatelessWidget {
                             onSelected: (value) {
                               if (value == 'add_library') {
                                 showAddTracksToLibrarySheet(context, [track]);
-                              } else if (value == 'artist') {
+                              } else if (value == 'story') {
+  showNowPlayingStory(context, track);
+} else if (value == 'artist') {
                                 _openArtist(context, track);
                               } else if (value == 'album') {
                                 openAlbumForTrack(context, track);
@@ -1364,7 +1367,8 @@ class _ExpandedMobilePlayer extends StatelessWidget {
                                   ],
                                 ),
                               ),
-                              PopupMenuItem(
+                              const PopupMenuItem(value: 'story', child: Text('Share story')),
+PopupMenuItem(
                                 value: 'artist',
                                 child: Row(
                                   children: [
