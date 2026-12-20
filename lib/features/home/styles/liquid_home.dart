@@ -307,6 +307,7 @@ class LiquidHomeView extends StatelessWidget {
                                   ),
                                 ),
                               ),
+                            const HomeOfflineSection(),
                           ]),
                         ),
                       ),

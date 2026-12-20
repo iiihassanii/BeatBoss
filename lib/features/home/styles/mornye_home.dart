@@ -227,6 +227,7 @@ class MornyeHomeView extends StatelessWidget {
                       ],
                       const SizedBox(height: 28),
                       TagSections(controller: controller),
+                      const HomeOfflineSection(),
                     ]),
                   ),
                 ),

@@ -213,6 +213,7 @@ class AuroraHomeView extends StatelessWidget {
                       ],
                       const SizedBox(height: 26),
                       TagSections(controller: controller),
+                      const HomeOfflineSection(),
                     ]),
                   ),
                 ),

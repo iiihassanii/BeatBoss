@@ -156,6 +156,7 @@ class MonolithHomeView extends StatelessWidget {
                             ),
                           ),
                         ),
+                      const HomeOfflineSection(),
                     ]),
                   ),
                 ),
