@@ -151,6 +151,7 @@ class _HomeScreenState extends State<HomeScreen>
                     TagSections(controller: c),
                     if (!c.hasAnyContent && recent.isEmpty && !c.loading)
                       _EmptyState(sourceEnabled: c.sourceEnabled),
+                    const HomeOfflineSection(),
                   ]),
                 ),
               ),
