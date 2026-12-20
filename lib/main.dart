@@ -17,7 +17,6 @@ import 'core/services/android_auto_service.dart';
 import 'core/services/artwork_palette_service.dart';
 import 'core/services/diagnostic_log_service.dart';
 import 'core/services/settings_service.dart';
-import 'core/services/internet_reachability.dart';
 import 'core/services/audio_player_service.dart';
 import 'core/services/audio_handler.dart';
 import 'core/services/desktop_tray_service.dart';
@@ -315,7 +314,6 @@ void main() async {
         child: MultiProvider(
           providers: [
             ChangeNotifierProvider.value(value: settingsService),
-            ChangeNotifierProvider(create: (_) => InternetReachability.device()),
             ChangeNotifierProvider.value(value: audioPlayerService),
             ChangeNotifierProvider.value(value: addonService),
             ChangeNotifierProvider.value(value: historyService),
