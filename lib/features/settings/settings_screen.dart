@@ -31,53 +31,36 @@ import '../../core/theme/monolith_theme.dart';
 import '../../core/theme/mornye_theme.dart';
 import '../player/widgets/sleep_timer_sheet.dart';
 import 'discord_login_screen.dart';
+import 'app_icon_picker.dart';
+import '../../core/utils/beatboss_haptics.dart';
 import '../../core/utils/platform_helper.dart';
 import 'package:silky_scroll/silky_scroll.dart';
 import '../addons/addons_screen.dart';
 import '../player/player_seekbar.dart';
 import '../player/widgets/audio_visualizer_layer.dart';
-import '../player/widgets/particle_orb_visualizer.dart' show VisualizerBackdropStyle;
+import '../player/widgets/particle_orb_visualizer.dart'
+    show VisualizerBackdropStyle;
 import '../player/widgets/private_video_backdrop.dart';
 import '../../core/models/models.dart' show Track;
 import '../shared/update_dialog.dart';
 import 'logs_screen.dart';
 
-/// Settings Hub - organized into major stacks that open dedicated pages.
+void _pushSettingsPage(BuildContext context, Widget page) {
+  BeatBossHaptics.tap(context.read<SettingsService>());
+  Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+}
+
+/// A short front page for everyday controls, with the technical pages one tap away.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
-
-  void _open(BuildContext context, Widget page) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => page));
-  }
 
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
-    final lastFmAuth =
-        context.select<LastFmService, bool>((s) => s.isAuthenticated);
-    final listenBrainzAuth =
-        context.select<ListenBrainzService, bool>((s) => s.isAuthenticated);
-    final addons = context.read<AddonService>();
-    context.select<AddonService, int>((a) => a.installedAddons.length);
-    final streamCache = context.read<StreamCacheService>();
-    context.select<StreamCacheService, int>((c) => c.entryCount);
     final isDark = settings.isDarkMode;
-
-    final connectedIntegrations = [
-      if (lastFmAuth) 'Last.fm',
-      if (listenBrainzAuth) 'ListenBrainz',
-    ];
-    final integrationSummary = connectedIntegrations.isEmpty
-        ? 'Connect Last.fm or ListenBrainz & pick recommendation source'
-        : 'Connected: ${connectedIntegrations.join(', ')}';
-
+    final isLiquid = settings.uiStyle == AppUiStyle.liquid;
     final strings = AppStrings.of(context);
-    final seekLabel = PlayerSeekBar.styles
-            .where((s) => s.id == settings.seekbarStyle)
-            .map((s) => s.label)
-            .firstOrNull ??
-        'Normal';
-
+    final scheme = Theme.of(context).colorScheme;
     final styleLabel = switch (settings.uiStyle) {
       AppUiStyle.beatboss => strings.uiThemeBeatboss,
       AppUiStyle.aurora => strings.uiThemeAurora,
@@ -86,443 +69,211 @@ class SettingsScreen extends StatelessWidget {
       AppUiStyle.liquid => strings.uiThemeLiquid,
     };
 
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760),
-        child: SilkyScroll(
-          builder: (context, controller, physics, _) => ListView(
-            controller: controller,
-            physics: physics,
-            padding: EdgeInsets.fromLTRB(
-              20,
-              24,
-              20,
-              settings.uiStyle == AppUiStyle.liquid
-                  ? LiquidGlassTheme.scrollBottomClearance(context, base: 32)
-                  : 40,
-            ),
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(bottom: 20),
-                child: Text(
-                  strings.settings,
-                  style: TextStyle(
-                    fontFamily: settings.uiStyle == AppUiStyle.mornye
-                        ? 'Google Sans Flex'
-                        : null,
-                    color: isDark ? Colors.white : Colors.black,
-                    fontSize: settings.uiStyle == AppUiStyle.mornye ? 34 : 30,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing:
-                        settings.uiStyle == AppUiStyle.mornye ? -0.6 : 0,
-                  ),
-                ),
-              ),
-              if (settings.uiStyle == AppUiStyle.aurora) ...[
-                Container(
-                  margin: const EdgeInsets.only(bottom: 18),
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(26),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.primary,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Icon(
-                          Broken.brush_1,
-                          color: Theme.of(context).colorScheme.onPrimary,
-                          size: 24,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '$styleLabel · ${isDark ? strings.darkLabel : strings.lightLabel}',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onPrimaryContainer,
-                              ),
+    Widget row(IconData icon, Color color, String title, String subtitle,
+            Widget page) =>
+        _SettingsNavRow(
+            icon: icon,
+            badgeColor: color,
+            title: title,
+            subtitle: subtitle,
+            isDark: isDark,
+            onTap: () => _pushSettingsPage(context, page));
+
+    return Stack(
+      children: [
+        if (isLiquid)
+          Positioned.fill(child: _SettingsGlassBackdrop(isDark: isDark)),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: SilkyScroll(
+              builder: (context, controller, physics, _) => ListView(
+                controller: controller,
+                physics: physics,
+                padding: EdgeInsets.fromLTRB(
+                    20,
+                    24,
+                    20,
+                    isLiquid
+                        ? LiquidGlassTheme.scrollBottomClearance(context,
+                            base: 24)
+                        : 40),
+                children: [
+                  if (isLiquid)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 20),
+                      child: GlassContainer.card(
+                        surfaceStyle: GlassSurfaceStyle.glass,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 17, vertical: 15),
+                        child: Row(children: [
+                          Container(
+                            width: 45,
+                            height: 45,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(15),
+                              color: scheme.primary.withValues(alpha: .19),
+                              border: Border.all(
+                                  color: scheme.primary.withValues(alpha: .38)),
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Customize theme, colors, seekbar & fonts',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onPrimaryContainer
-                                    .withValues(alpha: 0.78),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      FilledButton(
-                        onPressed: () =>
-                            _open(context, const _AppearanceSettingsPage()),
-                        style: FilledButton.styleFrom(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
+                            child: Icon(CupertinoIcons.slider_horizontal_3,
+                                color: scheme.onSurface, size: 23),
                           ),
-                        ),
-                        child: const Text('Customize'),
+                          const SizedBox(width: 13),
+                          Expanded(
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                Text(strings.settings,
+                                    style: TextStyle(
+                                        fontSize: 27,
+                                        height: 1.08,
+                                        letterSpacing: -.65,
+                                        fontWeight: FontWeight.w800,
+                                        color: scheme.onSurface)),
+                                const SizedBox(height: 4),
+                                Text('Make BeatBoss yours',
+                                    style: TextStyle(
+                                        fontSize: 13,
+                                        color: scheme.onSurfaceVariant)),
+                              ])),
+                        ]),
                       ),
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 20),
+                      child: Text(strings.settings,
+                          style: TextStyle(
+                              fontSize: 31,
+                              fontWeight: FontWeight.w800,
+                              color: scheme.onSurface)),
+                    ),
+                  _SettingsSection(
+                    title: 'Personalize',
+                    isDark: isDark,
+                    children: [
+                      row(
+                          CupertinoIcons.paintbrush_fill,
+                          const Color(0xFF6257CC),
+                          strings.appearance,
+                          '$styleLabel · ${isDark ? strings.darkLabel : strings.lightLabel}',
+                          const _AppearanceSettingsPage()),
+                      row(
+                          CupertinoIcons.circle_lefthalf_fill,
+                          const Color(0xFFAE396B),
+                          'Color themes',
+                          'Choose the app’s accent color',
+                          const _ColorThemeSettingsPage()),
+                      if (!kIsWeb &&
+                          defaultTargetPlatform == TargetPlatform.iOS)
+                        row(
+                            CupertinoIcons.app_fill,
+                            const Color(0xFF2873C8),
+                            'App icon',
+                            'Choose your Home Screen icon',
+                            const _AppIconsSettingsPage()),
                     ],
                   ),
-                ),
-              ],
-              if (settings.uiStyle == AppUiStyle.liquid) ...[
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 18),
-                  child: GlassContainer.card(
-                    surfaceStyle: GlassSurfaceStyle.solid,
-                    padding: const EdgeInsets.all(18),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.primary,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: const Icon(
-                            CupertinoIcons.sparkles,
-                            color: Colors.white,
-                            size: 24,
-                          ),
+                  const SizedBox(height: 16),
+                  _SettingsSection(
+                    title: strings.playbackSection,
+                    isDark: isDark,
+                    children: [
+                      row(
+                          CupertinoIcons.play_circle_fill,
+                          const Color(0xFFBB551E),
+                          strings.playbackSection,
+                          'Crossfade, gapless and sleep timer',
+                          const _GeneralSettingsPage()),
+                      if (BeatBossHaptics.isSupported)
+                        ListTile(
+                          leading: const Icon(CupertinoIcons.waveform),
+                          title: const Text('Haptic feedback'),
+                          subtitle: const Text(
+                              'Light taps on playback and key controls'),
+                          trailing: _ThemedSwitch(
+                              value: settings.hapticFeedback,
+                              onChanged: (enabled) async {
+                                await settings.setHapticFeedback(enabled);
+                                if (enabled) BeatBossHaptics.tap(settings);
+                              }),
                         ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '$styleLabel · ${isDark ? strings.darkLabel : strings.lightLabel}',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                  color: isDark ? Colors.white : Colors.black,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Customize theme, colors, seekbar & fonts',
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  color:
-                                      isDark ? Colors.white60 : Colors.black54,
-                                ),
-                              ),
-                            ],
-                          ),
+                      if (!kIsWeb && PlatformHelper.isAndroid)
+                        _SettingsNavRow(
+                          icon: Icons.widgets_outlined,
+                          title: strings.homeScreenWidget,
+                          subtitle: strings.homeScreenWidgetSub,
+                          isDark: isDark,
+                          onTap: () => _showAddWidgetSheet(context, isDark),
                         ),
-                        GlassButton.custom(
-                          onTap: () =>
-                              _open(context, const _AppearanceSettingsPage()),
-                          width: 108,
-                          height: 38,
-                          shape:
-                              const LiquidRoundedSuperellipse(borderRadius: 19),
-                          style: GlassButtonStyle.prominent,
-                          child: const Center(
-                            child: Text(
-                              'Customize',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
+                      if (!kIsWeb && PlatformHelper.isIOS)
+                        _SettingsNavRow(
+                          icon: Icons.play_circle_outline_rounded,
+                          title: 'iPhone playback controls',
+                          subtitle: 'Lock Screen and Control Center',
+                          isDark: isDark,
+                          onTap: () => showDialog<void>(
+                              context: context,
+                              builder: (sheet) => AlertDialog(
+                                    title:
+                                        const Text('iPhone playback controls'),
+                                    content: const Text(
+                                        'Start a song in BeatBoss. Use Now Playing on the Lock Screen or open Control Center to see the current song and control playback. This build does not add a Home Screen widget.'),
+                                    actions: [
+                                      TextButton(
+                                          onPressed: () =>
+                                              Navigator.of(sheet).pop(),
+                                          child: Text(strings.closeLabel))
+                                    ],
+                                  )),
                         ),
-                      ],
-                    ),
+                    ],
                   ),
-                ),
-              ],
-              _SettingsSection(
-                title: strings.appAndPlayback,
-                isDark: isDark,
-                children: [
-                  _SettingsNavRow(
-                    icon: settings.uiStyle == AppUiStyle.aurora
-                        ? Broken.brush_1
-                        : settings.uiStyle == AppUiStyle.mornye
-                            ? CupertinoIcons.paintbrush_fill
-                            : Icons.palette_outlined,
-                    badgeColor: const Color(0xFF5856D6),
-                    title: strings.appearance,
-                    subtitle:
-                        '$styleLabel · ${isDark ? strings.darkLabel : strings.lightLabel} · $seekLabel',
+                  const SizedBox(height: 16),
+                  _SettingsSection(
+                    title: strings.librarySection,
                     isDark: isDark,
-                    onTap: () =>
-                        _open(context, const _AppearanceSettingsPage()),
+                    children: [
+                      row(
+                          CupertinoIcons.folder_fill,
+                          const Color(0xFF147D8C),
+                          strings.downloadsAndStorage,
+                          '${settings.downloadedCount} ${strings.downloads.toLowerCase()}',
+                          const _StorageSettingsPage()),
+                      row(
+                          CupertinoIcons.archivebox_fill,
+                          const Color(0xFF367950),
+                          'Backup & Restore',
+                          'Export or import a BeatBoss backup',
+                          const _BackupRestoreSettingsPage()),
+                    ],
                   ),
-                  _SettingsNavRow(
-                    icon: settings.uiStyle == AppUiStyle.aurora
-                        ? Broken.setting_4
-                        : settings.uiStyle == AppUiStyle.mornye
-                            ? CupertinoIcons.slider_horizontal_3
-                            : Icons.tune_outlined,
-                    badgeColor: const Color(0xFF8E8E93),
-                    title: strings.generalAndPlayback,
-                    subtitle:
-                        '${settings.enablePrefetch ? strings.nSeconds(settings.prefetchDuration) : strings.offLabel} · ${strings.crossfadeDuration} ${settings.crossfadeDuration}s',
+                  const SizedBox(height: 16),
+                  _SettingsSection(
+                    title: 'More',
                     isDark: isDark,
-                    onTap: () => _open(context, const _GeneralSettingsPage()),
-                  ),
-                  if (!kIsWeb &&
-                      (PlatformHelper.isWindows || PlatformHelper.isLinux))
-                    ListTile(
-                      leading: const Icon(Icons.dock_rounded),
-                      title: Text(
-                        strings.dockToTrayOnClose,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      subtitle: Text(
-                        settings.closeToTray
-                            ? strings.dockCloseSubOn
-                            : strings.dockCloseSubOff,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: isDark ? Colors.white54 : Colors.black54,
-                        ),
-                      ),
-                      trailing: _ThemedSwitch(
-                        value: settings.closeToTray,
-                        onChanged: (val) => settings.setCloseToTray(val),
-                        activeThumbColor: AppTheme.primaryGreen,
-                      ),
-                    ),
-                  if (!kIsWeb && PlatformHelper.isAndroid)
-                    _SettingsNavRow(
-                      icon: Icons.widgets_outlined,
-                      title: strings.homeScreenWidget,
-                      subtitle: strings.homeScreenWidgetSub,
-                      isDark: isDark,
-                      onTap: () => _showAddWidgetSheet(context, isDark),
-                    ),
-                  if (!kIsWeb && PlatformHelper.isIOS)
-                    _SettingsNavRow(
-                      icon: Icons.play_circle_outline_rounded,
-                      title: 'iPhone playback controls',
-                      subtitle: 'Lock Screen and Control Center',
-                      isDark: isDark,
-                      onTap: () => showDialog<void>(context: context,
-                        builder: (sheet) => AlertDialog(
-                          title: const Text('iPhone playback controls'),
-                          content: const Text('Start a song in BeatBoss. Use Now Playing on the Lock Screen or open Control Center to see the current song and control playback. This build does not add a Home Screen widget.'),
-                          actions: [TextButton(onPressed: () => Navigator.of(sheet).pop(),
-                            child: Text(strings.closeLabel))],
-                        )),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              _SettingsSection(
-                title: strings.connectionsAndStorage,
-                isDark: isDark,
-                children: [
-                  _SettingsNavRow(
-                    icon: settings.uiStyle == AppUiStyle.aurora
-                        ? Broken.discover
-                        : settings.uiStyle == AppUiStyle.mornye
-                            ? CupertinoIcons.sparkles
-                            : Icons.hub_outlined,
-                    badgeColor: const Color(0xFF007AFF),
-                    title: strings.integrationsAndRecs,
-                    subtitle: integrationSummary,
-                    isDark: isDark,
-                    onTap: () =>
-                        _open(context, const _IntegrationsSettingsPage()),
-                  ),
-                  _SettingsNavRow(
-                    icon: settings.uiStyle == AppUiStyle.aurora
-                        ? Broken.cpu
-                        : settings.uiStyle == AppUiStyle.mornye
-                            ? CupertinoIcons.cube_box_fill
-                            : Icons.extension_outlined,
-                    badgeColor: const Color(0xFFFF9500),
-                    title: strings.addonsAndSources,
-                    subtitle:
-                        strings.installedCount(addons.installedAddons.length),
-                    isDark: isDark,
-                    onTap: () => _open(context, const AddonsScreen()),
-                  ),
-                  _SettingsNavRow(
-                    icon: settings.uiStyle == AppUiStyle.aurora
-                        ? Broken.folder_2
-                        : settings.uiStyle == AppUiStyle.mornye
-                            ? CupertinoIcons.folder_fill
-                            : Icons.folder_outlined,
-                    badgeColor: const Color(0xFF30B0C7),
-                    title: strings.downloadsAndStorage,
-                    subtitle:
-                        '${settings.downloadedCount} ${strings.downloads.toLowerCase()}${streamCache.isSupported ? ' · ${streamCache.entryCount} ${strings.cache.toLowerCase()}' : ''}',
-                    isDark: isDark,
-                    onTap: () => _open(context, const _StorageSettingsPage()),
-                  ),
-                  _SettingsNavRow(
-                    icon: Icons.backup_outlined,
-                    badgeColor: const Color(0xFF34C759),
-                    title: 'Backup & Restore',
-                    subtitle: 'Export or import .bbdat backup',
-                    isDark: isDark,
-                    onTap: () =>
-                        _open(context, const _BackupRestoreSettingsPage()),
+                    children: [
+                      row(
+                          CupertinoIcons.slider_horizontal_3,
+                          const Color(0xFF615E75),
+                          'Advanced settings',
+                          'Fine-tuning, integrations and diagnostics',
+                          const _AdvancedSettingsPage()),
+                      row(
+                          CupertinoIcons.info_circle,
+                          const Color(0xFF54718F),
+                          strings.about,
+                          'Version, updates and source',
+                          const _AboutSettingsPage()),
+                    ],
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
-              _SettingsSection(
-                title: strings.about,
-                isDark: isDark,
-                children: [
-                  ListTile(
-                    leading: Icon(
-                      Icons.info_outline_rounded,
-                      color: isDark ? Colors.white70 : Colors.black54,
-                    ),
-                    title: Text(
-                      '${strings.versionLabel} ${UpdateService.currentVersion} (Flutter)',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: Text(
-                      'BeatBoss · Cross-platform modular music player',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark ? Colors.white54 : Colors.black54,
-                      ),
-                    ),
-                  ),
-                  if (!kIsWeb) ...[
-                    if (!UpdateService.isFdroid)
-                      Builder(
-                      builder: (context) {
-                        final updater = context.watch<UpdateService>();
-                        final available = updater.availableUpdate;
-                        final isChecking =
-                            updater.status == UpdateStatus.checking;
-                        final subtitle = isChecking
-                            ? strings.checkingUpdates
-                            : available != null
-                                ? strings.updateAvailableVer(available.version)
-                                : strings.checkNewReleases;
-                        return ListTile(
-                          leading: Icon(
-                            Icons.system_update_rounded,
-                            color: available != null
-                                ? AppTheme.primaryGreen
-                                : (isDark ? Colors.white70 : Colors.black54),
-                          ),
-                          title: Text(
-                            strings.appUpdates,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          subtitle: Text(
-                            subtitle,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: available != null
-                                  ? AppTheme.primaryGreen
-                                  : (isDark ? Colors.white54 : Colors.black54),
-                            ),
-                          ),
-                          trailing: FilledButton.tonal(
-                            onPressed: isChecking
-                                ? null
-                                : () =>
-                                    _handleCheckForUpdates(context, updater),
-                            child: isChecking
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : Text(
-                                    available != null
-                                        ? strings.updateNow
-                                        : strings.checkForUpdates,
-                                  ),
-                          ),
-                          onTap: isChecking
-                              ? null
-                              : () => _handleCheckForUpdates(context, updater),
-                        );
-                      },
-                    ),
-                    ListTile(
-                      leading: Icon(
-                        Icons.bug_report_outlined,
-                        color: isDark ? Colors.white70 : Colors.black54,
-                      ),
-                      title: Text(
-                        strings.crashAndAppLogs,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      subtitle: Text(
-                        settings.enableDiagnosticLogging
-                            ? 'Active · view or export local logs'
-                            : 'Off · enable on demand to capture crashes',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: isDark ? Colors.white54 : Colors.black54,
-                        ),
-                      ),
-                      trailing: Icon(
-                        Icons.chevron_right_rounded,
-                        color: isDark ? Colors.white54 : Colors.black45,
-                      ),
-                      onTap: () => _open(context, const BeatBossLogsScreen()),
-                    ),
-                  ],
-                  ListTile(
-                    leading: Icon(
-                      Icons.code_rounded,
-                      color: isDark ? Colors.white70 : Colors.black54,
-                    ),
-                    title: Text(
-                      strings.sourceRepository,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: Text(
-                      'github.com/TheVolecitor/BeatBoss · CC BY-NC 4.0',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark ? Colors.white54 : Colors.black54,
-                      ),
-                    ),
-                    trailing: Icon(
-                      Icons.open_in_new_rounded,
-                      size: 18,
-                      color: isDark ? Colors.white54 : Colors.black45,
-                    ),
-                    onTap: () => launchUrl(
-                      Uri.parse('https://github.com/TheVolecitor/BeatBoss'),
-                      mode: LaunchMode.externalApplication,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 
@@ -642,6 +393,276 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
+class _SettingsGlassBackdrop extends StatelessWidget {
+  const _SettingsGlassBackdrop({required this.isDark});
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+    return IgnorePointer(
+        child: DecoratedBox(
+            decoration: BoxDecoration(
+      gradient: RadialGradient(
+        center: const Alignment(.8, -.95),
+        radius: 1.12,
+        colors: [
+          Color.alphaBlend(accent.withValues(alpha: isDark ? .22 : .15),
+              LiquidGlassTheme.scaffoldBackground(isDark)),
+          LiquidGlassTheme.scaffoldBackground(isDark),
+        ],
+      ),
+    )));
+  }
+}
+
+class _AppIconsSettingsPage extends StatelessWidget {
+  const _AppIconsSettingsPage();
+
+  @override
+  Widget build(BuildContext context) => _SettingsPageScaffold(
+        title: 'App icon',
+        children: [
+          AppIconPicker(
+              liquid:
+                  context.watch<SettingsService>().uiStyle == AppUiStyle.liquid)
+        ],
+      );
+}
+
+class _AdvancedSettingsPage extends StatelessWidget {
+  const _AdvancedSettingsPage();
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsService>();
+    final isDark = settings.isDarkMode;
+    final strings = AppStrings.of(context);
+    Widget row(IconData icon, String title, String subtitle, Widget page) =>
+        _SettingsNavRow(
+            icon: icon,
+            title: title,
+            subtitle: subtitle,
+            isDark: isDark,
+            onTap: () => _pushSettingsPage(context, page));
+    return _SettingsPageScaffold(title: 'Advanced settings', children: [
+      _SettingsSection(title: 'Fine-tuning', isDark: isDark, children: [
+        row(
+            CupertinoIcons.waveform,
+            'Playback & audio',
+            'Prefetch, podcast intervals and audio output',
+            const _GeneralSettingsPage(advanced: true)),
+        row(
+            CupertinoIcons.paintbrush,
+            'Display & player',
+            'Fonts, lists, lyrics and the seekbar',
+            const _AppearanceSettingsPage(advanced: true)),
+        if (!kIsWeb)
+          row(
+              CupertinoIcons.sparkles,
+              'custom futures',
+              'Visualizer, artwork and personal controls',
+              const _CustomFuturesSettingsPage()),
+      ]),
+      const SizedBox(height: 16),
+      _SettingsSection(title: 'Connections', isDark: isDark, children: [
+        row(
+            CupertinoIcons.link,
+            strings.integrationsAndRecs,
+            'Scrobbling, Discord and recommendations',
+            const _IntegrationsSettingsPage()),
+        row(CupertinoIcons.cube_box, strings.addonsAndSources,
+            'Manage music sources and add-ons', const AddonsScreen()),
+      ]),
+      if (!kIsWeb) ...[
+        const SizedBox(height: 16),
+        _SettingsSection(title: 'System', isDark: isDark, children: [
+          if (!kIsWeb &&
+              (defaultTargetPlatform == TargetPlatform.windows ||
+                  defaultTargetPlatform == TargetPlatform.linux))
+            ListTile(
+              leading: const Icon(Icons.dock_rounded),
+              title: Text(
+                strings.dockToTrayOnClose,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text(
+                settings.closeToTray
+                    ? strings.dockCloseSubOn
+                    : strings.dockCloseSubOff,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: isDark ? Colors.white54 : Colors.black54,
+                ),
+              ),
+              trailing: _ThemedSwitch(
+                value: settings.closeToTray,
+                onChanged: (val) => settings.setCloseToTray(val),
+                activeThumbColor: AppTheme.primaryGreen,
+              ),
+            ),
+          ListTile(
+            leading: Icon(
+              Icons.bug_report_outlined,
+              color: isDark ? Colors.white70 : Colors.black54,
+            ),
+            title: Text(
+              strings.crashAndAppLogs,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(
+              settings.enableDiagnosticLogging
+                  ? 'Active · view or export local logs'
+                  : 'Off · enable on demand to capture crashes',
+              style: TextStyle(
+                fontSize: 12,
+                color: isDark ? Colors.white54 : Colors.black54,
+              ),
+            ),
+            trailing: Icon(
+              Icons.chevron_right_rounded,
+              color: isDark ? Colors.white54 : Colors.black45,
+            ),
+            onTap: () => _pushSettingsPage(context, const BeatBossLogsScreen()),
+          ),
+        ]),
+      ],
+    ]);
+  }
+}
+
+class _CustomFuturesSettingsPage extends StatelessWidget {
+  const _CustomFuturesSettingsPage();
+
+  @override
+  Widget build(BuildContext context) => _SettingsPageScaffold(
+        title: 'custom futures',
+        children: [
+          CustomFuturesSettingsSection(showIosFeatures: PlatformHelper.isIOS)
+        ],
+      );
+}
+
+class _AboutSettingsPage extends StatelessWidget {
+  const _AboutSettingsPage();
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.watch<SettingsService>().isDarkMode;
+    final strings = AppStrings.of(context);
+    return _SettingsPageScaffold(title: strings.about, children: [
+      _SettingsSection(
+        title: strings.about,
+        isDark: isDark,
+        children: [
+          ListTile(
+            leading: Icon(
+              Icons.info_outline_rounded,
+              color: isDark ? Colors.white70 : Colors.black54,
+            ),
+            title: Text(
+              '${strings.versionLabel} ${UpdateService.currentVersion} (Flutter)',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(
+              'BeatBoss · Cross-platform modular music player',
+              style: TextStyle(
+                fontSize: 12,
+                color: isDark ? Colors.white54 : Colors.black54,
+              ),
+            ),
+          ),
+          if (!kIsWeb) ...[
+            if (!UpdateService.isFdroid)
+              Builder(
+                builder: (context) {
+                  final updater = context.watch<UpdateService>();
+                  final available = updater.availableUpdate;
+                  final isChecking = updater.status == UpdateStatus.checking;
+                  final subtitle = isChecking
+                      ? strings.checkingUpdates
+                      : available != null
+                          ? strings.updateAvailableVer(available.version)
+                          : strings.checkNewReleases;
+                  return ListTile(
+                    leading: Icon(
+                      Icons.system_update_rounded,
+                      color: available != null
+                          ? AppTheme.primaryGreen
+                          : (isDark ? Colors.white70 : Colors.black54),
+                    ),
+                    title: Text(
+                      strings.appUpdates,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: available != null
+                            ? AppTheme.primaryGreen
+                            : (isDark ? Colors.white54 : Colors.black54),
+                      ),
+                    ),
+                    trailing: FilledButton.tonal(
+                      onPressed: isChecking
+                          ? null
+                          : () => const SettingsScreen()
+                              ._handleCheckForUpdates(context, updater),
+                      child: isChecking
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : Text(
+                              available != null
+                                  ? strings.updateNow
+                                  : strings.checkForUpdates,
+                            ),
+                    ),
+                    onTap: isChecking
+                        ? null
+                        : () => const SettingsScreen()
+                            ._handleCheckForUpdates(context, updater),
+                  );
+                },
+              ),
+          ],
+          ListTile(
+            leading: Icon(
+              Icons.code_rounded,
+              color: isDark ? Colors.white70 : Colors.black54,
+            ),
+            title: Text(
+              strings.sourceRepository,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(
+              'github.com/TheVolecitor/BeatBoss · CC BY-NC 4.0',
+              style: TextStyle(
+                fontSize: 12,
+                color: isDark ? Colors.white54 : Colors.black54,
+              ),
+            ),
+            trailing: Icon(
+              Icons.open_in_new_rounded,
+              size: 18,
+              color: isDark ? Colors.white54 : Colors.black45,
+            ),
+            onTap: () => launchUrl(
+              Uri.parse('https://github.com/TheVolecitor/BeatBoss'),
+              mode: LaunchMode.externalApplication,
+            ),
+          ),
+        ],
+      ),
+    ]);
+  }
+}
+
 class _SettingsNavRow extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -730,6 +751,7 @@ class _SettingsNavRow extends StatelessWidget {
         title: Text(
           title,
           style: TextStyle(
+            fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
             fontSize: 15,
             fontWeight: FontWeight.w600,
             color: isDark ? Colors.white : Colors.black,
@@ -740,6 +762,7 @@ class _SettingsNavRow extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
+            fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
             fontSize: 12,
             color: isDark ? Colors.white54 : Colors.black54,
           ),
@@ -860,37 +883,44 @@ class _SettingsPageScaffold extends StatelessWidget {
                   onPressed: () => Navigator.of(context).maybePop(),
                 )
               : null,
-          title:
-              Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+          title: Text(title,
+              style: TextStyle(
+                  fontFamily:
+                      Theme.of(context).textTheme.titleLarge?.fontFamily,
+                  fontWeight: FontWeight.bold)),
         ),
         body: Material(
           type: MaterialType.transparency,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 800),
-              child: SilkyScroll(
-                builder: (context, controller, physics, _) {
-                  final safePad = MediaQuery.paddingOf(context);
-                  final viewTop = MediaQuery.viewPaddingOf(context).top;
-                  final baseTop = safePad.top > viewTop ? safePad.top : viewTop;
-                  final topOffset = safePad.top > viewTop + 36
-                      ? safePad.top + 12.0
-                      : baseTop + 68.0;
-                  return ListView(
-                    controller: controller,
-                    physics: physics,
-                    padding: EdgeInsets.fromLTRB(
-                      20,
-                      topOffset,
-                      20,
-                      safePad.bottom + 40,
-                    ),
-                    children: children,
-                  );
-                },
+          child: Stack(children: [
+            Positioned.fill(child: _SettingsGlassBackdrop(isDark: isDark)),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 800),
+                child: SilkyScroll(
+                  builder: (context, controller, physics, _) {
+                    final safePad = MediaQuery.paddingOf(context);
+                    final viewTop = MediaQuery.viewPaddingOf(context).top;
+                    final baseTop =
+                        safePad.top > viewTop ? safePad.top : viewTop;
+                    final topOffset = safePad.top > viewTop + 36
+                        ? safePad.top + 12.0
+                        : baseTop + 68.0;
+                    return ListView(
+                      controller: controller,
+                      physics: physics,
+                      padding: EdgeInsets.fromLTRB(
+                        20,
+                        topOffset,
+                        20,
+                        safePad.bottom + 40,
+                      ),
+                      children: children,
+                    );
+                  },
+                ),
               ),
             ),
-          ),
+          ]),
         ),
       );
     }
@@ -918,17 +948,9 @@ class _SettingsPageScaffold extends StatelessWidget {
   }
 }
 
-// ========== APPEARANCE SUBPAGE ==========
+class _ColorThemeSettingsPage extends StatelessWidget {
+  const _ColorThemeSettingsPage();
 
-class _AppearanceSettingsPage extends StatefulWidget {
-  const _AppearanceSettingsPage();
-
-  @override
-  State<_AppearanceSettingsPage> createState() =>
-      _AppearanceSettingsPageState();
-}
-
-class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
   Future<void> _showCustomAccentPicker(
     BuildContext context,
     SettingsService settings,
@@ -966,6 +988,83 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
     );
   }
 
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsService>();
+    final scheme = Theme.of(context).colorScheme;
+    final current = Color(settings.accentColorValue);
+    final isCustom = !AppTheme.accentPresets.any((p) => p.color == current);
+    return _SettingsPageScaffold(title: 'Color themes', children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(5, 0, 5, 16),
+        child: Text(
+            'Change the accent across BeatBoss. Now Playing can still use colors from album art.',
+            style: TextStyle(color: scheme.onSurfaceVariant, height: 1.4)),
+      ),
+      _SettingsSection(
+          title: 'Presets',
+          isDark: settings.isDarkMode,
+          children: [
+            for (final preset in AppTheme.accentPresets)
+              Semantics(
+                selected: preset.color == current,
+                child: ListTile(
+                  leading: _AccentSwatch(color: preset.color),
+                  title: Text(preset.name),
+                  trailing: preset.color == current
+                      ? Icon(CupertinoIcons.check_mark, color: scheme.primary)
+                      : null,
+                  onTap: () {
+                    if (preset.color == current) return;
+                    BeatBossHaptics.tap(settings);
+                    settings.setAccentColor(preset.color.toARGB32());
+                  },
+                ),
+              ),
+            ListTile(
+              leading: isCustom
+                  ? _AccentSwatch(color: current)
+                  : const Icon(CupertinoIcons.eyedropper),
+              title: const Text('Custom color'),
+              trailing: const Icon(CupertinoIcons.chevron_forward, size: 15),
+              onTap: () => _showCustomAccentPicker(context, settings, current),
+            ),
+          ]),
+    ]);
+  }
+}
+
+class _AccentSwatch extends StatelessWidget {
+  const _AccentSwatch({required this.color});
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 29,
+        height: 29,
+        decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: color,
+            border: Border.all(
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: .25))),
+      );
+}
+
+// ========== APPEARANCE SUBPAGE ==========
+
+class _AppearanceSettingsPage extends StatefulWidget {
+  const _AppearanceSettingsPage({this.advanced = false});
+  final bool advanced;
+
+  @override
+  State<_AppearanceSettingsPage> createState() =>
+      _AppearanceSettingsPageState();
+}
+
+class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
   int _previewValue = 420;
   bool _importingFont = false;
 
@@ -1007,751 +1106,656 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
     final isDark = settings.isDarkMode;
 
     return _SettingsPageScaffold(
-      title: s.appearance,
+      title: widget.advanced ? 'Display & player' : s.appearance,
       children: [
-        _SettingsSection(
-          title: s.themeAndColors,
-          isDark: isDark,
-          children: [
-            _buildResponsiveDropdownTile<AppUiStyle>(
-              context: context,
-              isDark: isDark,
-              icon: Icons.dashboard_customize_outlined,
-              title: s.uiTheme,
-              subtitle: switch (settings.uiStyle) {
-                AppUiStyle.beatboss => s.uiThemeBeatboss,
-                AppUiStyle.aurora => s.uiThemeAurora,
-                AppUiStyle.mornye => s.uiThemeMornye,
-                AppUiStyle.monolith => s.uiThemeMonolith,
-                AppUiStyle.liquid => s.uiThemeLiquid,
-              },
-              value: settings.uiStyle,
-              dropdownColor: isDark ? const Color(0xFF282828) : Colors.white,
-              selectedLabels: [
-                s.uiThemeBeatboss,
-                s.uiThemeAurora,
-                s.uiThemeMornye,
-                s.uiThemeMonolith,
-                s.uiThemeLiquid,
-              ],
-              items: [
-                DropdownMenuItem(
-                  value: AppUiStyle.beatboss,
-                  child: Text(s.uiThemeBeatboss),
-                ),
-                DropdownMenuItem(
-                  value: AppUiStyle.aurora,
-                  child: Text(s.uiThemeAurora),
-                ),
-                DropdownMenuItem(
-                  value: AppUiStyle.mornye,
-                  child: Text(s.uiThemeMornye),
-                ),
-                DropdownMenuItem(
-                  value: AppUiStyle.monolith,
-                  child: Text(s.uiThemeMonolith),
-                ),
-                DropdownMenuItem(
-                  value: AppUiStyle.liquid,
-                  child: Text(s.uiThemeLiquid),
-                ),
-              ],
-              onChanged: (style) {
-                if (style != null) {
-                  settings.setUiStyle(style);
-                  if (style == AppUiStyle.monolith) {
-                    settings.setAccentColor(
-                        MonolithTheme.defaultAccent.toARGB32());
-                  }
-                }
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.dark_mode_outlined),
-              title: Text(s.darkMode),
-              subtitle: Text(s.darkModeSub),
-              trailing: _ThemedSwitch(
-                value: isDark,
-                onChanged: (_) => settings.toggleTheme(),
-                activeThumbColor: AppTheme.primaryGreen,
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.auto_awesome_outlined),
-              title: Text(s.dynamicPlayerColors),
-              subtitle: Text(s.dynamicPlayerColorsSub),
-              trailing: _ThemedSwitch(
-                value: settings.useDynamicPlayerColors,
-                onChanged: (v) => settings.setUseDynamicPlayerColors(v),
-                activeThumbColor: AppTheme.primaryGreen,
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.palette_outlined),
-              title: Text(s.accentColor),
-              subtitle: Padding(
-                padding: const EdgeInsets.only(top: 10, bottom: 4),
-                child: Wrap(
-                  spacing: 10,
-                  runSpacing: 8,
-                  children: [
-                    for (final preset in AppTheme.accentPresets)
-                      GestureDetector(
-                        onTap: () =>
-                            settings.setAccentColor(preset.color.toARGB32()),
-                        child: Tooltip(
-                          message: preset.name,
-                          child: Container(
-                            width: 28,
-                            height: 28,
-                            decoration: BoxDecoration(
-                              color: preset.color,
-                              shape: BoxShape.circle,
-                              border: settings.accentColorValue ==
-                                      preset.color.toARGB32()
-                                  ? Border.all(
-                                      color:
-                                          isDark ? Colors.white : Colors.black,
-                                      width: 2.5,
-                                    )
-                                  : null,
-                            ),
-                            child: settings.accentColorValue ==
-                                    preset.color.toARGB32()
-                                ? const Icon(Icons.check,
-                                    size: 15, color: Colors.black)
-                                : null,
-                          ),
-                        ),
-                      ),
-                    Builder(
-                      builder: (context) {
-                        final isCustom = !AppTheme.accentPresets.any(
-                          (p) =>
-                              p.color.toARGB32() == settings.accentColorValue,
-                        );
-                        final currentColor = Color(settings.accentColorValue);
-                        return GestureDetector(
-                          onTap: () => _showCustomAccentPicker(
-                            context,
-                            settings,
-                            currentColor,
-                          ),
-                          child: Tooltip(
-                            message: 'Custom Color',
-                            child: Container(
-                              width: 28,
-                              height: 28,
-                              decoration: BoxDecoration(
-                                color: isCustom
-                                    ? currentColor
-                                    : (isDark
-                                        ? Colors.white.withValues(alpha: 0.1)
-                                        : Colors.black.withValues(alpha: 0.08)),
-                                shape: BoxShape.circle,
-                                border: isCustom
-                                    ? Border.all(
-                                        color: isDark
-                                            ? Colors.white
-                                            : Colors.black,
-                                        width: 2.5,
-                                      )
-                                    : Border.all(
-                                        color: isDark
-                                            ? Colors.white24
-                                            : Colors.black26,
-                                        width: 1,
-                                      ),
-                              ),
-                              child: Icon(
-                                Icons.colorize_rounded,
-                                size: 15,
-                                color: isCustom
-                                    ? (currentColor.computeLuminance() > 0.5
-                                        ? Colors.black
-                                        : Colors.white)
-                                    : (isDark
-                                        ? Colors.white70
-                                        : Colors.black54),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            _buildResponsiveDropdownTile<String>(
-              context: context,
-              isDark: isDark,
-              icon: Icons.language_rounded,
-              title: AppStrings.of(context).languageSettingTitle,
-              subtitle: AppStrings.of(context).languageSettingSubtitle,
-              value: AppStrings.supportedLanguages
-                      .any((l) => l.code == settings.localeCode)
-                  ? settings.localeCode
-                  : 'en',
-              dropdownColor: isDark ? const Color(0xFF282828) : Colors.white,
-              selectedLabels: [
-                for (final lang in AppStrings.supportedLanguages)
-                  lang.displayLabel,
-              ],
-              items: [
-                for (final lang in AppStrings.supportedLanguages)
+        if (!widget.advanced)
+          _SettingsSection(
+            title: s.themeAndColors,
+            isDark: isDark,
+            children: [
+              _buildResponsiveDropdownTile<AppUiStyle>(
+                context: context,
+                isDark: isDark,
+                icon: Icons.dashboard_customize_outlined,
+                title: s.uiTheme,
+                subtitle: switch (settings.uiStyle) {
+                  AppUiStyle.beatboss => s.uiThemeBeatboss,
+                  AppUiStyle.aurora => s.uiThemeAurora,
+                  AppUiStyle.mornye => s.uiThemeMornye,
+                  AppUiStyle.monolith => s.uiThemeMonolith,
+                  AppUiStyle.liquid => s.uiThemeLiquid,
+                },
+                value: settings.uiStyle,
+                dropdownColor: isDark ? const Color(0xFF282828) : Colors.white,
+                selectedLabels: [
+                  s.uiThemeBeatboss,
+                  s.uiThemeAurora,
+                  s.uiThemeMornye,
+                  s.uiThemeMonolith,
+                  s.uiThemeLiquid,
+                ],
+                items: [
                   DropdownMenuItem(
-                    value: lang.code,
-                    child: Text(lang.displayLabel),
+                    value: AppUiStyle.beatboss,
+                    child: Text(s.uiThemeBeatboss),
                   ),
-              ],
-              onChanged: (code) {
-                if (code != null) settings.setLocaleCode(code);
-              },
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        _SettingsSection(
-          title: s.typographyAndFonts,
-          isDark: isDark,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: (isDark ? Colors.white : Colors.black)
-                      .withValues(alpha: 0.035),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: (isDark ? Colors.white : Colors.black)
-                        .withValues(alpha: 0.07),
+                  DropdownMenuItem(
+                    value: AppUiStyle.aurora,
+                    child: Text(s.uiThemeAurora),
                   ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Now Playing - BeatBoss',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: isDark ? Colors.white : Colors.black,
-                            ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color:
-                                AppTheme.primaryGreen.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            '${(settings.fontScale * 100).round()}%',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.primaryGreen,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'The quick brown fox jumps over the lazy dog • 123456',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: isDark ? Colors.white70 : Colors.black87,
-                      ),
-                    ),
-                  ],
+                  DropdownMenuItem(
+                    value: AppUiStyle.mornye,
+                    child: Text(s.uiThemeMornye),
+                  ),
+                  DropdownMenuItem(
+                    value: AppUiStyle.monolith,
+                    child: Text(s.uiThemeMonolith),
+                  ),
+                  DropdownMenuItem(
+                    value: AppUiStyle.liquid,
+                    child: Text(s.uiThemeLiquid),
+                  ),
+                ],
+                onChanged: (style) {
+                  if (style != null) {
+                    settings.setUiStyle(style);
+                    if (style == AppUiStyle.monolith) {
+                      settings.setAccentColor(
+                          MonolithTheme.defaultAccent.toARGB32());
+                    }
+                  }
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.dark_mode_outlined),
+                title: Text(s.darkMode),
+                subtitle: Text(s.darkModeSub),
+                trailing: _ThemedSwitch(
+                  value: isDark,
+                  onChanged: (_) => settings.toggleTheme(),
+                  activeThumbColor: AppTheme.primaryGreen,
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.format_size_rounded,
-                        size: 18,
-                        color: isDark ? Colors.white70 : Colors.black87,
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        s.textSize,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.white : Colors.black,
-                        ),
-                      ),
-                      const Spacer(),
-                      if ((settings.fontScale - 1.0).abs() > 0.01)
-                        TextButton.icon(
-                          onPressed: () => settings.setFontScale(1.0),
-                          style: TextButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                          ),
-                          icon: const Icon(Icons.restart_alt_rounded, size: 15),
-                          label: Text(s.reset),
-                        ),
-                    ],
+              ListTile(
+                leading: const Icon(Icons.auto_awesome_outlined),
+                title: Text(s.dynamicPlayerColors),
+                subtitle: Text(s.dynamicPlayerColorsSub),
+                trailing: _ThemedSwitch(
+                  value: settings.useDynamicPlayerColors,
+                  onChanged: (v) => settings.setUseDynamicPlayerColors(v),
+                  activeThumbColor: AppTheme.primaryGreen,
+                ),
+              ),
+              _buildResponsiveDropdownTile<String>(
+                context: context,
+                isDark: isDark,
+                icon: Icons.language_rounded,
+                title: AppStrings.of(context).languageSettingTitle,
+                subtitle: AppStrings.of(context).languageSettingSubtitle,
+                value: AppStrings.supportedLanguages
+                        .any((l) => l.code == settings.localeCode)
+                    ? settings.localeCode
+                    : 'en',
+                dropdownColor: isDark ? const Color(0xFF282828) : Colors.white,
+                selectedLabels: [
+                  for (final lang in AppStrings.supportedLanguages)
+                    lang.displayLabel,
+                ],
+                items: [
+                  for (final lang in AppStrings.supportedLanguages)
+                    DropdownMenuItem(
+                      value: lang.code,
+                      child: Text(lang.displayLabel),
+                    ),
+                ],
+                onChanged: (code) {
+                  if (code != null) settings.setLocaleCode(code);
+                },
+              ),
+            ],
+          ),
+        if (widget.advanced) ...[
+          _SettingsSection(
+            title: s.typographyAndFonts,
+            isDark: isDark,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: (isDark ? Colors.white : Colors.black)
+                        .withValues(alpha: 0.035),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: (isDark ? Colors.white : Colors.black)
+                          .withValues(alpha: 0.07),
+                    ),
                   ),
-                  Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'A',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.white54 : Colors.black54,
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Now Playing - BeatBoss',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: isDark ? Colors.white : Colors.black,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color:
+                                  AppTheme.primaryGreen.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '${(settings.fontScale * 100).round()}%',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.primaryGreen,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      Expanded(
-                        child: Slider(
-                          value: settings.fontScale,
-                          min: 0.80,
-                          max: 1.40,
-                          divisions: 12,
-                          activeColor: AppTheme.primaryGreen,
-                          onChanged: (v) => settings.setFontScale(v),
-                        ),
-                      ),
+                      const SizedBox(height: 4),
                       Text(
-                        'A',
+                        'The quick brown fox jumps over the lazy dog • 123456',
                         style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 12.5,
                           color: isDark ? Colors.white70 : Colors.black87,
                         ),
                       ),
                     ],
                   ),
-                ],
-              ),
-            ),
-            Divider(
-              height: 1,
-              indent: 16,
-              endIndent: 16,
-              color: (isDark ? Colors.white : Colors.black)
-                  .withValues(alpha: 0.06),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        s.appFont,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.white : Colors.black,
-                        ),
-                      ),
-                      const Spacer(),
-                      TextButton.icon(
-                        onPressed: _importingFont
-                            ? null
-                            : () => _pickAndImportFont(settings),
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 6),
-                        ),
-                        icon: _importingFont
-                            ? const SizedBox(
-                                width: 14,
-                                height: 14,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Icon(Icons.add_rounded, size: 17),
-                        label: Text(
-                          _importingFont ? 'Importing...' : s.importFont,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final preset in SettingsService.builtInFonts)
-                        _FontOptionCard(
-                          label: preset.label,
-                          fontFamily: preset.family,
-                          selected: settings.fontFamily == preset.family,
-                          isDark: isDark,
-                          onTap: () => settings.setFontFamily(preset.family),
-                        ),
-                      for (final custom in settings.customFonts)
-                        _FontOptionCard(
-                          label: custom.name,
-                          fontFamily: custom.family,
-                          selected: settings.fontFamily == custom.family,
-                          isDark: isDark,
-                          onTap: () => settings.setFontFamily(custom.family),
-                          onDelete: () =>
-                              settings.removeCustomFont(custom.family),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        if (!kIsWeb) ...[
-          CustomFuturesSettingsSection(showIosFeatures: PlatformHelper.isIOS),
-          const SizedBox(height: 20),
-        ],
-        _SettingsSection(
-          title: s.fullscreenPlayerAndSeekbar,
-          isDark: isDark,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    s.seekbarStyle,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: isDark ? Colors.white70 : Colors.black87,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: (isDark ? Colors.white : Colors.black)
-                          .withValues(alpha: 0.04),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: PlayerSeekBar(
-                      style: settings.seekbarStyle,
-                      value: _previewValue,
-                      bufferedValue: 740,
-                      seed: 'settings_preview',
-                      isDark: isDark,
-                      isPlaying: true,
-                      trackHeight: settings.seekbarHeight,
-                      wavyAmplitude: settings.wavyAmplitude,
-                      onChanged: (v) => setState(() => _previewValue = v),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final style in PlayerSeekBar.styles)
-                        ChoiceChip(
-                          label: Text(style.label),
-                          selected: settings.seekbarStyle == style.id,
-                          selectedColor: AppTheme.primaryGreen
-                              .withValues(alpha: isDark ? 0.22 : 0.18),
-                          labelStyle: TextStyle(
-                            fontWeight: settings.seekbarStyle == style.id
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            color: settings.seekbarStyle == style.id
-                                ? AppTheme.primaryGreen
-                                : (isDark ? Colors.white70 : Colors.black87),
-                          ),
-                          onSelected: (_) => settings.setSeekbarStyle(style.id),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                ],
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.line_weight_rounded),
-              title: Text(s.seekbarThickness),
-              subtitle: Text('${settings.seekbarHeight.toStringAsFixed(1)} px'),
-              trailing: SizedBox(
-                width: 150,
-                child: Slider(
-                  value: settings.seekbarHeight,
-                  min: 2.0,
-                  max: 6.0,
-                  divisions: 8,
-                  activeColor: AppTheme.primaryGreen,
-                  onChanged: (v) => settings.setSeekbarHeight(v),
                 ),
               ),
-            ),
-            if (settings.seekbarStyle == 'wavy')
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.format_size_rounded,
+                          size: 18,
+                          color: isDark ? Colors.white70 : Colors.black87,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          s.textSize,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.white : Colors.black,
+                          ),
+                        ),
+                        const Spacer(),
+                        if ((settings.fontScale - 1.0).abs() > 0.01)
+                          TextButton.icon(
+                            onPressed: () => settings.setFontScale(1.0),
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 8),
+                            ),
+                            icon:
+                                const Icon(Icons.restart_alt_rounded, size: 15),
+                            label: Text(s.reset),
+                          ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        Text(
+                          'A',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.white54 : Colors.black54,
+                          ),
+                        ),
+                        Expanded(
+                          child: Slider(
+                            value: settings.fontScale,
+                            min: 0.80,
+                            max: 1.40,
+                            divisions: 12,
+                            activeColor: AppTheme.primaryGreen,
+                            onChanged: (v) => settings.setFontScale(v),
+                          ),
+                        ),
+                        Text(
+                          'A',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            color: isDark ? Colors.white70 : Colors.black87,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Divider(
+                height: 1,
+                indent: 16,
+                endIndent: 16,
+                color: (isDark ? Colors.white : Colors.black)
+                    .withValues(alpha: 0.06),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          s.appFont,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.white : Colors.black,
+                          ),
+                        ),
+                        const Spacer(),
+                        TextButton.icon(
+                          onPressed: _importingFont
+                              ? null
+                              : () => _pickAndImportFont(settings),
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
+                          ),
+                          icon: _importingFont
+                              ? const SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.add_rounded, size: 17),
+                          label: Text(
+                            _importingFont ? 'Importing...' : s.importFont,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final preset in SettingsService.builtInFonts)
+                          _FontOptionCard(
+                            label: preset.label,
+                            fontFamily: preset.family,
+                            selected: settings.fontFamily == preset.family,
+                            isDark: isDark,
+                            onTap: () => settings.setFontFamily(preset.family),
+                          ),
+                        for (final custom in settings.customFonts)
+                          _FontOptionCard(
+                            label: custom.name,
+                            fontFamily: custom.family,
+                            selected: settings.fontFamily == custom.family,
+                            isDark: isDark,
+                            onTap: () => settings.setFontFamily(custom.family),
+                            onDelete: () =>
+                                settings.removeCustomFont(custom.family),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          _SettingsSection(
+            title: s.fullscreenPlayerAndSeekbar,
+            isDark: isDark,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      s.seekbarStyle,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? Colors.white70 : Colors.black87,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: (isDark ? Colors.white : Colors.black)
+                            .withValues(alpha: 0.04),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: PlayerSeekBar(
+                        style: settings.seekbarStyle,
+                        value: _previewValue,
+                        bufferedValue: 740,
+                        seed: 'settings_preview',
+                        isDark: isDark,
+                        isPlaying: true,
+                        trackHeight: settings.seekbarHeight,
+                        wavyAmplitude: settings.wavyAmplitude,
+                        onChanged: (v) => setState(() => _previewValue = v),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final style in PlayerSeekBar.styles)
+                          ChoiceChip(
+                            label: Text(style.label),
+                            selected: settings.seekbarStyle == style.id,
+                            selectedColor: AppTheme.primaryGreen
+                                .withValues(alpha: isDark ? 0.22 : 0.18),
+                            labelStyle: TextStyle(
+                              fontWeight: settings.seekbarStyle == style.id
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: settings.seekbarStyle == style.id
+                                  ? AppTheme.primaryGreen
+                                  : (isDark ? Colors.white70 : Colors.black87),
+                            ),
+                            onSelected: (_) =>
+                                settings.setSeekbarStyle(style.id),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                ),
+              ),
               ListTile(
-                leading: const Icon(Icons.waves_rounded),
-                title: Text(s.wavySquiggleHeight),
+                leading: const Icon(Icons.line_weight_rounded),
+                title: Text(s.seekbarThickness),
                 subtitle:
-                    Text('${settings.wavyAmplitude.toStringAsFixed(1)} px'),
+                    Text('${settings.seekbarHeight.toStringAsFixed(1)} px'),
                 trailing: SizedBox(
                   width: 150,
                   child: Slider(
-                    value: settings.wavyAmplitude,
-                    min: 1.5,
+                    value: settings.seekbarHeight,
+                    min: 2.0,
                     max: 6.0,
-                    divisions: 9,
+                    divisions: 8,
                     activeColor: AppTheme.primaryGreen,
-                    onChanged: (v) => settings.setWavyAmplitude(v),
+                    onChanged: (v) => settings.setSeekbarHeight(v),
                   ),
                 ),
               ),
-            ListTile(
-              leading: const Icon(Icons.rounded_corner_rounded),
-              title: Text(s.coverArtCorners),
-              subtitle: Text(s.coverArtCornersSub),
-              trailing: DropdownButton<double>(
-                value:
-                    const [6.0, 16.0, 26.0].contains(settings.playerArtRadius)
-                        ? settings.playerArtRadius
-                        : 16.0,
-                underline: const SizedBox.shrink(),
-                items: [
-                  DropdownMenuItem(value: 6.0, child: Text(s.sharp)),
-                  DropdownMenuItem(value: 16.0, child: Text(s.rounded)),
-                  DropdownMenuItem(value: 26.0, child: Text(s.soft)),
-                ],
-                onChanged: (v) {
-                  if (v != null) settings.setPlayerArtRadius(v);
-                },
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.layers_outlined),
-              title: Text(s.coverArtShadow),
-              subtitle: Text(s.coverArtShadowSub),
-              trailing: _ThemedSwitch(
-                value: settings.playerArtShadow,
-                onChanged: (v) => settings.setPlayerArtShadow(v),
-                activeThumbColor: AppTheme.primaryGreen,
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.wallpaper_outlined),
-              title: Text(s.blurredBackdrop),
-              subtitle: Text(s.blurredBackdropSub),
-              trailing: _ThemedSwitch(
-                value: settings.playerShowBgArt,
-                onChanged: (v) => settings.setPlayerShowBgArt(v),
-                activeThumbColor: AppTheme.primaryGreen,
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.motion_photos_on_outlined),
-              title: Text(s.animatedCoverArt),
-              subtitle: Text(s.animatedCoverArtSub),
-              trailing: _ThemedSwitch(
-                value: settings.animatedCoverArt,
-                onChanged: (v) => settings.setAnimatedCoverArt(v),
-                activeThumbColor: AppTheme.primaryGreen,
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.blur_on_outlined),
-              title: Text(s.backgroundBlur),
-              subtitle: Text('${settings.playerBgBlur.round()} px'),
-              trailing: SizedBox(
-                width: 150,
-                child: Slider(
-                  value: settings.playerBgBlur,
-                  min: 0,
-                  max: 90,
-                  divisions: 9,
-                  activeColor: AppTheme.primaryGreen,
-                  onChanged: (v) => settings.setPlayerBgBlur(v),
+              if (settings.seekbarStyle == 'wavy')
+                ListTile(
+                  leading: const Icon(Icons.waves_rounded),
+                  title: Text(s.wavySquiggleHeight),
+                  subtitle:
+                      Text('${settings.wavyAmplitude.toStringAsFixed(1)} px'),
+                  trailing: SizedBox(
+                    width: 150,
+                    child: Slider(
+                      value: settings.wavyAmplitude,
+                      min: 1.5,
+                      max: 6.0,
+                      divisions: 9,
+                      activeColor: AppTheme.primaryGreen,
+                      onChanged: (v) => settings.setWavyAmplitude(v),
+                    ),
+                  ),
+                ),
+              ListTile(
+                leading: const Icon(Icons.rounded_corner_rounded),
+                title: Text(s.coverArtCorners),
+                subtitle: Text(s.coverArtCornersSub),
+                trailing: DropdownButton<double>(
+                  value:
+                      const [6.0, 16.0, 26.0].contains(settings.playerArtRadius)
+                          ? settings.playerArtRadius
+                          : 16.0,
+                  underline: const SizedBox.shrink(),
+                  items: [
+                    DropdownMenuItem(value: 6.0, child: Text(s.sharp)),
+                    DropdownMenuItem(value: 16.0, child: Text(s.rounded)),
+                    DropdownMenuItem(value: 26.0, child: Text(s.soft)),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) settings.setPlayerArtRadius(v);
+                  },
                 ),
               ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.opacity_outlined),
-              title: Text(s.backdropDim),
-              subtitle:
-                  Text('${(settings.playerGradientOpacity * 100).round()}%'),
-              trailing: SizedBox(
-                width: 150,
-                child: Slider(
-                  value: settings.playerGradientOpacity,
-                  min: 0.35,
-                  max: 0.95,
-                  divisions: 12,
-                  activeColor: AppTheme.primaryGreen,
-                  onChanged: (v) => settings.setPlayerGradientOpacity(v),
+              ListTile(
+                leading: const Icon(Icons.layers_outlined),
+                title: Text(s.coverArtShadow),
+                subtitle: Text(s.coverArtShadowSub),
+                trailing: _ThemedSwitch(
+                  value: settings.playerArtShadow,
+                  onChanged: (v) => settings.setPlayerArtShadow(v),
+                  activeThumbColor: AppTheme.primaryGreen,
                 ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        _SettingsSection(
-          title: s.listsCardsLyrics,
-          isDark: isDark,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.text_rotation_none_rounded),
-              title: Text(s.marqueeTitle),
-              subtitle: Text(s.marqueeSub),
-              trailing: _ThemedSwitch(
-                value: settings.enableMarquee,
-                onChanged: (v) => settings.setEnableMarquee(v),
-                activeThumbColor: AppTheme.primaryGreen,
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.speed_rounded),
-              title: Text(s.highFpsMode),
-              subtitle: Text(s.highFpsModeSub),
-              trailing: _ThemedSwitch(
-                value: settings.highFpsMode,
-                onChanged: (v) => settings.setHighFpsMode(v),
-                activeThumbColor: AppTheme.primaryGreen,
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.density_small_rounded),
-              title: Text(s.compactTrackLists),
-              subtitle: Text(s.compactTrackListsSub),
-              trailing: _ThemedSwitch(
-                value: settings.compactTrackList,
-                onChanged: (v) => settings.setCompactTrackList(v),
-                activeThumbColor: AppTheme.primaryGreen,
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.image_outlined),
-              title: Text(s.showTrackArt),
-              subtitle: Text(s.showTrackArtSub),
-              trailing: _ThemedSwitch(
-                value: settings.showTrackArtInLists,
-                onChanged: (v) => settings.setShowTrackArtInLists(v),
-                activeThumbColor: AppTheme.primaryGreen,
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.high_quality_outlined),
-              title: Text(s.showQualityBadges),
-              subtitle: Text(s.showQualityBadgesSub),
-              trailing: _ThemedSwitch(
-                value: settings.showQualityBadges,
-                onChanged: (v) => settings.setShowQualityBadges(v),
-                activeThumbColor: AppTheme.primaryGreen,
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.subtitles_outlined),
-              title: Text(s.wordSyncedLyrics),
-              subtitle: Text(s.wordSyncedLyricsSub),
-              trailing: _ThemedSwitch(
-                value: settings.wordSyncedLyrics,
-                onChanged: (v) => settings.setWordSyncedLyrics(v),
-                activeThumbColor: AppTheme.primaryGreen,
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.crop_square_rounded),
-              title: Text(s.cardCornerRadius),
-              subtitle: Text(s.cardCornerRadiusSub),
-              trailing: DropdownButton<double>(
-                value: const [4.0, 12.0, 20.0].contains(settings.cardRadius)
-                    ? settings.cardRadius
-                    : 12.0,
-                underline: const SizedBox.shrink(),
-                items: [
-                  DropdownMenuItem(value: 4.0, child: Text(s.sharp)),
-                  DropdownMenuItem(value: 12.0, child: Text(s.defaultLabel)),
-                  DropdownMenuItem(value: 20.0, child: Text(s.soft)),
-                ],
-                onChanged: (v) {
-                  if (v != null) settings.setCardRadius(v);
-                },
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.text_fields_rounded),
-              title: Text(s.lyricsTextSize),
-              subtitle: Text(
-                  '${settings.lyricsFontSize.round()} pt / ${(settings.lyricsFontSize + 8).round()} pt'),
-              trailing: SizedBox(
-                width: 150,
-                child: Slider(
-                  value: settings.lyricsFontSize,
-                  min: 14,
-                  max: 28,
-                  divisions: 7,
-                  activeColor: AppTheme.primaryGreen,
-                  onChanged: (v) => settings.setLyricsFontSize(v),
+              ListTile(
+                leading: const Icon(Icons.wallpaper_outlined),
+                title: Text(s.blurredBackdrop),
+                subtitle: Text(s.blurredBackdropSub),
+                trailing: _ThemedSwitch(
+                  value: settings.playerShowBgArt,
+                  onChanged: (v) => settings.setPlayerShowBgArt(v),
+                  activeThumbColor: AppTheme.primaryGreen,
                 ),
               ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.format_align_center_rounded),
-              title: Text(s.centerAlignLyrics),
-              subtitle: Text(settings.lyricsCentered
-                  ? s.centeredKaraoke
-                  : s.leftAlignedLyrics),
-              trailing: _ThemedSwitch(
-                value: settings.lyricsCentered,
-                onChanged: (v) => settings.setLyricsCentered(v),
-                activeThumbColor: AppTheme.primaryGreen,
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.contrast_outlined),
-              title: Text(s.inactiveLyricsBrightness),
-              subtitle: Text(
-                  '${(settings.lyricsDimOpacity * 100).round()}% opacity for non-active lines'),
-              trailing: SizedBox(
-                width: 150,
-                child: Slider(
-                  value: settings.lyricsDimOpacity,
-                  min: 0.10,
-                  max: 0.55,
-                  divisions: 9,
-                  activeColor: AppTheme.primaryGreen,
-                  onChanged: (v) => settings.setLyricsDimOpacity(v),
+              ListTile(
+                leading: const Icon(Icons.motion_photos_on_outlined),
+                title: Text(s.animatedCoverArt),
+                subtitle: Text(s.animatedCoverArtSub),
+                trailing: _ThemedSwitch(
+                  value: settings.animatedCoverArt,
+                  onChanged: (v) => settings.setAnimatedCoverArt(v),
+                  activeThumbColor: AppTheme.primaryGreen,
                 ),
               ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.translate_rounded),
-              title: const Text('Side-by-Side Transliteration'),
-              subtitle: const Text(
-                'Show original lyrics slightly dimmed above transliterated lines',
+              ListTile(
+                leading: const Icon(Icons.blur_on_outlined),
+                title: Text(s.backgroundBlur),
+                subtitle: Text('${settings.playerBgBlur.round()} px'),
+                trailing: SizedBox(
+                  width: 150,
+                  child: Slider(
+                    value: settings.playerBgBlur,
+                    min: 0,
+                    max: 90,
+                    divisions: 9,
+                    activeColor: AppTheme.primaryGreen,
+                    onChanged: (v) => settings.setPlayerBgBlur(v),
+                  ),
+                ),
               ),
-              trailing: _ThemedSwitch(
-                value: settings.lyricsDualScript,
-                onChanged: (v) => settings.setLyricsDualScript(v),
-                activeThumbColor: AppTheme.primaryGreen,
+              ListTile(
+                leading: const Icon(Icons.opacity_outlined),
+                title: Text(s.backdropDim),
+                subtitle:
+                    Text('${(settings.playerGradientOpacity * 100).round()}%'),
+                trailing: SizedBox(
+                  width: 150,
+                  child: Slider(
+                    value: settings.playerGradientOpacity,
+                    min: 0.35,
+                    max: 0.95,
+                    divisions: 12,
+                    activeColor: AppTheme.primaryGreen,
+                    onChanged: (v) => settings.setPlayerGradientOpacity(v),
+                  ),
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          _SettingsSection(
+            title: s.listsCardsLyrics,
+            isDark: isDark,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.text_rotation_none_rounded),
+                title: Text(s.marqueeTitle),
+                subtitle: Text(s.marqueeSub),
+                trailing: _ThemedSwitch(
+                  value: settings.enableMarquee,
+                  onChanged: (v) => settings.setEnableMarquee(v),
+                  activeThumbColor: AppTheme.primaryGreen,
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.speed_rounded),
+                title: Text(s.highFpsMode),
+                subtitle: Text(s.highFpsModeSub),
+                trailing: _ThemedSwitch(
+                  value: settings.highFpsMode,
+                  onChanged: (v) => settings.setHighFpsMode(v),
+                  activeThumbColor: AppTheme.primaryGreen,
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.density_small_rounded),
+                title: Text(s.compactTrackLists),
+                subtitle: Text(s.compactTrackListsSub),
+                trailing: _ThemedSwitch(
+                  value: settings.compactTrackList,
+                  onChanged: (v) => settings.setCompactTrackList(v),
+                  activeThumbColor: AppTheme.primaryGreen,
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.image_outlined),
+                title: Text(s.showTrackArt),
+                subtitle: Text(s.showTrackArtSub),
+                trailing: _ThemedSwitch(
+                  value: settings.showTrackArtInLists,
+                  onChanged: (v) => settings.setShowTrackArtInLists(v),
+                  activeThumbColor: AppTheme.primaryGreen,
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.high_quality_outlined),
+                title: Text(s.showQualityBadges),
+                subtitle: Text(s.showQualityBadgesSub),
+                trailing: _ThemedSwitch(
+                  value: settings.showQualityBadges,
+                  onChanged: (v) => settings.setShowQualityBadges(v),
+                  activeThumbColor: AppTheme.primaryGreen,
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.subtitles_outlined),
+                title: Text(s.wordSyncedLyrics),
+                subtitle: Text(s.wordSyncedLyricsSub),
+                trailing: _ThemedSwitch(
+                  value: settings.wordSyncedLyrics,
+                  onChanged: (v) => settings.setWordSyncedLyrics(v),
+                  activeThumbColor: AppTheme.primaryGreen,
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.crop_square_rounded),
+                title: Text(s.cardCornerRadius),
+                subtitle: Text(s.cardCornerRadiusSub),
+                trailing: DropdownButton<double>(
+                  value: const [4.0, 12.0, 20.0].contains(settings.cardRadius)
+                      ? settings.cardRadius
+                      : 12.0,
+                  underline: const SizedBox.shrink(),
+                  items: [
+                    DropdownMenuItem(value: 4.0, child: Text(s.sharp)),
+                    DropdownMenuItem(value: 12.0, child: Text(s.defaultLabel)),
+                    DropdownMenuItem(value: 20.0, child: Text(s.soft)),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) settings.setCardRadius(v);
+                  },
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.text_fields_rounded),
+                title: Text(s.lyricsTextSize),
+                subtitle: Text(
+                    '${settings.lyricsFontSize.round()} pt / ${(settings.lyricsFontSize + 8).round()} pt'),
+                trailing: SizedBox(
+                  width: 150,
+                  child: Slider(
+                    value: settings.lyricsFontSize,
+                    min: 14,
+                    max: 28,
+                    divisions: 7,
+                    activeColor: AppTheme.primaryGreen,
+                    onChanged: (v) => settings.setLyricsFontSize(v),
+                  ),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.format_align_center_rounded),
+                title: Text(s.centerAlignLyrics),
+                subtitle: Text(settings.lyricsCentered
+                    ? s.centeredKaraoke
+                    : s.leftAlignedLyrics),
+                trailing: _ThemedSwitch(
+                  value: settings.lyricsCentered,
+                  onChanged: (v) => settings.setLyricsCentered(v),
+                  activeThumbColor: AppTheme.primaryGreen,
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.contrast_outlined),
+                title: Text(s.inactiveLyricsBrightness),
+                subtitle: Text(
+                    '${(settings.lyricsDimOpacity * 100).round()}% opacity for non-active lines'),
+                trailing: SizedBox(
+                  width: 150,
+                  child: Slider(
+                    value: settings.lyricsDimOpacity,
+                    min: 0.10,
+                    max: 0.55,
+                    divisions: 9,
+                    activeColor: AppTheme.primaryGreen,
+                    onChanged: (v) => settings.setLyricsDimOpacity(v),
+                  ),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.translate_rounded),
+                title: const Text('Side-by-Side Transliteration'),
+                subtitle: const Text(
+                  'Show original lyrics slightly dimmed above transliterated lines',
+                ),
+                trailing: _ThemedSwitch(
+                  value: settings.lyricsDualScript,
+                  onChanged: (v) => settings.setLyricsDualScript(v),
+                  activeThumbColor: AppTheme.primaryGreen,
+                ),
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -1760,7 +1764,8 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
 // ========== GENERAL & PLAYBACK SUBPAGE ==========
 
 class _GeneralSettingsPage extends StatelessWidget {
-  const _GeneralSettingsPage();
+  const _GeneralSettingsPage({this.advanced = false});
+  final bool advanced;
 
   @override
   Widget build(BuildContext context) {
@@ -1769,243 +1774,252 @@ class _GeneralSettingsPage extends StatelessWidget {
     final s = AppStrings.of(context);
 
     return _SettingsPageScaffold(
-      title: s.generalAndPlayback,
+      title: advanced ? 'Playback & audio' : s.playbackSection,
       children: [
         _SettingsSection(
           title: s.playbackSection,
           isDark: isDark,
           children: [
-            if (!kIsWeb)
-              _SettingsNavRow(
-                icon: Icons.surround_sound_outlined,
-                title: 'Immersive 3D Audio',
-                subtitle: settings.bitPerfectMode
-                    ? s.bypassedBitPerfect
-                    : 'Binaural Convolver · ${settings.hrirEnabled ? '${s.onLabel} (${settings.hrirName ?? 'oal_dflt.wav'})' : s.offLabel}',
-                isDark: isDark,
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const HrirSettingsPage()),
-                ),
-              ),
-            ListTile(
-              leading: const Icon(Icons.bolt),
-              title: Text(s.instantTrackSwitching),
-              subtitle: Text(s.instantTrackSwitchingSub),
-              trailing: _ThemedSwitch(
-                value: settings.enablePrefetch,
-                onChanged: (val) => settings.setEnablePrefetch(val),
-                activeThumbColor: AppTheme.primaryGreen,
-              ),
-            ),
-            if (settings.enablePrefetch)
-              ListTile(
-                leading: const SizedBox(width: 24),
-                title: Text(s.prefetchDuration),
-                subtitle: Text(s.nSeconds(settings.prefetchDuration)),
-                trailing: _buildStepper(
-                  currentValue: settings.prefetchDuration,
-                  step: 5,
-                  minValue: 0,
+            if (advanced) ...[
+              if (!kIsWeb)
+                _SettingsNavRow(
+                  icon: Icons.surround_sound_outlined,
+                  title: 'Immersive 3D Audio',
+                  subtitle: settings.bitPerfectMode
+                      ? s.bypassedBitPerfect
+                      : 'Binaural Convolver · ${settings.hrirEnabled ? '${s.onLabel} (${settings.hrirName ?? 'oal_dflt.wav'})' : s.offLabel}',
                   isDark: isDark,
-                  onChanged: (val) => settings.setPrefetchDuration(val),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const HrirSettingsPage()),
+                  ),
+                ),
+              ListTile(
+                leading: const Icon(Icons.bolt),
+                title: Text(s.instantTrackSwitching),
+                subtitle: Text(s.instantTrackSwitchingSub),
+                trailing: _ThemedSwitch(
+                  value: settings.enablePrefetch,
+                  onChanged: (val) => settings.setEnablePrefetch(val),
+                  activeThumbColor: AppTheme.primaryGreen,
                 ),
               ),
-            ListTile(
-              leading: const Icon(Icons.link_rounded),
-              title: const Text('Gapless Playback'),
-              subtitle: const Text(
-                'Pre-buffer next track for seamless zero-gap transitions',
-              ),
-              trailing: _ThemedSwitch(
-                value: settings.gaplessPlayback,
-                onChanged: settings.bitPerfectMode
-                    ? null
-                    : (val) => settings.setGaplessPlayback(val),
-                activeThumbColor: AppTheme.primaryGreen,
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.auto_fix_high_rounded),
-              title: const Text('Smart Crossfade (AutoMix)'),
-              subtitle: const Text(
-                'Adaptive transitions; keeps gapless flow on same-album tracks',
-              ),
-              trailing: _ThemedSwitch(
-                value: settings.smartCrossfade,
-                onChanged: settings.bitPerfectMode
-                    ? null
-                    : (val) => settings.setSmartCrossfade(val),
-                activeThumbColor: AppTheme.primaryGreen,
-              ),
-            ),
-            Opacity(
-              opacity: (settings.bitPerfectMode || settings.smartCrossfade)
-                  ? 0.45
-                  : 1.0,
-              child: ListTile(
-                leading: const Icon(Icons.swap_horiz),
-                title: Text(s.crossfadeDuration),
-                subtitle: Text(
-                  settings.bitPerfectMode
-                      ? s.disabledBitPerfect
-                      : settings.smartCrossfade
-                          ? 'Disabled while Smart Crossfade (AutoMix) is active'
-                          : (settings.crossfadeDuration > 0
-                              ? s.nSeconds(settings.crossfadeDuration)
-                              : s.offLabel),
-                ),
-                trailing: IgnorePointer(
-                  ignoring: settings.bitPerfectMode || settings.smartCrossfade,
-                  child: _buildStepper(
-                    currentValue: settings.crossfadeDuration,
-                    step: 1,
+              if (settings.enablePrefetch)
+                ListTile(
+                  leading: const SizedBox(width: 24),
+                  title: Text(s.prefetchDuration),
+                  subtitle: Text(s.nSeconds(settings.prefetchDuration)),
+                  trailing: _buildStepper(
+                    currentValue: settings.prefetchDuration,
+                    step: 5,
                     minValue: 0,
                     isDark: isDark,
-                    onChanged: (val) => settings.setCrossfadeDuration(val),
+                    onChanged: (val) => settings.setPrefetchDuration(val),
+                  ),
+                ),
+              ListTile(
+                leading: const Icon(Icons.replay_10),
+                title: Text(s.podcastSkipBack),
+                subtitle: Text(s.nSeconds(settings.podcastBackwardSeconds)),
+                trailing: _buildStepper(
+                  currentValue: settings.podcastBackwardSeconds,
+                  step: 5,
+                  minValue: 5,
+                  isDark: isDark,
+                  onChanged: (val) => settings.setPodcastBackwardSeconds(val),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.forward_30),
+                title: Text(s.podcastSkipForward),
+                subtitle: Text(s.nSeconds(settings.podcastForwardSeconds)),
+                trailing: _buildStepper(
+                  currentValue: settings.podcastForwardSeconds,
+                  step: 5,
+                  minValue: 5,
+                  isDark: isDark,
+                  onChanged: (val) => settings.setPodcastForwardSeconds(val),
+                ),
+              ),
+            ] else ...[
+              ListTile(
+                leading: const Icon(Icons.link_rounded),
+                title: const Text('Gapless Playback'),
+                subtitle: const Text(
+                  'Pre-buffer next track for seamless zero-gap transitions',
+                ),
+                trailing: _ThemedSwitch(
+                  value: settings.gaplessPlayback,
+                  onChanged: settings.bitPerfectMode
+                      ? null
+                      : (val) => settings.setGaplessPlayback(val),
+                  activeThumbColor: AppTheme.primaryGreen,
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.auto_fix_high_rounded),
+                title: const Text('Smart Crossfade (AutoMix)'),
+                subtitle: const Text(
+                  'Adaptive transitions; keeps gapless flow on same-album tracks',
+                ),
+                trailing: _ThemedSwitch(
+                  value: settings.smartCrossfade,
+                  onChanged: settings.bitPerfectMode
+                      ? null
+                      : (val) => settings.setSmartCrossfade(val),
+                  activeThumbColor: AppTheme.primaryGreen,
+                ),
+              ),
+              Opacity(
+                opacity: (settings.bitPerfectMode || settings.smartCrossfade)
+                    ? 0.45
+                    : 1.0,
+                child: ListTile(
+                  leading: const Icon(Icons.swap_horiz),
+                  title: Text(s.crossfadeDuration),
+                  subtitle: Text(
+                    settings.bitPerfectMode
+                        ? s.disabledBitPerfect
+                        : settings.smartCrossfade
+                            ? 'Disabled while Smart Crossfade (AutoMix) is active'
+                            : (settings.crossfadeDuration > 0
+                                ? s.nSeconds(settings.crossfadeDuration)
+                                : s.offLabel),
+                  ),
+                  trailing: IgnorePointer(
+                    ignoring:
+                        settings.bitPerfectMode || settings.smartCrossfade,
+                    child: _buildStepper(
+                      currentValue: settings.crossfadeDuration,
+                      step: 1,
+                      minValue: 0,
+                      isDark: isDark,
+                      onChanged: (val) => settings.setCrossfadeDuration(val),
+                    ),
                   ),
                 ),
               ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.replay_10),
-              title: Text(s.podcastSkipBack),
-              subtitle: Text(s.nSeconds(settings.podcastBackwardSeconds)),
-              trailing: _buildStepper(
-                currentValue: settings.podcastBackwardSeconds,
-                step: 5,
-                minValue: 5,
-                isDark: isDark,
-                onChanged: (val) => settings.setPodcastBackwardSeconds(val),
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.forward_30),
-              title: Text(s.podcastSkipForward),
-              subtitle: Text(s.nSeconds(settings.podcastForwardSeconds)),
-              trailing: _buildStepper(
-                currentValue: settings.podcastForwardSeconds,
-                step: 5,
-                minValue: 5,
-                isDark: isDark,
-                onChanged: (val) => settings.setPodcastForwardSeconds(val),
-              ),
-            ),
+            ],
           ],
         ),
         if (!kIsWeb) ...[
           const SizedBox(height: 20),
           _SettingsSection(
-            title: s.audioOutputAndEq,
+            title: advanced ? s.audioOutputAndEq : 'Listening tools',
             isDark: isDark,
             children: [
-              ListTile(
-                leading: const Icon(Icons.high_quality_outlined),
-                title: Text(s.bitPerfectMode),
-                subtitle: Text(
-                  s.bitPerfectModeSub,
+              if (advanced) ...[
+                ListTile(
+                  leading: const Icon(Icons.high_quality_outlined),
+                  title: Text(s.bitPerfectMode),
+                  subtitle: Text(
+                    s.bitPerfectModeSub,
+                  ),
+                  trailing: _ThemedSwitch(
+                    value: settings.bitPerfectMode,
+                    onChanged: (val) => settings.setBitPerfectMode(val),
+                    activeThumbColor: AppTheme.primaryGreen,
+                  ),
                 ),
-                trailing: _ThemedSwitch(
-                  value: settings.bitPerfectMode,
-                  onChanged: (val) => settings.setBitPerfectMode(val),
-                  activeThumbColor: AppTheme.primaryGreen,
+                ListTile(
+                  enabled: !settings.bitPerfectMode,
+                  leading: const Icon(Icons.graphic_eq_rounded),
+                  title: const Text('Loudness Normalization'),
+                  subtitle: Text(
+                    settings.bitPerfectMode
+                        ? s.bypassedBitPerfect
+                        : 'Balance volume across tracks & sources (EBU R128)',
+                  ),
+                  trailing: _ThemedSwitch(
+                    value: settings.loudnessNormalization &&
+                        !settings.bitPerfectMode,
+                    onChanged: settings.bitPerfectMode
+                        ? null
+                        : (val) => settings.setLoudnessNormalization(val),
+                    activeThumbColor: AppTheme.primaryGreen,
+                  ),
                 ),
-              ),
-              ListTile(
-                enabled: !settings.bitPerfectMode,
-                leading: const Icon(Icons.graphic_eq_rounded),
-                title: const Text('Loudness Normalization'),
-                subtitle: Text(
-                  settings.bitPerfectMode
+                _buildResponsiveDropdownTile<String>(
+                  context: context,
+                  isDark: isDark,
+                  icon: Icons.speaker_outlined,
+                  title: s.audioOutputDriver,
+                  subtitle: settings.audioDriver == 'auto'
+                      ? s.autoRecommended
+                      : settings.audioDriver,
+                  value: settings.audioDriver,
+                  dropdownColor:
+                      isDark ? const Color(0xFF282828) : Colors.white,
+                  selectedLabels: [
+                    s.autoLabel,
+                    'WASAPI',
+                    'CoreAudio',
+                    'PipeWire',
+                    'PulseAudio',
+                    'ALSA',
+                    'AAudio',
+                  ],
+                  items: [
+                    DropdownMenuItem(value: 'auto', child: Text(s.autoLabel)),
+                    const DropdownMenuItem(
+                        value: 'wasapi', child: Text('WASAPI (Windows)')),
+                    const DropdownMenuItem(
+                        value: 'coreaudio',
+                        child: Text('CoreAudio (macOS/iOS)')),
+                    const DropdownMenuItem(
+                        value: 'pipewire', child: Text('PipeWire (Linux)')),
+                    const DropdownMenuItem(
+                        value: 'pulse', child: Text('PulseAudio (Linux)')),
+                    const DropdownMenuItem(
+                        value: 'alsa', child: Text('ALSA (Linux)')),
+                    const DropdownMenuItem(
+                        value: 'aaudio', child: Text('AAudio (Android)')),
+                  ],
+                  onChanged: (val) {
+                    if (val != null) settings.setAudioDriver(val);
+                  },
+                ),
+                _SettingsNavRow(
+                  icon: Icons.equalizer_outlined,
+                  title: s.equalizer,
+                  subtitle: settings.bitPerfectMode
                       ? s.bypassedBitPerfect
-                      : 'Balance volume across tracks & sources (EBU R128)',
+                      : (settings.equalizerEnabled
+                          ? '${s.onLabel} · ${settings.equalizerPreset}'
+                          : s.offLabel),
+                  isDark: isDark,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const _EqualizerSettingsPage()),
+                  ),
                 ),
-                trailing: _ThemedSwitch(
-                  value: settings.loudnessNormalization &&
-                      !settings.bitPerfectMode,
-                  onChanged: settings.bitPerfectMode
-                      ? null
-                      : (val) => settings.setLoudnessNormalization(val),
-                  activeThumbColor: AppTheme.primaryGreen,
+              ] else ...[
+                Consumer<AudioPlayerService>(
+                  builder: (context, player, _) {
+                    final rem = player.sleepTimerRemaining;
+                    final sub = rem != null
+                        ? '${rem.inMinutes}:${(rem.inSeconds % 60).toString().padLeft(2, '0')} remaining'
+                        : (player.sleepAfterCurrentTrack
+                            ? 'Stops after current track'
+                            : s.offLabel);
+                    return ListTile(
+                      leading: Icon(
+                        player.isSleepTimerActive
+                            ? Icons.bedtime_rounded
+                            : Icons.bedtime_outlined,
+                        color: player.isSleepTimerActive
+                            ? AppTheme.primaryGreen
+                            : null,
+                      ),
+                      title: const Text('Sleep Timer'),
+                      subtitle: Text(sub),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => showSleepTimerSheet(context),
+                    );
+                  },
                 ),
-              ),
-              _buildResponsiveDropdownTile<String>(
-                context: context,
-                isDark: isDark,
-                icon: Icons.speaker_outlined,
-                title: s.audioOutputDriver,
-                subtitle: settings.audioDriver == 'auto'
-                    ? s.autoRecommended
-                    : settings.audioDriver,
-                value: settings.audioDriver,
-                dropdownColor: isDark ? const Color(0xFF282828) : Colors.white,
-                selectedLabels: [
-                  s.autoLabel,
-                  'WASAPI',
-                  'CoreAudio',
-                  'PipeWire',
-                  'PulseAudio',
-                  'ALSA',
-                  'AAudio',
-                ],
-                items: [
-                  DropdownMenuItem(value: 'auto', child: Text(s.autoLabel)),
-                  const DropdownMenuItem(
-                      value: 'wasapi', child: Text('WASAPI (Windows)')),
-                  const DropdownMenuItem(
-                      value: 'coreaudio', child: Text('CoreAudio (macOS/iOS)')),
-                  const DropdownMenuItem(
-                      value: 'pipewire', child: Text('PipeWire (Linux)')),
-                  const DropdownMenuItem(
-                      value: 'pulse', child: Text('PulseAudio (Linux)')),
-                  const DropdownMenuItem(
-                      value: 'alsa', child: Text('ALSA (Linux)')),
-                  const DropdownMenuItem(
-                      value: 'aaudio', child: Text('AAudio (Android)')),
-                ],
-                onChanged: (val) {
-                  if (val != null) settings.setAudioDriver(val);
-                },
-              ),
-              _SettingsNavRow(
-                icon: Icons.equalizer_outlined,
-                title: s.equalizer,
-                subtitle: settings.bitPerfectMode
-                    ? s.bypassedBitPerfect
-                    : (settings.equalizerEnabled
-                        ? '${s.onLabel} · ${settings.equalizerPreset}'
-                        : s.offLabel),
-                isDark: isDark,
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => const _EqualizerSettingsPage()),
-                ),
-              ),
-              Consumer<AudioPlayerService>(
-                builder: (context, player, _) {
-                  final rem = player.sleepTimerRemaining;
-                  final sub = rem != null
-                      ? '${rem.inMinutes}:${(rem.inSeconds % 60).toString().padLeft(2, '0')} remaining'
-                      : (player.sleepAfterCurrentTrack
-                          ? 'Stops after current track'
-                          : s.offLabel);
-                  return ListTile(
-                    leading: Icon(
-                      player.isSleepTimerActive
-                          ? Icons.bedtime_rounded
-                          : Icons.bedtime_outlined,
-                      color: player.isSleepTimerActive
-                          ? AppTheme.primaryGreen
-                          : null,
-                    ),
-                    title: const Text('Sleep Timer'),
-                    subtitle: Text(sub),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => showSleepTimerSheet(context),
-                  );
-                },
-              ),
+              ],
             ],
           ),
         ],
@@ -3050,6 +3064,7 @@ class _ThemedSwitch extends StatelessWidget {
       return GlassSwitch(
         value: value,
         onChanged: onChanged,
+        activeColor: Theme.of(context).colorScheme.primary,
       );
     }
     return Switch(
@@ -3077,240 +3092,233 @@ class CustomFuturesSettingsSection extends StatelessWidget {
       title: 'custom futures',
       preserveTitleCase: true,
       isDark: isDark,
-      children:
-          <Widget>[
-                ListTile(
-                  leading: const Icon(Icons.blur_circular_rounded),
-                  title: const Text('Particle Orb'),
-                  subtitle: const Text('Use the audio-reactive dotted sphere'),
-                  trailing: _ThemedSwitch(
-                    value: settings.useParticleOrb,
-                    onChanged: settings.setUseParticleOrb,
-                    activeThumbColor: AppTheme.primaryGreen,
+      children: <Widget>[
+        ListTile(
+          leading: const Icon(Icons.blur_circular_rounded),
+          title: const Text('Particle Orb'),
+          subtitle: const Text('Use the audio-reactive dotted sphere'),
+          trailing: _ThemedSwitch(
+            value: settings.useParticleOrb,
+            onChanged: settings.setUseParticleOrb,
+            activeThumbColor: AppTheme.primaryGreen,
+          ),
+        ),
+        ListTile(
+          leading: const Icon(Icons.bubble_chart_outlined),
+          title: const Text('Liquid Orb Cover Colors'),
+          subtitle: const Text(
+            'Use the album colors instead of the original orb palette',
+          ),
+          trailing: _ThemedSwitch(
+            value: settings.liquidVoiceOrbCoverPalette,
+            onChanged: settings.setLiquidVoiceOrbCoverPalette,
+            activeThumbColor: AppTheme.primaryGreen,
+          ),
+        ),
+        ListTile(
+          leading: const Icon(Icons.gradient_rounded),
+          title: const Text('Animated Cover Colors'),
+          subtitle: const Text(
+            'Show your selected background in Now Playing and the Visualizer',
+          ),
+          trailing: _ThemedSwitch(
+            value: settings.visualizerArtworkGradient,
+            onChanged: settings.setVisualizerArtworkGradient,
+            activeThumbColor: AppTheme.primaryGreen,
+          ),
+        ),
+        if (settings.visualizerArtworkGradient)
+          ListTile(
+            leading: const Icon(Icons.style_outlined),
+            title: const Text('Background Style'),
+            trailing: DropdownButton<VisualizerBackdropStyle>(
+              value: VisualizerBackdropStyle.fromId(
+                settings.visualizerBackdropStyle,
+              ),
+              underline: const SizedBox.shrink(),
+              items: [
+                for (final style in VisualizerBackdropStyle.menuOrder)
+                  DropdownMenuItem(
+                    value: style,
+                    child: Text(style.label),
                   ),
+              ],
+              onChanged: (style) {
+                if (style != null) {
+                  settings.setVisualizerBackdropStyle(style.name);
+                }
+              },
+            ),
+          ),
+        if (settings.visualizerArtworkGradient)
+          ListTile(
+            leading: const Icon(Icons.palette_outlined),
+            title: const Text('Use Album Cover Palette'),
+            subtitle: const Text('Off uses the preset colors'),
+            trailing: _ThemedSwitch(
+              value: settings.visualizerCoverPalette,
+              onChanged: settings.setVisualizerCoverPalette,
+              activeThumbColor: AppTheme.primaryGreen,
+            ),
+          ),
+        if (settings.visualizerArtworkGradient &&
+            (settings.visualizerCoverPalette ||
+                settings.visualizerBackdropStyle == 'cover'))
+          ListTile(
+            leading: const Icon(Icons.color_lens_outlined),
+            title: const Text('Cover Color Strength'),
+            subtitle: Text(
+              '${(settings.visualizerColorStrength * 100).round()}%',
+            ),
+            trailing: SizedBox(
+              width: 128,
+              child: Slider(
+                value: settings.visualizerColorStrength,
+                divisions: 20,
+                label: '${(settings.visualizerColorStrength * 100).round()}%',
+                activeColor: AppTheme.primaryGreen,
+                onChanged: settings.setVisualizerColorStrength,
+              ),
+            ),
+          ),
+        if (settings.visualizerArtworkGradient)
+          ListTile(
+            leading: const Icon(Icons.multitrack_audio_rounded),
+            title: const Text('Audio-reactive background'),
+            subtitle: const Text('Move the background with the music'),
+            trailing: _ThemedSwitch(
+              value: settings.visualizerBackgroundBend,
+              onChanged: settings.setVisualizerBackgroundBend,
+              activeThumbColor: AppTheme.primaryGreen,
+            ),
+          ),
+        ListTile(
+          leading: const Icon(Icons.bubble_chart_rounded),
+          title: const Text('Strong orb deformation'),
+          subtitle: const Text(
+            'Move the orb more strongly with the music',
+          ),
+          trailing: _ThemedSwitch(
+            value: settings.visualizerOrbBend,
+            onChanged: settings.setVisualizerOrbBend,
+            activeThumbColor: AppTheme.primaryGreen,
+          ),
+        ),
+        if (showIosFeatures)
+          ListTile(
+            leading: const Icon(Icons.lock_outline),
+            title: const Text('Lock Screen Preset Artwork'),
+            subtitle: const Text(
+              'Show a still of the selected background around the cover in iPhone media controls',
+            ),
+            trailing: _ThemedSwitch(
+              value: settings.lockScreenPresetArtwork,
+              onChanged: settings.setLockScreenPresetArtwork,
+              activeThumbColor: AppTheme.primaryGreen,
+            ),
+          ),
+        if (showIosFeatures) ...[
+          ListTile(
+            leading: const Icon(Icons.movie_outlined),
+            title: const Text('Private Video Backdrops'),
+            subtitle: const Text(
+              'Loop your own videos silently in Now Playing',
+            ),
+            trailing: _ThemedSwitch(
+              value: settings.privateVideoBackdrops,
+              onChanged: settings.setPrivateVideoBackdrops,
+              activeThumbColor: AppTheme.primaryGreen,
+            ),
+          ),
+          Selector<AudioPlayerService, Track?>(
+            selector: (_, player) => player.currentTrack,
+            builder: (context, track, _) {
+              return ListTile(
+                leading: const Icon(Icons.video_file_outlined),
+                title: const Text('Manage Video for Current Song'),
+                subtitle: Text(
+                  track == null
+                      ? 'Play a song first'
+                      : '${track.title} • ${track.artist}',
                 ),
-                ListTile(
-                  leading: const Icon(Icons.bubble_chart_outlined),
-                  title: const Text('Liquid Orb Cover Colors'),
-                  subtitle: const Text(
-                    'Use the album colors instead of the original orb palette',
-                  ),
-                  trailing: _ThemedSwitch(
-                    value: settings.liquidVoiceOrbCoverPalette,
-                    onChanged: settings.setLiquidVoiceOrbCoverPalette,
-                    activeThumbColor: AppTheme.primaryGreen,
-                  ),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.gradient_rounded),
-                  title: const Text('Animated Cover Colors'),
-                  subtitle: const Text(
-                    'Show your selected background in Now Playing and the Visualizer',
-                  ),
-                  trailing: _ThemedSwitch(
-                    value: settings.visualizerArtworkGradient,
-                    onChanged: settings.setVisualizerArtworkGradient,
-                    activeThumbColor: AppTheme.primaryGreen,
-                  ),
-                ),
-                if (settings.visualizerArtworkGradient)
-                  ListTile(
-                    leading: const Icon(Icons.style_outlined),
-                    title: const Text('Background Style'),
-                    trailing: DropdownButton<VisualizerBackdropStyle>(
-                      value: VisualizerBackdropStyle.fromId(
-                        settings.visualizerBackdropStyle,
-                      ),
-                      underline: const SizedBox.shrink(),
-                      items: [
-                        for (final style in VisualizerBackdropStyle.menuOrder)
-                          DropdownMenuItem(
-                            value: style,
-                            child: Text(style.label),
+                enabled: track != null,
+                onTap: track == null
+                    ? null
+                    : () => showPrivateVideoOptions(context, track),
+              );
+            },
+          ),
+        ],
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.graphic_eq_rounded, size: 22),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Audio Visualiser',
+                          style: TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w500,
                           ),
-                      ],
-                      onChanged: (style) {
-                        if (style != null) {
-                          settings.setVisualizerBackdropStyle(style.name);
-                        }
-                      },
-                    ),
-                  ),
-                if (settings.visualizerArtworkGradient)
-                  ListTile(
-                    leading: const Icon(Icons.palette_outlined),
-                    title: const Text('Use Album Cover Palette'),
-                    subtitle: const Text('Off uses the preset colors'),
-                    trailing: _ThemedSwitch(
-                      value: settings.visualizerCoverPalette,
-                      onChanged: settings.setVisualizerCoverPalette,
-                      activeThumbColor: AppTheme.primaryGreen,
-                    ),
-                  ),
-                if (settings.visualizerArtworkGradient &&
-                    (settings.visualizerCoverPalette ||
-                        settings.visualizerBackdropStyle == 'cover'))
-                  ListTile(
-                    leading: const Icon(Icons.color_lens_outlined),
-                    title: const Text('Cover Color Strength'),
-                    subtitle: Text(
-                      '${(settings.visualizerColorStrength * 100).round()}%',
-                    ),
-                    trailing: SizedBox(
-                      width: 128,
-                      child: Slider(
-                        value: settings.visualizerColorStrength,
-                        divisions: 20,
-                        label:
-                            '${(settings.visualizerColorStrength * 100).round()}%',
-                        activeColor: AppTheme.primaryGreen,
-                        onChanged: settings.setVisualizerColorStrength,
-                      ),
-                    ),
-                  ),
-                if (settings.visualizerArtworkGradient)
-                  ListTile(
-                    leading: const Icon(Icons.multitrack_audio_rounded),
-                    title: const Text('Audio-reactive background'),
-                    subtitle: const Text('Move the background with the music'),
-                    trailing: _ThemedSwitch(
-                      value: settings.visualizerBackgroundBend,
-                      onChanged: settings.setVisualizerBackgroundBend,
-                      activeThumbColor: AppTheme.primaryGreen,
-                    ),
-                  ),
-                ListTile(
-                  leading: const Icon(Icons.bubble_chart_rounded),
-                  title: const Text('Strong orb deformation'),
-                  subtitle: const Text(
-                    'Move the orb more strongly with the music',
-                  ),
-                  trailing: _ThemedSwitch(
-                    value: settings.visualizerOrbBend,
-                    onChanged: settings.setVisualizerOrbBend,
-                    activeThumbColor: AppTheme.primaryGreen,
-                  ),
-                ),
-                if (showIosFeatures)
-                  ListTile(
-                    leading: const Icon(Icons.lock_outline),
-                    title: const Text('Lock Screen Preset Artwork'),
-                    subtitle: const Text(
-                      'Show a still of the selected background around the cover in iPhone media controls',
-                    ),
-                    trailing: _ThemedSwitch(
-                      value: settings.lockScreenPresetArtwork,
-                      onChanged: settings.setLockScreenPresetArtwork,
-                      activeThumbColor: AppTheme.primaryGreen,
-                    ),
-                  ),
-                if (showIosFeatures) ...[
-                  ListTile(
-                    leading: const Icon(Icons.movie_outlined),
-                    title: const Text('Private Video Backdrops'),
-                    subtitle: const Text(
-                      'Loop your own videos silently in Now Playing',
-                    ),
-                    trailing: _ThemedSwitch(
-                      value: settings.privateVideoBackdrops,
-                      onChanged: settings.setPrivateVideoBackdrops,
-                      activeThumbColor: AppTheme.primaryGreen,
-                    ),
-                  ),
-                  Selector<AudioPlayerService, Track?>(
-                    selector: (_, player) => player.currentTrack,
-                    builder: (context, track, _) {
-                      return ListTile(
-                        leading: const Icon(Icons.video_file_outlined),
-                        title: const Text('Manage Video for Current Song'),
-                        subtitle: Text(
-                          track == null
-                              ? 'Play a song first'
-                              : '${track.title} • ${track.artist}',
                         ),
-                        enabled: track != null,
-                        onTap: track == null
-                            ? null
-                            : () => showPrivateVideoOptions(context, track),
-                      );
-                    },
+                        Text(
+                          AudioVisualizerView.labelFor(
+                            settings.visualizerStyle,
+                          ),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: isDark ? Colors.white60 : Colors.black54,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.graphic_eq_rounded, size: 22),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Audio Visualiser',
-                                  style: TextStyle(
-                                    fontSize: 15.5,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                Text(
-                                  AudioVisualizerView.labelFor(
-                                    settings.visualizerStyle,
-                                  ),
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    color: isDark
-                                        ? Colors.white60
-                                        : Colors.black54,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final style in AudioVisualizerView.styles)
+                    ChoiceChip(
+                      label: Text(style.label),
+                      selected: settings.visualizerStyle == style.id,
+                      selectedColor: AppTheme.primaryGreen.withValues(
+                        alpha: isDark ? 0.22 : 0.18,
                       ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final style in AudioVisualizerView.styles)
-                            ChoiceChip(
-                              label: Text(style.label),
-                              selected: settings.visualizerStyle == style.id,
-                              selectedColor: AppTheme.primaryGreen.withValues(
-                                alpha: isDark ? 0.22 : 0.18,
-                              ),
-                              labelStyle: TextStyle(
-                                fontWeight: settings.visualizerStyle == style.id
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: settings.visualizerStyle == style.id
-                                    ? AppTheme.primaryGreen
-                                    : (isDark
-                                          ? Colors.white70
-                                          : Colors.black87),
-                              ),
-                              onSelected: (_) =>
-                                  settings.setVisualizerStyle(style.id),
-                            ),
-                        ],
+                      labelStyle: TextStyle(
+                        fontWeight: settings.visualizerStyle == style.id
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: settings.visualizerStyle == style.id
+                            ? AppTheme.primaryGreen
+                            : (isDark ? Colors.white70 : Colors.black87),
                       ),
-                    ],
-                  ),
-                ),
-              ]
-              .map(
-                (item) =>
-                    Material(type: MaterialType.transparency, child: item),
-              )
-              .toList(),
+                      onSelected: (_) => settings.setVisualizerStyle(style.id),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ]
+          .map(
+            (item) => Material(type: MaterialType.transparency, child: item),
+          )
+          .toList(),
     );
   }
 }
+
 class _SettingsSection extends StatelessWidget {
   final String title;
   final bool isDark;
@@ -3331,16 +3339,14 @@ class _SettingsSection extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     if (uiStyle == AppUiStyle.liquid) {
       return GlassGroupedSection(
-        surfaceStyle: GlassSurfaceStyle.solid,
+        surfaceStyle: GlassSurfaceStyle.glass,
         margin: EdgeInsets.zero,
         header: Padding(
           padding: const EdgeInsets.only(left: 6, bottom: 8),
           child: Text(
             preserveTitleCase ? title : title.toUpperCase(),
             style: TextStyle(
-              fontFamily: preserveTitleCase
-                  ? Theme.of(context).textTheme.bodyMedium?.fontFamily
-                  : null,
+              fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
               color: isDark ? Colors.white54 : Colors.black54,
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
