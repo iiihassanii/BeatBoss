@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
@@ -1200,7 +1201,12 @@ class _LyricsCardSheetState extends State<LyricsCardSheet> {
       _selectedOverlayId = null;
       _selectedElementId = null;
     });
-    _exportState.value = (progress: null, status: 'Checking FFmpeg...');
+    _exportState.value = (
+      progress: null,
+      status: PlatformHelper.isIOS
+          ? 'Checking video encoder...'
+          : 'Checking FFmpeg...',
+    );
     try {
       final hasFfmpeg = await isFfmpegAvailableImpl();
       if (!hasFfmpeg) {
@@ -1567,7 +1573,16 @@ class _LyricsCardSheetState extends State<LyricsCardSheet> {
       }
     } catch (e) {
       if (mounted) {
-        AppToast.show(context, 'Video export failed: $e', isError: true);
+        final message = PlatformHelper.isIOS
+            ? switch (e) {
+                PlatformException(:final message) =>
+                  message ?? 'Could not encode the video.',
+                FormatException(:final message) => message,
+                StateError(:final message) => message,
+                _ => 'Could not prepare the audio or video. Please try again.',
+              }
+            : '$e';
+        AppToast.show(context, 'Video export failed: $message', isError: true);
       }
     } finally {
       _animElapsed.value = null;
