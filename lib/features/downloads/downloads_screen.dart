@@ -3,145 +3,193 @@ import 'package:provider/provider.dart';
 import 'package:silky_scroll/silky_scroll.dart';
 
 import '../../core/l10n/app_strings.dart';
-import '../../core/theme/app_theme.dart';
-import '../../core/services/settings_service.dart';
-
+import '../../core/models/downloaded_playlist.dart';
+import '../../core/models/models.dart';
 import '../../core/services/audio_player_service.dart';
 import '../../core/services/download_manager_service.dart';
-import '../../features/shared/track_list_tile.dart';
+import '../../core/services/settings_service.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/theme/liquid_theme.dart';
+import '../shared/track_list_tile.dart';
 
-/// Downloads Screen for offline listening
+/// Downloaded playlist groups and individually downloaded tracks.
 class DownloadsScreen extends StatelessWidget {
-  const DownloadsScreen({super.key});
+  const DownloadsScreen({super.key, this.playlist});
+
+  final DownloadedPlaylist? playlist;
+
+  static void openAll(BuildContext context) {
+    final s = AppStrings.of(context);
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => Scaffold(
+        appBar: AppBar(title: Text(s.downloads)),
+        body: const DownloadsScreen(),
+      ),
+    ));
+  }
+
+  void _openPlaylist(BuildContext context, DownloadedPlaylist playlist) {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => Scaffold(
+        appBar: AppBar(title: Text(playlist.name)),
+        body: DownloadsScreen(playlist: playlist),
+      ),
+    ));
+  }
 
   @override
   Widget build(BuildContext context) {
-    // Watch settings to auto-rebuild when downloads change
     final settings = context.watch<SettingsService>();
-    final isDark = settings.isDarkMode;
-
-    // Get list of tracks with metadata
-    final tracks = settings.getDownloadedTracksList();
+    final s = AppStrings.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final liquid = settings.uiStyle == AppUiStyle.liquid;
+    final all = settings.getAvailableDownloadedTracks();
+    final byId = {for (final track in all) track.id: track};
+    List<Track> orderedTracks(DownloadedPlaylist group) => [
+          for (final id in group.trackIds)
+            if (byId[id] case final track?) track,
+        ];
+    final selected = playlist;
+    final groups = selected == null
+        ? [
+            for (final group in settings.getDownloadedPlaylists())
+              if (group.trackIds.any(byId.containsKey)) group,
+          ]
+        : const <DownloadedPlaylist>[];
+    final groupedIds = <String>{for (final group in groups) ...group.trackIds};
+    final allForView = selected == null ? all : orderedTracks(selected);
+    final loose = selected != null
+        ? allForView
+        : all.where((track) => !groupedIds.contains(track.id)).toList();
 
     return Scaffold(
-      backgroundColor: Colors.transparent, // Handled by AppShell
+      backgroundColor: Colors.transparent,
       body: SilkyScroll(
         builder: (context, controller, physics, _) => CustomScrollView(
           controller: controller,
           physics: physics,
           slivers: [
-          // Header
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  // Play All Button (if tracks exist)
-                  if (tracks.isNotEmpty)
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        final player = context.read<AudioPlayerService>();
-                        player.playAll(tracks);
-                      },
-                      icon: const Icon(Icons.play_arrow),
-                      label: Text(AppStrings.of(context).playAll),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primaryGreen,
-                        foregroundColor: Colors.black,
+            if (allForView.isNotEmpty) ...[
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 2, 20, 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: FutureBuilder<int>(
+                          future: selected == null
+                              ? settings.getStorageSize()
+                              : null,
+                          builder: (context, snapshot) {
+                            final size = snapshot.data;
+                            return Text(
+                              [
+                                s.nSongs(allForView.length),
+                                if (size != null)
+                                  '${(size / (1024 * 1024)).toStringAsFixed(1)} MB',
+                              ].join(' · '),
+                              style: TextStyle(color: scheme.onSurfaceVariant),
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-
-          // Stats Row
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
-              child: FutureBuilder<int>(
-                future: settings.getStorageSize(),
-                builder: (context, snapshot) {
-                  final sizeBytes = snapshot.data ?? 0;
-                  final sizeMB = (sizeBytes / (1024 * 1024)).toStringAsFixed(1);
-                  return Text(
-                    '${tracks.length} songs • $sizeMB MB',
-                    style: TextStyle(
-                      color: isDark ? Colors.white54 : Colors.black54,
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-
-          // Track List
-          if (tracks.isEmpty)
-            SliverFillRemaining(
-              child: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.cloud_off,
-                        size: 64,
-                        color: isDark ? Colors.white24 : Colors.black26),
-                    const SizedBox(height: 15),
-                    Text(
-                      AppStrings.of(context).noDownloadsYet,
-                      style: TextStyle(
-                          color: isDark ? Colors.white54 : Colors.black54,
-                          fontSize: 16),
-                    ),
-                  ],
+                      FilledButton.tonalIcon(
+                        onPressed: () => context
+                            .read<AudioPlayerService>()
+                            .playAll(allForView),
+                        icon: const Icon(Icons.play_arrow_rounded),
+                        label: Text(s.playAll),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            )
-          else
-            SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  final track = tracks[index];
+              if (groups.isNotEmpty) ...[
+                _SectionHeading(s.playlists),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 5),
+                  sliver: SliverList.builder(
+                    itemCount: groups.length,
+                    itemBuilder: (context, index) {
+                      final group = groups[index];
+                      final songs = orderedTracks(group);
+                      final row = ListTile(
+                        leading: Icon(Icons.playlist_play_rounded,
+                            color: scheme.primary, size: 27),
+                        title: Text(group.name,
+                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                        subtitle: Text(s.nSongs(songs.length)),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => _openPlaylist(context, group),
+                      );
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: liquid
+                            ? LiquidGlassTheme.glassSurface(child: row)
+                            : Card(margin: EdgeInsets.zero, child: row),
+                      );
+                    },
+                  ),
+                ),
+                if (loose.isNotEmpty) const _SectionHeading('Songs'),
+              ],
+              SliverList.builder(
+                itemCount: loose.length,
+                itemBuilder: (context, index) {
+                  final track = loose[index];
                   return Padding(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                     child: TrackListTile(
+                      key: ValueKey(track.id),
                       track: track,
-                      tracks: tracks,
+                      tracks: loose,
                       index: index,
-                      removeLabel: AppStrings.of(context).deleteDownload,
-                      onRemove: () async {
-                        // Prompt delete? Or just delete?
-                        // For better UX, usually just delete or simple confirm.
-                        // TrackListTile 'remove' option is generic, but here implies delete.
-                        // But reusing TrackListTile means 'Remove from Library'.
-                        // TrackListTile doesn't expose 'delete download' directly in menu unless we modify it,
-                        // BUT `downloadTrack` button changes to 'Downloaded'.
-
-                        // Here we want to allow deleting from this list.
-                        // TrackListTile shows 'Remove from Library' if onRemove is passed.
-                        // We can map onRemove to deleteDownload.
-
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Deleting download...')),
-                        );
-                        final dm = context.read<DownloadManagerService>();
-                        await dm.deleteDownload(track.id);
-                      },
+                      onPlay: () => context
+                          .read<AudioPlayerService>()
+                          .playAll(loose, startIndex: index),
+                      removeLabel: s.deleteDownload,
+                      onRemove: () => context
+                          .read<DownloadManagerService>()
+                          .deleteDownload(track.id),
                     ),
                   );
                 },
-                childCount: tracks.length,
               ),
-            ),
-
-          // Bottom padding for player bar
-          const SliverToBoxAdapter(
-            child: SizedBox(height: 100),
-          ),
-        ],
-      ),
+              if (selected == null)
+                const SliverToBoxAdapter(child: SizedBox(height: 150)),
+            ] else
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.cloud_off_rounded,
+                          size: 58, color: scheme.onSurfaceVariant),
+                      const SizedBox(height: 12),
+                      Text(s.noDownloadsYet,
+                          style: TextStyle(color: scheme.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
+}
+
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading(this.title);
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 9),
+          child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+        ),
+      );
 }
