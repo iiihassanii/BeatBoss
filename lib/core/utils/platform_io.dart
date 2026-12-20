@@ -12,6 +12,8 @@ class PlatformHelper {
   static bool get isIOS => Platform.isIOS;
   static bool get isMacOS => Platform.isMacOS;
 
+  static bool isDiskError(Object error) => error is FileSystemException;
+
   static bool fileExists(String path) => File(path).existsSync();
 
   static List<int> zlibDecode(List<int> bytes) => zlib.decode(bytes);

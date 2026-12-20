@@ -10,6 +10,8 @@ class PlatformHelper {
   static bool get isMacOS => false;
 
   /// Always false on web — no local filesystem access
+  static bool isDiskError(Object error) => false;
+
   static bool fileExists(String path) => false;
 
   static List<int> zlibDecode(List<int> bytes) => const <int>[];
