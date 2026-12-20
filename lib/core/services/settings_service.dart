@@ -185,6 +185,16 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const _keyMiniPlayerVinyl = 'mini_player_vinyl';
+
+  bool get miniPlayerVinyl => !_initialized ||
+      _box.get(_keyMiniPlayerVinyl, defaultValue: true) == true;
+
+  Future<void> setMiniPlayerVinyl(bool value) async {
+    await _box.put(_keyMiniPlayerVinyl, value);
+    notifyListeners();
+  }
+
   static const _keyHapticFeedback = 'haptic_feedback';
 
   bool get hapticFeedback => !_initialized ||
