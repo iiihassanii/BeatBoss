@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/liquid_theme.dart';
 import '../../core/services/youtube_service.dart';
 import '../../core/services/spotify_service.dart';
 import '../../core/services/settings_service.dart';
@@ -64,8 +65,12 @@ class _PlaylistImportDialogState extends State<PlaylistImportDialog> {
   String? _error;
 
   Future<void> _fetchPlaylist() async {
-    final url = _urlController.text;
-    if (url.isEmpty) return;
+    if (_isLoading) return;
+    final url = _urlController.text.trim();
+    if (url.isEmpty) {
+      setState(() => _error = 'Paste a public playlist link first.');
+      return;
+    }
 
     final ytService = context.read<YouTubeService>();
     final spotifyService = context.read<SpotifyService>();
@@ -79,7 +84,8 @@ class _PlaylistImportDialogState extends State<PlaylistImportDialog> {
     try {
       if (ytService.isValidPlaylistUrl(url)) {
         final ytItems = await ytService.getPlaylistTracks(url);
-        items = ytItems
+        final unique = {for (final item in ytItems.reversed) item.videoId: item};
+        items = unique.values.toList().reversed
             .map((e) => ImportItem(
                   id: e.videoId,
                   title: e.title,
@@ -112,6 +118,7 @@ class _PlaylistImportDialogState extends State<PlaylistImportDialog> {
         throw Exception('No tracks found or playlist is private/empty.');
       }
 
+      if (!mounted) return;
       setState(() {
         _playlistItems = items;
         _selectedItems = {for (var item in items) item.id: true};
@@ -119,8 +126,11 @@ class _PlaylistImportDialogState extends State<PlaylistImportDialog> {
         _step = 1; // Move to selection step
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
-        _error = e.toString().replaceAll('Exception:', '').trim();
+        _error = e is FormatException
+            ? e.message
+            : e.toString().replaceAll('Exception:', '').trim();
         _isLoading = false;
       });
     }
@@ -231,18 +241,22 @@ class _PlaylistImportDialogState extends State<PlaylistImportDialog> {
     final isDark = settings.isDarkMode;
     final s = AppStrings.of(context);
 
+    final liquid = settings.uiStyle == AppUiStyle.liquid;
     return AlertDialog(
+      backgroundColor: liquid ? Colors.transparent : null,
       title: Row(
         children: [
           Icon(Icons.playlist_play, color: AppTheme.primaryGreen),
           const SizedBox(width: 10),
-          Text(s.playlistImportTitle),
+          Flexible(child: Text(s.playlistImportTitle)),
         ],
       ),
       content: SizedBox(
         width: 600,
         height: 400,
-        child: _buildContent(isDark, s),
+        child: liquid ? LiquidGlassTheme.glassPanel(
+          padding: const EdgeInsets.all(12), child: _buildContent(isDark, s))
+          : _buildContent(isDark, s),
       ),
       actions: _buildActions(s),
     );
@@ -256,16 +270,22 @@ class _PlaylistImportDialogState extends State<PlaylistImportDialog> {
 
     switch (_step) {
       case 0: // URL Input or CSV
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        return ListView(
+          shrinkWrap: true,
           children: [
             Text(s.playlistImportIntro),
+            const SizedBox(height: 6),
+            const Text('Use a public link, or import a private playlist from a CSV file.'),
             const SizedBox(height: 16),
             TextField(
               controller: _urlController,
+              keyboardType: TextInputType.url,
+              autocorrect: false,
               decoration: InputDecoration(
-                hintText: s.playlistUrlHint,
-                border: const OutlineInputBorder(),
+                labelText: 'Playlist link',
+                hintText: 'https://…',
+                border: context.read<SettingsService>().uiStyle == AppUiStyle.liquid
+                    ? null : const OutlineInputBorder(),
               ),
               onSubmitted: (_) => _fetchPlaylist(),
             ),
@@ -514,7 +534,7 @@ class _PlaylistImportDialogState extends State<PlaylistImportDialog> {
         ),
       if (_step == 0)
         ElevatedButton(
-          onPressed: _fetchPlaylist,
+          onPressed: _isLoading ? null : _fetchPlaylist,
           child: Text(s.nextLabel),
         ),
       if (_step == 1)
