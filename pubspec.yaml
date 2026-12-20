@@ -121,6 +121,16 @@ flutter:
     - assets/beatboss_shader_host.html
     - assets/beatboss_visualizer_notices.txt
     - assets/icon.png
+    - ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png
+    - ios/Runner/Assets.xcassets/AppIconDragonfruit.appiconset/BeatBoss-Dragonfruit.png
+    - ios/Runner/Assets.xcassets/AppIconGlacier.appiconset/BeatBoss-Glacier.png
+    - ios/Runner/Assets.xcassets/AppIconUltraviolet.appiconset/BeatBoss-Ultraviolet.png
+    - ios/Runner/Assets.xcassets/AppIconAfterhours.appiconset/BeatBoss-Afterhours.png
+    - ios/Runner/Assets.xcassets/AppIconCream.appiconset/BeatBoss-Cream.png
+    - ios/Runner/Assets.xcassets/AppIconJade.appiconset/BeatBoss-Jade.png
+    - ios/Runner/Assets.xcassets/AppIconOrange.appiconset/BeatBoss-Orange.png
+    - ios/Runner/Assets.xcassets/AppIconCyanBlue.appiconset/BeatBoss-CyanBlue.png
+    - ios/Runner/Assets.xcassets/AppIconIndigoPink.appiconset/BeatBoss-IndigoPink.png
     - assets/app_icon.ico
     - assets/tray_icon.png
     - assets/tray_icon.ico
