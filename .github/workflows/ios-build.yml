@@ -63,16 +63,45 @@ jobs:
       - name: Build unsigned iOS app
         run: flutter build ios --release --no-codesign
 
-      - name: Package unsigned IPA
+      - name: Verify and package the Widget Lab IPA
         run: |
-          rm -rf Payload BeatBoss-iOS-Unsigned.ipa
-          mkdir -p Payload
-          cp -r build/ios/iphoneos/Runner.app Payload/
-          zip -r BeatBoss-iOS-Unsigned.ipa Payload
+          APP=build/ios/iphoneos/Runner.app
+          EXT="$APP/PlugIns/VinylWidget.appex"
+          PL=/usr/libexec/PlistBuddy
+          test -f "$EXT/VinylWidget"
+          test "$("$PL" -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = com.beatboss.beatboss.vinyllab
+          test "$("$PL" -c 'Print :CFBundleIdentifier' "$EXT/Info.plist")" = com.beatboss.beatboss.vinyllab.widget
+          test "$("$PL" -c 'Print :NSExtension:NSExtensionPointIdentifier' "$EXT/Info.plist")" = com.apple.widgetkit-extension
+          for KEY in CFBundleVersion CFBundleShortVersionString; do
+            VALUE=$("$PL" -c "Print :$KEY" "$APP/Info.plist")
+            test -n "$VALUE"
+            test "$("$PL" -c "Print :$KEY" "$EXT/Info.plist")" = "$VALUE"
+          done
 
-      - name: Upload unsigned IPA artifact
+          # AltStore inspects the original binaries' code-signature entitlements
+          # before requesting provisioned profiles. Seed only the declared group
+          # using local ad-hoc signatures; this is NOT an iPhone install signature.
+          for fw in "$APP"/Frameworks/*.framework; do
+            test -d "$fw" || continue
+            codesign --force --sign - --timestamp=none "$fw"
+          done
+          for BUNDLE in "$EXT" "$APP"; do
+            codesign --force --sign - --timestamp=none --generate-entitlement-der \
+              --entitlements ios/Runner/VinylWidget.entitlements "$BUNDLE"
+            ENT=$(mktemp)
+            codesign --display --xml --entitlements - "$BUNDLE" > "$ENT"
+            test "$("$PL" -c 'Print :com.apple.security.application-groups:0' "$ENT")" = group.com.beatboss.vinyllab
+            rm "$ENT"
+          done
+          codesign --verify --deep "$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry BeatBoss-iOS-Widget-Lab.ipa Payload
+          unzip -tq BeatBoss-iOS-Widget-Lab.ipa
+
+      - name: Upload Widget Lab IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BeatBoss-iOS-Unsigned-IPA
-          path: BeatBoss-iOS-Unsigned.ipa
+          name: BeatBoss-iOS-Widget-Lab
+          path: BeatBoss-iOS-Widget-Lab.ipa
           retention-days: 7
