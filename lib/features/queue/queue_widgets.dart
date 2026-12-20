@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/models/models.dart';
@@ -28,9 +29,7 @@ Future<void> startRadioWithFeedback(
     BuildContext context, AudioPlayerService player, Track track) async {
   final s = AppStrings.of(context);
   if (!context.read<SettingsService>().recSourceEnabled) {
-    AppToast.show(
-        context, s.recSourceDisabledError,
-        isError: true);
+    AppToast.show(context, s.recSourceDisabledError, isError: true);
     return;
   }
   AppToast.show(context, s.startingRadio(track.title));
@@ -74,6 +73,10 @@ class QueueControls extends StatelessWidget {
     );
     final isDark = settingsSnap.isDark;
     final isMonolith = settingsSnap.uiStyle == AppUiStyle.monolith;
+    final isLiquid = settingsSnap.uiStyle == AppUiStyle.liquid;
+    final scheme = Theme.of(context).colorScheme;
+    final radioAccent =
+        isLiquid ? scheme.onSurfaceVariant : AppTheme.primaryGreen;
     final muted = isDark ? Colors.white70 : Colors.black54;
     final s = AppStrings.of(context);
 
@@ -85,7 +88,7 @@ class QueueControls extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 4),
             child: Row(
               children: [
-                Icon(Icons.radio, size: 18, color: AppTheme.primaryGreen),
+                Icon(Icons.radio, size: 18, color: radioAccent),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -93,7 +96,7 @@ class QueueControls extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: AppTheme.primaryGreen,
+                      color: radioAccent,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -103,7 +106,8 @@ class QueueControls extends StatelessWidget {
                     player.stopRadio();
                     AppToast.show(context, s.radioStopped);
                   },
-                  child: Text(s.stopLabel),
+                  child:
+                      Text(s.stopLabel, style: TextStyle(color: radioAccent)),
                 ),
               ],
             ),
@@ -113,8 +117,7 @@ class QueueControls extends StatelessWidget {
             Icon(Icons.auto_awesome, size: 18, color: muted),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(s.autoplaySimilar,
-                  style: TextStyle(color: muted)),
+              child: Text(s.autoplaySimilar, style: TextStyle(color: muted)),
             ),
             if (isMonolith)
               MonolithSwitch(
@@ -123,12 +126,23 @@ class QueueControls extends StatelessWidget {
                     ? settings.setAutoplaySimilar
                     : null,
               )
+            else if (isLiquid)
+              GlassSwitch(
+                value: settingsSnap.autoplaySimilar,
+                onChanged: settingsSnap.recSourceEnabled
+                    ? settings.setAutoplaySimilar
+                    : null,
+                semanticLabel: s.autoplaySimilar,
+                activeColor:
+                    isDark ? const Color(0xFF738AA8) : const Color(0xFF4F6990),
+              )
             else
               Switch(
                 value: settings.autoplaySimilar,
                 // Without a recommendation source there is nothing to autoplay.
-                onChanged:
-                    settings.recSourceEnabled ? settings.setAutoplaySimilar : null,
+                onChanged: settings.recSourceEnabled
+                    ? settings.setAutoplaySimilar
+                    : null,
                 activeThumbColor: AppTheme.primaryGreen,
               ),
           ],
@@ -145,12 +159,13 @@ class AutoplaySectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final seeds = context.select<
-        AudioPlayerService,
-        ({Track? radioSeed, Track? autoplaySeed})>(
+    final seeds = context
+        .select<AudioPlayerService, ({Track? radioSeed, Track? autoplaySeed})>(
       (p) => (radioSeed: p.radioSeed, autoplaySeed: p.autoplaySeed),
     );
-    final isDark = context.select<SettingsService, bool>((s) => s.isDarkMode);
+    final settings = context.watch<SettingsService>();
+    final isDark = settings.isDarkMode;
+    final isLiquid = settings.uiStyle == AppUiStyle.liquid;
     final s = AppStrings.of(context);
     final radio = seeds.radioSeed;
     final seed = seeds.autoplaySeed;
@@ -163,7 +178,10 @@ class AutoplaySectionLabel extends StatelessWidget {
       child: Row(
         children: [
           Icon(radio != null ? Icons.radio : Icons.auto_awesome,
-              size: 16, color: AppTheme.primaryGreen),
+              size: 16,
+              color: isLiquid
+                  ? Theme.of(context).colorScheme.onSurfaceVariant
+                  : AppTheme.primaryGreen),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
