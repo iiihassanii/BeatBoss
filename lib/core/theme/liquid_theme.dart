@@ -26,7 +26,8 @@ class LiquidGlassTheme {
 
   /// Bottom scroll clearance so content can scroll cleanly above the
   /// hoverable Liquid Glass dock + miniplayer on narrow/mobile screens.
-  static double scrollBottomClearance(BuildContext context, {double base = 24}) {
+  static double scrollBottomClearance(BuildContext context,
+      {double base = 24}) {
     final padBottom = MediaQuery.paddingOf(context).bottom;
     final isNarrow = MediaQuery.sizeOf(context).width < 768;
     return base + (isNarrow ? math.max(padBottom, 144.0) : padBottom);
@@ -150,10 +151,9 @@ class LiquidGlassTheme {
       useMaterial3: true,
       brightness: brightness,
       fontFamily: effectiveFamily,
-      textTheme: (isDark
-              ? ThemeData.dark().textTheme
-              : ThemeData.light().textTheme)
-          .apply(fontFamily: effectiveFamily),
+      textTheme:
+          (isDark ? ThemeData.dark().textTheme : ThemeData.light().textTheme)
+              .apply(fontFamily: effectiveFamily),
       primaryColor: accent,
       scaffoldBackgroundColor: scaffoldBg,
       colorScheme: colorScheme,
@@ -210,9 +210,32 @@ class LiquidGlassTheme {
           shape: const StadiumBorder(),
         ),
       ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: cardBg.withValues(alpha: isDark ? 0.94 : 0.96),
+        modalBackgroundColor: cardBg.withValues(alpha: isDark ? 0.94 : 0.96),
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius:
+              const BorderRadius.vertical(top: Radius.circular(radiusLarge)),
+          side: BorderSide(color: hairlineBorder(isDark), width: 0.8),
+        ),
+        clipBehavior: Clip.antiAlias,
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: cardBg.withValues(alpha: isDark ? 0.97 : 0.99),
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radiusMedium),
+          side: BorderSide(color: hairlineBorder(isDark), width: 0.8),
+        ),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: cardBg.withValues(alpha: isDark ? 0.55 : 0.75),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(radiusMedium),
+          borderSide: BorderSide(color: hairlineBorder(isDark), width: 0.75),
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusMedium),
           borderSide: BorderSide(color: hairlineBorder(isDark), width: 0.75),
@@ -247,4 +270,3 @@ class LiquidGlassTheme {
     );
   }
 }
-
