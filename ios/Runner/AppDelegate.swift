@@ -1,16 +1,27 @@
 import AVFoundation
 import CoreVideo
 import Flutter
+import ImageIO
 import UIKit
+import WidgetKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
+  private let vinylBridge = VinylWidgetBridge()
   private let lyricsVideo = BeatBossLyricsVideoEncoder()
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     GeneratedPluginRegistrant.register(with: self)
+    if let registrar = registrar(forPlugin: "BeatBossVinylWidget") {
+      let channel = FlutterMethodChannel(name: "com.beatboss.app/ios_vinyl_widget",
+                                        binaryMessenger: registrar.messenger())
+      channel.setMethodCallHandler { [weak self] call, result in
+        guard call.method == "publish" else { result(FlutterMethodNotImplemented); return }
+        result(self?.vinylBridge.publish(call.arguments as? [String: Any]) ?? false)
+      }
+    }
     if let registrar = registrar(forPlugin: "BeatBossPrivateVideo") {
       let channel = FlutterMethodChannel(
         name: "com.beatboss.app/private_video", binaryMessenger: registrar.messenger())
@@ -57,6 +68,92 @@ import UIKit
       }
     }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+}
+
+/// Writes only the experimental player's snapshot. WidgetKit does not fetch
+/// artwork or access playback state itself; iOS schedules timeline reloads.
+private final class VinylWidgetBridge {
+  private var artworkTask: URLSessionDataTask?
+  private var revision = 0
+  private var artworkURL: URL?
+  private var previousCover: Data?
+  private lazy var session: URLSession = {
+    let config = URLSessionConfiguration.ephemeral
+    config.timeoutIntervalForRequest = 8
+    config.timeoutIntervalForResource = 10
+    config.httpShouldSetCookies = false
+    return URLSession(configuration: config)
+  }()
+
+  func publish(_ args: [String: Any]?) -> Bool {
+    guard let file = VinylWidgetStore.snapshotURL() else { return false }
+    revision += 1
+    let request = revision
+    artworkTask?.cancel()
+    artworkTask = nil
+    guard let args, let title = args["title"] as? String, !title.isEmpty else {
+      previousCover = nil
+      artworkURL = nil
+      return write(nil, file: file)
+    }
+    let artist = args["artist"] as? String ?? ""
+    var value = VinylPlayback(title: String(title.prefix(160)), artist: String(artist.prefix(160)),
+                              isPlaying: args["playing"] as? Bool ?? false,
+                              updatedAt: Date(), cover: nil)
+    let raw = args["art"] as? String ?? ""
+    let url = raw.hasPrefix("/") ? URL(fileURLWithPath: raw) : URL(string: raw)
+    if artworkURL == url { value.cover = previousCover } else { previousCover = nil }
+    artworkURL = url
+    let didWrite = write(value, file: file)
+    guard didWrite, value.cover == nil, let url else { return didWrite }
+    let snapshot = value
+    if url.isFileURL {
+      let path = url.resolvingSymlinksInPath()
+      guard path.path.hasPrefix(NSHomeDirectory() + "/"),
+            let size = try? path.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+            size <= 8_000_000 else { return didWrite }
+      DispatchQueue.global(qos: .utility).async { [weak self] in
+        guard let data = try? Data(contentsOf: path) else { return }
+        self?.finish(data: data, request: request, value: snapshot, file: file)
+      }
+    } else if url.scheme?.lowercased() == "https", url.host != nil {
+      artworkTask = session.dataTask(with: url) { [weak self] data, response, _ in
+        guard let data, let response = response as? HTTPURLResponse,
+              (200..<300).contains(response.statusCode), response.url?.scheme == "https" else { return }
+        self?.finish(data: data, request: request, value: snapshot, file: file)
+      }
+      artworkTask?.resume()
+    }
+    return didWrite
+  }
+
+  private func finish(data: Data, request: Int, value: VinylPlayback, file: URL) {
+    guard data.count <= 8_000_000, let source = CGImageSourceCreateWithData(data as CFData, nil),
+          let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 288,
+          ] as CFDictionary),
+          let small = UIImage(cgImage: image).jpegData(compressionQuality: 0.72),
+          small.count <= 170_000 else { return }
+    DispatchQueue.main.async { [weak self] in
+      guard let self, self.revision == request else { return }
+      self.previousCover = small
+      var withCover = value
+      withCover.cover = small
+      _ = self.write(withCover, file: file)
+    }
+  }
+
+  private func write(_ value: VinylPlayback?, file: URL) -> Bool {
+    do {
+      try VinylWidgetStore.save(value, at: file)
+      WidgetCenter.shared.reloadTimelines(ofKind: VinylWidgetStore.kind)
+      return true
+    } catch {
+      return false
+    }
   }
 }
 
