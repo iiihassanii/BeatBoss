@@ -12,6 +12,30 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Test Widget Lab provisioning discovery
+        run: |
+          TEST_DIR=$(mktemp -d)
+          cat > "$TEST_DIR/main.swift" <<'SWIFT'
+          import Foundation
+          let base = VinylWidgetStore.group
+          let rewritten = base + ".TESTTEAM01"
+          let entitlement = "com.apple.security.application-groups"
+          func fixture(_ entitlements: [String: Any]) throws -> Data {
+              let xml = try PropertyListSerialization.data(
+                  fromPropertyList: ["Entitlements": entitlements], format: .xml, options: 0)
+              return Data([0x30, 0xff, 0x00]) + xml + Data([0x20, 0x00, 0xff])
+          }
+          let profile = VinylWidgetStore.provisionedGroups(try fixture([entitlement: [rewritten, "group.unrelated"]]))
+          precondition(profile == [rewritten, "group.unrelated"])
+          precondition(VinylWidgetStore.candidateGroups(profile: profile, altStore: [rewritten]) == [rewritten, base])
+          let empty = VinylWidgetStore.provisionedGroups(try fixture([:]))
+          precondition(empty == [])
+          precondition(VinylWidgetStore.candidateGroups(profile: empty, altStore: ["group.unrelated", base + "other"]) == [base])
+          precondition(VinylWidgetStore.provisionedGroups(Data([0x00, 0xff])) == nil)
+          SWIFT
+          swiftc ios/Runner/VinylWidgetStore.swift "$TEST_DIR/main.swift" -o "$TEST_DIR/provision-test"
+          "$TEST_DIR/provision-test"
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -96,12 +120,12 @@ jobs:
           codesign --verify --deep "$APP"
           mkdir -p Payload
           cp -R "$APP" Payload/
-          zip -qry BeatBoss-iOS-Widget-Lab.ipa Payload
-          unzip -tq BeatBoss-iOS-Widget-Lab.ipa
+          zip -qry BeatBoss-iOS-Widget-Lab-v2.ipa Payload
+          unzip -tq BeatBoss-iOS-Widget-Lab-v2.ipa
 
       - name: Upload Widget Lab IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BeatBoss-iOS-Widget-Lab
-          path: BeatBoss-iOS-Widget-Lab.ipa
+          name: BeatBoss-iOS-Widget-Lab-v2
+          path: BeatBoss-iOS-Widget-Lab-v2.ipa
           retention-days: 7
