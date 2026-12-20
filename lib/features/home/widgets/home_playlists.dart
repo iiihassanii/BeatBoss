@@ -5,8 +5,12 @@ import '../../../core/l10n/app_strings.dart';
 import '../../../core/models/models.dart';
 import '../../../core/services/audio_player_service.dart';
 import '../../../core/services/local_library_service.dart';
+import '../../../core/services/internet_reachability.dart';
+import '../../../core/services/settings_service.dart';
 import '../../../core/utils/platform_helper.dart';
 import '../../library/library_screen.dart';
+import '../../downloads/downloads_screen.dart';
+import '../../shared/media_card.dart';
 import '../../shared/mix_card.dart';
 import '../../shared/shelf_section.dart';
 
@@ -17,6 +21,8 @@ class HomePlaylistsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final offline = context.watch<InternetReachability?>()?.offline ?? false;
+    if (offline) return const _OfflineDownloadsShelf();
     final libraries = context.watch<LocalLibraryService>().getLibraries();
     if (libraries.isEmpty) return const SizedBox.shrink();
     return Padding(
@@ -30,6 +36,54 @@ class HomePlaylistsSection extends StatelessWidget {
             _PlaylistCard(
                 key: ValueKey('home-playlist-${playlist.id}'),
                 playlist: playlist),
+        ],
+      ),
+    );
+  }
+}
+
+class _OfflineDownloadsShelf extends StatelessWidget {
+  const _OfflineDownloadsShelf();
+
+  @override
+  Widget build(BuildContext context) {
+    final tracks =
+        context.watch<SettingsService>().getAvailableDownloadedTracks();
+    if (tracks.isEmpty) {
+      final scheme = Theme.of(context).colorScheme;
+      return Padding(
+        padding: const EdgeInsets.only(top: 26),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('You are offline',
+                style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 10),
+            Text(AppStrings.of(context).noDownloadsYet,
+                style: TextStyle(color: scheme.onSurfaceVariant)),
+          ],
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 26),
+      child: ShelfSection(
+        title: 'You are offline',
+        subtitle: AppStrings.of(context).downloadedTracks,
+        onSeeAll: () => DownloadsScreen.openAll(context),
+        height: 205,
+        itemWidth: 150,
+        children: [
+          for (var i = 0; i < tracks.length && i < 16; i++)
+            MediaCard(
+              key: ValueKey('offline-track-${tracks[i].id}'),
+              title: tracks[i].title,
+              subtitle: tracks[i].artist,
+              imageUrl: tracks[i].displayImage,
+              onTap: () => context
+                  .read<AudioPlayerService>()
+                  .playAll(tracks, startIndex: i),
+            ),
         ],
       ),
     );
