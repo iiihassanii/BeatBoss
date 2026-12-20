@@ -6,6 +6,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'ios_lyrics_clip_audio.dart';
+
 const MethodChannel _videoExportChannel =
     MethodChannel('com.beatboss.app/video_export');
 
@@ -107,19 +109,23 @@ Future<({String path, bool isTemp})> _ensureLocalAudioForAndroid(
   }
 }
 
-/// AVFoundation needs a local file to trim and mux; never forward arbitrary
-/// provider headers, cookies, or credentials in this optional export path.
-Future<File?> _prepareIosClipAudio(
+/// Stage a local file for the decoder. Never forward arbitrary provider
+/// headers, cookies, or credentials in this optional export path.
+Future<String> _stageIosClipAudio(
   String source,
+  Directory scratch,
   Map<String, String>? headers,
   void Function(double progress, String status)? onProgress,
 ) async {
   final url = Uri.tryParse(source);
-  if (url == null || (url.scheme != 'https' && url.scheme != 'http')) return null;
+  if (url?.scheme == 'file') return url!.toFilePath();
+  if (source.startsWith('/')) return source;
+  if (url == null || (url.scheme != 'https' && url.scheme != 'http')) {
+    throw const FormatException('This audio source cannot be exported.');
+  }
   if (url.userInfo.isNotEmpty) throw StateError('Unsupported audio URL.');
   onProgress?.call(0.02, 'Preparing audio…');
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
-  File? output;
   IOSink? sink;
   const limit = 160 * 1024 * 1024;
   try {
@@ -137,18 +143,8 @@ Future<File?> _prepareIosClipAudio(
       throw StateError('Audio could not be read (HTTP ${response.statusCode}).');
     }
     if (response.contentLength > limit) throw StateError('Audio is too large for video export.');
-    final type = response.headers.contentType?.mimeType;
-    final ext = switch (type) {
-      'audio/flac' || 'audio/x-flac' => 'flac',
-      'audio/mpeg' => 'mp3',
-      'audio/wav' || 'audio/x-wav' => 'wav',
-      'audio/aac' => 'aac',
-      'audio/ogg' => 'ogg',
-      _ => RegExp(r'\.(m4a|mp3|aac|wav|flac|ogg)$', caseSensitive: false)
-              .firstMatch(url.path)?.group(1)?.toLowerCase() ?? 'm4a',
-    };
-    final temp = await getTemporaryDirectory();
-    output = File('${temp.path}${Platform.pathSeparator}bb_clip_audio_${DateTime.now().microsecondsSinceEpoch}.$ext');
+    // The decoder probes the bytes even if the server omits or mislabels MIME.
+    final output = File('${scratch.path}${Platform.pathSeparator}track.media');
     sink = output.openWrite();
     var received = 0;
     final chunks = response.timeout(const Duration(seconds: 16)).map((data) {
@@ -159,11 +155,10 @@ Future<File?> _prepareIosClipAudio(
     await sink.addStream(chunks).timeout(const Duration(seconds: 100));
     await sink.close();
     if (received == 0) throw StateError('No audio was received.');
-    return output;
+    return output.path;
   } catch (_) {
     client.close(force: true);
     try { await sink?.close(); } catch (_) {}
-    try { await output?.delete(); } catch (_) {}
     rethrow;
   } finally {
     client.close(force: true);
@@ -409,11 +404,30 @@ Future<String?> exportAnimatedLyricsVideoImpl({
         onProgress?.call(p, s);
       }
     });
-    File? tempAudio;
+    Directory? iosScratch;
     var started = false;
     try {
+      var nativeAudio = audioSource;
+      var nativeStartMs = start.inMilliseconds;
       if (Platform.isIOS) {
-        tempAudio = await _prepareIosClipAudio(audioSource, audioHeaders, onProgress);
+        final temp = await getTemporaryDirectory();
+        iosScratch = await temp.createTemp('bb_lyrics_audio_');
+        final localPath = await _stageIosClipAudio(
+          audioSource,
+          iosScratch,
+          audioHeaders,
+          onProgress,
+        );
+        onProgress?.call(0.025, 'Decoding the audio clip…');
+        final clip = await prepareIosLyricsAudioClip(
+          inputPath: localPath,
+          scratchPath: iosScratch.path,
+          startMs: nativeStartMs,
+          durationMs: totalMs,
+        );
+        nativeAudio = clip.path;
+        // libmpv has already trimmed the source. Do not apply its offset again.
+        nativeStartMs = 0;
       }
       onProgress?.call(0.03, 'Starting native encoder...');
       await _videoExportChannel.invokeMethod('startAnimated', {
@@ -421,8 +435,8 @@ Future<String?> exportAnimatedLyricsVideoImpl({
         'height': height,
         'fps': fps,
         'frameCount': frameCount,
-        'audioPath': tempAudio?.path ?? audioSource,
-        'startMs': start.inMilliseconds,
+        'audioPath': nativeAudio,
+        'startMs': nativeStartMs,
         'durationMs': totalMs,
         'outputPath': outputPath,
         'bitRate': bitRate,
@@ -458,7 +472,9 @@ Future<String?> exportAnimatedLyricsVideoImpl({
       rethrow;
     } finally {
       _videoExportChannel.setMethodCallHandler(null);
-      try { await tempAudio?.delete(); } catch (_) {}
+      try {
+        await iosScratch?.delete(recursive: true);
+      } catch (_) {}
     }
   }
 
