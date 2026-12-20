@@ -10,6 +10,7 @@ import 'horizontal_scroll_wrapper.dart';
 /// A titled, horizontally scrolling row of cards, with an optional "See all".
 class ShelfSection extends StatelessWidget {
   final String title;
+  final bool preserveTitleCase;
   final String? subtitle;
   final VoidCallback? onSeeAll;
   final List<Widget> children;
@@ -22,6 +23,7 @@ class ShelfSection extends StatelessWidget {
   const ShelfSection({
     super.key,
     required this.title,
+    this.preserveTitleCase = false,
     this.subtitle,
     this.onSeeAll,
     required this.children,
@@ -38,7 +40,7 @@ class ShelfSection extends StatelessWidget {
     final isMonolith = uiStyle == AppUiStyle.monolith;
 
     return HorizontalScrollWrapper(
-      title: isMonolith ? title.toUpperCase() : title,
+      title: isMonolith && !preserveTitleCase ? title.toUpperCase() : title,
       subtitle: subtitle,
       titleStyle: isMonolith
           ? MonolithTheme.displayStyle(
