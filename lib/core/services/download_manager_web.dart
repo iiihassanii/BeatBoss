@@ -251,6 +251,7 @@ Future<String?> downloadNativeFileWithResume({
   required Dio dio,
   required String url,
   required String tempPath,
+  required String userAgent,
   required CancelToken cancelToken,
   required void Function(int received, int total) onProgress,
 }) {

@@ -28,6 +28,7 @@ class DownloadManagerService extends ChangeNotifier {
   final Map<String, int> _lastNotifPercent = {};
   final Map<String, CancelToken> _cancelTokens = {};
   final Map<String, String> _lastErrors = {};
+  final Map<String, int> _lastHttpStatuses = {};
 
   void _notifyProgress(String trackId, String title, String artist, int pct) {
     if (kIsWeb || !PlatformHelper.isAndroid) return;
@@ -67,6 +68,7 @@ class DownloadManagerService extends ChangeNotifier {
   Map<String, double> get activeDownloads => Map.unmodifiable(_activeDownloads);
   bool get hasActiveDownloads => _activeDownloads.isNotEmpty;
   String? getError(String trackId) => _lastErrors[trackId];
+  int? getHttpFailureStatus(String trackId) => _lastHttpStatuses[trackId];
 
   /// Cancels an active download by [trackId], if running.
   void cancelDownload(String trackId) {
@@ -148,6 +150,7 @@ class DownloadManagerService extends ChangeNotifier {
   Future<bool> downloadTrack({
     required Track track,
     required String streamUrl,
+    Map<String, String>? streamHeaders,
     void Function(double progress)? onProgress,
     void Function(bool success, String? error)? onComplete,
   }) async {
@@ -159,6 +162,7 @@ class DownloadManagerService extends ChangeNotifier {
       return false;
     }
     _lastErrors.remove(trackId);
+    _lastHttpStatuses.remove(trackId);
     if (streamUrl.trim().isEmpty) {
       const msg = 'Empty stream URL returned by provider';
       _lastErrors[trackId] = msg;
@@ -168,6 +172,19 @@ class DownloadManagerService extends ChangeNotifier {
     }
 
     final safeName = _sanitizeFilename('$artist - $title');
+    // Preserve the stream's declared client identification for ordinary HTTP
+    // media requests. Do not forward credentials/cookies supplied by an add-on.
+    var userAgent = 'BeatBoss/1.0 (Flutter)';
+    for (final entry in streamHeaders?.entries ??
+        const Iterable<MapEntry<String, String>>.empty()) {
+      final value = entry.value.trim();
+      if (entry.key.toLowerCase() == 'user-agent' &&
+          value.isNotEmpty &&
+          !value.contains(RegExp(r'[\r\n]'))) {
+        userAgent = value;
+        break;
+      }
+    }
 
     // 1. DASH DETECTION (High Priority)
     final bool isDash = streamUrl.startsWith('data:application/dash+xml') || 
@@ -252,6 +269,7 @@ class DownloadManagerService extends ChangeNotifier {
       final contentType = await _dm.downloadNativeFileWithResume(
         dio: _dio,
         url: streamUrl,
+        userAgent: userAgent,
         tempPath: tempPath,
         cancelToken: cancelToken,
         onProgress: (received, total) {
@@ -307,6 +325,10 @@ class DownloadManagerService extends ChangeNotifier {
               : e.toString());
       if (!isCancelled) {
         _lastErrors[trackId] = errText;
+        final status = e is DioException ? e.response?.statusCode : null;
+        if (status != null && status >= 400 && status <= 599) {
+          _lastHttpStatuses[trackId] = status;
+        }
       }
       debugPrint('[Download] FAILED "$title" ($trackId): $errText\n$st');
       _cancelTokens.remove(trackId);

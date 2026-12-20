@@ -246,6 +246,7 @@ Future<String?> downloadNativeFileWithResume({
   required Dio dio,
   required String url,
   required String tempPath,
+  required String userAgent,
   required CancelToken cancelToken,
   required void Function(int received, int total) onProgress,
 }) async {
@@ -262,8 +263,8 @@ Future<String?> downloadNativeFileWithResume({
       cancelToken: cancelToken,
       options: Options(
         responseType: ResponseType.stream,
-        headers: const {
-          'User-Agent': 'BeatBoss/1.0 (Flutter)',
+        headers: {
+          'User-Agent': userAgent,
           'Accept-Encoding': 'identity',
           'Range': 'bytes=0-${_downloadChunkSize - 1}',
         },
@@ -373,7 +374,7 @@ Future<String?> downloadNativeFileWithResume({
                     options: Options(
                       responseType: ResponseType.stream,
                       headers: {
-                        'User-Agent': 'BeatBoss/1.0 (Flutter)',
+                        'User-Agent': userAgent,
                         'Accept-Encoding': 'identity',
                         'Range': 'bytes=${slice.start}-${slice.end}',
                       },
@@ -498,6 +499,7 @@ Future<String?> downloadNativeFileWithResume({
     dio: dio,
     url: url,
     file: file,
+    userAgent: userAgent,
     cancelToken: cancelToken,
     onProgress: onProgress,
   );
@@ -507,6 +509,7 @@ Future<String?> _downloadSingleStreamWithResume({
   required Dio dio,
   required String url,
   required File file,
+  required String userAgent,
   required CancelToken cancelToken,
   required void Function(int received, int total) onProgress,
 }) async {
@@ -520,7 +523,7 @@ Future<String?> _downloadSingleStreamWithResume({
 
     final existingBytes = await file.exists() ? await file.length() : 0;
     final headers = <String, dynamic>{
-      'User-Agent': 'BeatBoss/1.0 (Flutter)',
+      'User-Agent': userAgent,
       'Accept-Encoding': 'identity',
       if (existingBytes > 0) 'Range': 'bytes=$existingBytes-',
     };
