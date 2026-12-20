@@ -27,6 +27,8 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
   int _total = 0;
   String? _statusMessage;
   bool _stopRequested = false;
+  bool _finished = false;
+  final Set<int> _httpFailureStatuses = {};
 
   // Concurrency
   final int _batchSize = 5;
@@ -100,12 +102,24 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
           );
           final streamUrl = streamResult?.url;
 
-          if (streamUrl != null && streamUrl.isNotEmpty) {
-            await dlService.downloadTrack(
+          if (_stopRequested || !mounted) return;
+          if (streamUrl != null && streamUrl.trim().isNotEmpty) {
+            final saved = await dlService.downloadTrack(
               track: streamResult!.enrichTrack(track),
               streamUrl: streamUrl,
+              streamHeaders: streamResult.headers,
             );
-            if (mounted) setState(() => _completed++);
+            if (mounted) {
+              setState(() {
+                if (saved) {
+                  _completed++;
+                } else {
+                  _failed++;
+                  final status = dlService.getHttpFailureStatus(track.id);
+                  if (status != null) _httpFailureStatuses.add(status);
+                }
+              });
+            }
           } else {
             if (mounted) setState(() => _failed++);
           }
@@ -116,13 +130,11 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
       }));
     }
 
-    if (mounted) {
+    if (mounted && !_stopRequested) {
       setState(() {
+        _finished = true;
         _statusMessage = s.batchFinished(_completed, _failed);
       });
-      // Delay to let user see result
-      await Future.delayed(const Duration(seconds: 2));
-      if (mounted) Navigator.pop(context);
     }
   }
 
@@ -135,8 +147,7 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
     // If _stopRequested is true, we allow popping.
     // If !_started is true (initial state), we allow popping.
     // If completed+failed == total, we allow popping.
-    bool canPop =
-        !_started || _stopRequested || (_completed + _failed == _total);
+    final canPop = !_started || _stopRequested || _finished;
 
     return PopScope(
       canPop: canPop,
@@ -191,17 +202,28 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
                       LinearProgressIndicator(
                         value: _total > 0 ? (_completed + _failed) / _total : 0,
                         backgroundColor: Colors.grey[200],
-                        valueColor: const AlwaysStoppedAnimation(Colors.green),
+                        valueColor: AlwaysStoppedAnimation(
+                          _finished && _failed == _total
+                              ? Theme.of(context).colorScheme.error
+                              : Theme.of(context).colorScheme.primary,
+                        ),
                       ),
                       const SizedBox(height: 15),
-                      Text(_stopRequested
-                          ? s.downloadStopped
-                          : '$_statusMessage'),
+                      Text(
+                          _stopRequested
+                              ? s.downloadStopped
+                              : '$_statusMessage',
+                          textAlign: TextAlign.center),
                       const SizedBox(height: 5),
                       Text(s.completedOfTotal(_completed, _total)),
-                      if (_failed > 0)
+                      if (!_finished && _failed > 0)
                         Text(s.nFailed(_failed),
                             style: const TextStyle(color: Colors.red)),
+                      if (_finished && _httpFailureStatuses.isNotEmpty)
+                        Text(_httpFailureStatuses
+                            .take(3)
+                            .map((status) => 'HTTP $status')
+                            .join(' · ')),
                     ],
                   ),
         actions: [
@@ -215,7 +237,7 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
                 onPressed: _startDownload,
                 child: Text(s.downloadNSongs(_toDownload.length)),
               ),
-          ] else if (_stopRequested || (_completed + _failed == _total)) ...[
+          ] else if (_stopRequested || _finished) ...[
             TextButton(
               onPressed: () => Navigator.pop(context),
               child: Text(s.closeLabel),

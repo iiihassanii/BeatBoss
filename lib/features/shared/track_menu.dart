@@ -90,28 +90,59 @@ Future<void> downloadTrackWithFeedback(
   final addons = context.read<AddonService>();
   final downloads = context.read<DownloadManagerService>();
   final s = AppStrings.of(context);
-  AppToast.show(context, s.preparingDownload(track.title));
-  String? url = track.streamURL;
-  var downloadTrack = track;
-  if (url == null || url.isEmpty) {
-    final res = await addons.getStreamResult(
-      track.addonTrackId ?? track.id,
-      addonId: track.addonId,
-      isrc: track.isrc,
-      title: track.title,
-      artist: track.artist,
-    );
-    url = res?.url;
-    if (res != null) {
-      downloadTrack = res.enrichTrack(track);
+  final id = track.id;
+  if (downloads.isDownloaded(id) || downloads.isDownloading(id)) return;
+
+  try {
+    String? url = track.streamURL;
+    var downloadTrack = track;
+    Map<String, String>? streamHeaders;
+    if (url == null || url.trim().isEmpty) {
+      AppToast.show(context, s.preparingDownload(track.title));
+      final result = await addons.getStreamResult(
+        track.addonTrackId ?? id,
+        addonId: track.addonId,
+        isrc: track.isrc,
+        title: track.title,
+        artist: track.artist,
+      );
+      url = result?.url;
+      if (result != null) {
+        downloadTrack = result.enrichTrack(track);
+        streamHeaders = result.headers;
+      }
     }
-  }
-  if (!context.mounted) return;
-  if (url != null && url.isNotEmpty) {
-    downloads.downloadTrack(track: downloadTrack, streamUrl: url);
-    AppToast.show(context, s.downloadingTrack(track.title));
-  } else {
-    AppToast.show(context, s.failedDownloadUrl, isError: true);
+
+    if (url == null || url.trim().isEmpty) {
+      if (context.mounted) {
+        AppToast.show(context, s.failedDownloadUrl, isError: true);
+      }
+      return;
+    }
+    // Resolution may finish after the user navigates away. Do not abandon a
+    // requested download just because the row that started it is gone.
+    if (downloads.isDownloaded(id) || downloads.isDownloading(id)) return;
+    if (context.mounted) AppToast.show(context, s.downloadingTrack(track.title));
+    final saved = await downloads.downloadTrack(
+      track: downloadTrack,
+      streamUrl: url,
+      streamHeaders: streamHeaders,
+    );
+    if (context.mounted) {
+      final status = downloads.getHttpFailureStatus(id);
+      final failure = status == null
+          ? s.downloadFailedLabel
+          : '${s.downloadFailedLabel} (HTTP $status)';
+      AppToast.show(
+        context,
+        saved ? s.downloadedLabel : failure,
+        isError: !saved,
+      );
+    }
+  } catch (_) {
+    if (context.mounted) {
+      AppToast.show(context, s.downloadFailedLabel, isError: true);
+    }
   }
 }
 

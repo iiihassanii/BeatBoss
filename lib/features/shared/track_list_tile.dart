@@ -333,7 +333,7 @@ class TrackListTile extends StatelessWidget {
                     },
                     tooltip: isPlaying ? s.pauseLabel : s.playLabel,
                   ),
-                if (!liquidPlaylistRow) _buildDownloadButton(context, track),
+                _buildDownloadButton(context, track),
                 SizedBox(
                   width: 32,
                   height: 32,
@@ -773,6 +773,22 @@ class TrackListTile extends StatelessWidget {
     final isDownloaded = dlState.isDownloaded;
     final isDownloading = dlState.isDownloading;
     final isDark = context.select<SettingsService, bool>((s) => s.isDarkMode);
+
+    if (liquidPlaylistRow && isDownloaded) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Tooltip(
+          message: AppStrings.of(context).downloadedLabel,
+          child: Icon(CupertinoIcons.check_mark_circled,
+              size: 17, color: Theme.of(context).colorScheme.primary),
+        ),
+      );
+    }
+    // Keep the action in the overflow for Liquid Glass playlist rows, while
+    // showing status without reopening the menu.
+    if (liquidPlaylistRow && !isDownloading) {
+      return const SizedBox.shrink();
+    }
 
     if (isDownloaded) {
       return IconButton(
