@@ -3094,6 +3094,16 @@ class CustomFuturesSettingsSection extends StatelessWidget {
       isDark: isDark,
       children: <Widget>[
         ListTile(
+          leading: const Icon(Icons.album_outlined),
+          title: const Text('Spinning Vinyl'),
+          subtitle: const Text('Spin album art in the Liquid Glass mini-player'),
+          trailing: _ThemedSwitch(
+            value: settings.miniPlayerVinyl,
+            onChanged: settings.setMiniPlayerVinyl,
+            activeThumbColor: AppTheme.primaryGreen,
+          ),
+        ),
+        ListTile(
           leading: const Icon(Icons.blur_circular_rounded),
           title: const Text('Particle Orb'),
           subtitle: const Text('Use the audio-reactive dotted sphere'),
