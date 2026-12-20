@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import '../now_playing_story.dart';
 import '../../shared/universal_image.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -2150,6 +2151,9 @@ class _MonolithPlayerMenuButton extends StatelessWidget {
       icon: Icon(Icons.more_horiz, color: color),
       onSelected: (value) {
         switch (value) {
+          case 'story':
+            showNowPlayingStory(context, track);
+            break;
           case 'artist':
             openArtistForTrack(context, track);
             break;
@@ -2185,6 +2189,10 @@ class _MonolithPlayerMenuButton extends StatelessWidget {
         final s = AppStrings.of(ctx);
         final radioActive = player.radioSeed != null;
         return [
+          PopupMenuItem(
+            value: 'story',
+            child: Text('Share story'),
+          ),
           PopupMenuItem(
             value: 'artist',
             child: Row(

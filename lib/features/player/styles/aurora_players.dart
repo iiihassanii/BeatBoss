@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../now_playing_story.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../shared/universal_image.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -720,7 +721,9 @@ class AuroraExpandedMobilePlayer extends StatelessWidget {
                 onSelected: (value) {
                   if (value == 'add_library') {
                     showAddTracksToLibrarySheet(context, [track]);
-                  } else if (value == 'artist') {
+                  } else if (value == 'story') {
+  showNowPlayingStory(context, track);
+} else if (value == 'artist') {
                     openArtistForTrack(context, track);
                   } else if (value == 'download') {
                     downloadTrackWithFeedback(context, track);
@@ -751,7 +754,8 @@ class AuroraExpandedMobilePlayer extends StatelessWidget {
                         ],
                       ),
                     ),
-                    PopupMenuItem(
+                    const PopupMenuItem(value: 'story', child: Text('Share story')),
+PopupMenuItem(
                       value: 'artist',
                       child: Row(
                         children: [
@@ -1332,7 +1336,9 @@ class _AuroraDesktopFullscreenPlayerState
                                   icon: Icon(Icons.more_vert_rounded,
                                       color: muted),
                                   onSelected: (value) {
-                                    if (value == 'artist') {
+                                    if (value == 'story') {
+  showNowPlayingStory(context, track);
+} else if (value == 'artist') {
                                       openArtistForTrack(context, track);
                                     } else if (value == 'album') {
                                       openAlbumForTrack(context, track);
@@ -1356,7 +1362,8 @@ class _AuroraDesktopFullscreenPlayerState
                                     final s = AppStrings.of(ctx);
                                     final radioActive = player.radioSeed != null;
                                     return [
-                                      PopupMenuItem(
+                                      const PopupMenuItem(value: 'story', child: Text('Share story')),
+PopupMenuItem(
                                         value: 'artist',
                                         child: Row(
                                           children: [

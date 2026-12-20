@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import '../now_playing_story.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../shared/universal_image.dart';
 import 'package:flutter/cupertino.dart';
@@ -1962,6 +1963,11 @@ class _LiquidPlayerMenuButton extends StatelessWidget {
             icon: const Icon(Icons.radio),
             onTap: () => toggleRadio(context, player, track),
           ),
+        GlassMenuItem(
+          title: 'Share story',
+          icon: const Icon(CupertinoIcons.share),
+          onTap: () => showNowPlayingStory(context, track),
+        ),
         GlassMenuItem(
           title: s.audioStats,
           icon: const Icon(CupertinoIcons.info),
