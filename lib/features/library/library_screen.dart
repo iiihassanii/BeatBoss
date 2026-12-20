@@ -19,6 +19,7 @@ import '../../core/services/navigation_service.dart';
 import '../../core/services/audio_player_service.dart';
 import '../../core/services/settings_service.dart';
 import '../../core/models/models.dart';
+import '../../core/models/downloaded_playlist.dart';
 import '../shared/track_list_tile.dart';
 import '../shared/batch_download_dialog.dart';
 import '../../core/utils/app_toast.dart';
@@ -2677,6 +2678,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final durLabel =
         hrs > 0 ? '${hrs}h ${mins % 60}m' : (mins > 0 ? '$mins min' : '');
 
+    final downloadTracks = tracks ?? const <Track>[];
+    BatchDownloadDialog playlistDownloadDialog(BuildContext _) =>
+        BatchDownloadDialog(
+          tracks: downloadTracks,
+          playlist: DownloadedPlaylist(
+            id: local
+                ? 'local:${library.id}'
+                : 'cloud:${context.read<AddonService>().activeAddonId}:${library.id}',
+            name: library.name,
+            trackIds: downloadTracks.map((track) => track.id).toSet().toList(),
+          ),
+        );
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
       child: Column(
@@ -2739,7 +2753,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       icon: const Icon(CupertinoIcons.arrow_down_to_line),
                       onTap: () => showDialog(
                         context: context,
-                        builder: (_) => BatchDownloadDialog(tracks: tracks),
+                        builder: playlistDownloadDialog,
                       ),
                     ),
                     if (local)
@@ -2812,8 +2826,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     onPressed: () {
                       showDialog(
                         context: context,
-                        builder: (context) =>
-                            BatchDownloadDialog(tracks: tracks),
+                        builder: playlistDownloadDialog,
                       );
                     },
                   ),
