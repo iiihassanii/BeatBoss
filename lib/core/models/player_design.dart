@@ -2,7 +2,8 @@
 enum PlayerDesign {
   classicSquare('classic_square'),
   current('current'),
-  reflect('reflect');
+  reflect('reflect'),
+  vinyl('vinyl');
 
   const PlayerDesign(this.id);
   final String id;
@@ -10,6 +11,7 @@ enum PlayerDesign {
   static PlayerDesign fromStorage(Object? id) => switch (id) {
         'classic_square' => PlayerDesign.classicSquare,
         'reflect' => PlayerDesign.reflect,
+        'vinyl' => PlayerDesign.vinyl,
         _ => PlayerDesign.current,
       };
 }
