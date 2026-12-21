@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 /// Liquid Glass UI theme system powered by `liquid_glass_widgets`:
 /// Translucent refractive glass panels, pill controls, 10/16/26px radii,
@@ -23,6 +24,39 @@ class LiquidGlassTheme {
   static Color hairlineBorder(bool isDark) =>
       (isDark ? Colors.white : Colors.black)
           .withValues(alpha: isDark ? 0.14 : 0.10);
+
+  /// Tints the Liquid Glass navigation dock without changing the mini-player,
+  /// glass optics, or the system's increased-contrast treatment. Zero leaves
+  /// the library's native clear appearance alone.
+  static LiquidGlassSettings? dockTintSettings(
+    BuildContext context, {
+    required Color accent,
+    required double amount,
+  }) {
+    if (!amount.isFinite || amount <= 0 || MediaQuery.highContrastOf(context)) {
+      return null;
+    }
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final base = GlassThemeData.of(context)
+            .settingsFor(context)
+            ?.applyTo(const LiquidGlassSettings()) ??
+        const LiquidGlassSettings();
+    final tint = Color.alphaBlend(
+      accent.withValues(alpha: dark ? .38 : .25),
+      dark ? const Color(0xff101624) : const Color(0xfffafbff),
+    ).withValues(alpha: dark ? .75 : .83);
+    return base.copyWith(
+        glassColor: Color.lerp(
+      base.glassColor,
+      tint,
+      amount.clamp(0.0, 1.0),
+    ));
+  }
+
+  static Color dockAccentForeground(BuildContext context, Color accent) =>
+      Theme.of(context).brightness == Brightness.dark
+          ? Color.lerp(accent, Colors.white, .42)!
+          : Color.lerp(accent, const Color(0xff101624), .57)!;
 
   /// Bottom scroll clearance so content can scroll cleanly above the
   /// hoverable Liquid Glass dock + miniplayer on narrow/mobile screens.
