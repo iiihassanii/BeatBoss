@@ -9,6 +9,7 @@ import 'package:beatboss/core/services/audio_player_service.dart';
 import 'package:beatboss/core/services/artwork_palette_service.dart';
 import 'package:beatboss/core/services/download_manager_service.dart';
 import 'package:beatboss/core/services/local_library_service.dart';
+import 'package:beatboss/core/services/mpv_kit_bridge.dart' show PcmFrame;
 import 'package:beatboss/core/services/history_service.dart';
 import 'package:beatboss/core/services/settings_service.dart';
 import 'package:beatboss/core/services/update_service.dart';
@@ -17,6 +18,10 @@ import 'package:beatboss/core/theme/liquid_theme.dart';
 import 'package:beatboss/core/utils/beatboss_haptics.dart';
 import 'package:beatboss/core/utils/hive/hive_provider.dart';
 import 'package:beatboss/features/player/styles/liquid_players.dart';
+import 'package:beatboss/features/player/visualizer_screen.dart';
+import 'package:beatboss/features/player/widgets/actual_shader_backdrop.dart';
+import 'package:beatboss/features/player/widgets/particle_orb_visualizer.dart';
+import 'package:beatboss/features/player/widgets/reflect_appearance.dart';
 import 'package:beatboss/features/player/widgets/artwork_swipe_deck.dart';
 import 'package:beatboss/features/player/widgets/mini_player_vinyl.dart';
 import 'package:beatboss/features/player/widgets/now_playing_cover_reveal.dart';
@@ -30,6 +35,7 @@ import 'package:beatboss/features/shared/track_list_tile.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/painting.dart' show debugDisableShadows;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,6 +49,14 @@ class _Player extends ChangeNotifier implements AudioPlayerService {
   final positionNotifier = ValueNotifier(const Duration(seconds: 102));
   @override
   Duration get duration => const Duration(seconds: 240);
+  @override
+  final Stream<PcmFrame> pcmStream = const Stream.empty();
+  @override
+  int get sliderValue => 425;
+  @override
+  int get bufferedSliderValue => 600;
+  @override
+  Future<void> seekToSlider(int value) async {}
   bool? _playing;
   bool _buffering = false;
   @override
@@ -173,7 +187,7 @@ void main() {
   });
 
   Future<void> phone(WidgetTester tester, Widget body,
-      {Size size = const Size(390, 844)}) async {
+      {Size size = const Size(390, 844), bool settle = true}) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     addTearDown(() async {
       debugDefaultTargetPlatformOverride = null;
@@ -203,7 +217,7 @@ void main() {
             )),
       ),
     ));
-    await tester.pumpAndSettle();
+    if (settle) await tester.pumpAndSettle();
   }
 
   Future<void> capture(WidgetTester tester, String name) async {
@@ -1092,5 +1106,305 @@ void main() {
     await t.pumpAndSettle();
     expect(vinyl, findsNothing);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Live Reflect keeps the preview backdrop in Light and Dark',
+      (t) async {
+    final useTestShadows = debugDisableShadows;
+    debugDisableShadows = false;
+    addTearDown(() => debugDisableShadows = useTestShadows);
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(390, 844);
+    t.view.viewPadding = const FakeViewPadding(top: 52, bottom: 24);
+    t.view.padding = t.view.viewPadding;
+    addTearDown(t.view.reset);
+    t.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final poster = await renderVinylFixture(t);
+    final track = song.copyWith(albumCover: poster.path, duration: 240);
+    player.currentTrack = track;
+    player.updateTransport(playing: false);
+    await t.runAsync(() async {
+      await history.addPlayed(track);
+      await settings.setPlayerDesign(PlayerDesign.reflect);
+      await settings.setUseDynamicPlayerColors(true);
+      await settings.setVisualizerCoverPalette(false);
+      // Even with a shared animated preset enabled, Reflect stays as previewed.
+      await settings.selectVisualizerBackdrop('mesh');
+    });
+    await phone(
+        t,
+        Builder(
+            builder: (context) => Column(children: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                            builder: (_) => const PlayerDesignSettingsPage())),
+                    child: const Text('Open Player Design'),
+                  ),
+                  TextButton(
+                    onPressed: () => showLiquidExpandedPlayer(context),
+                    child: const Text('Open Now Playing'),
+                  ),
+                ])));
+    final context = t.element(find.text('Open Now Playing'));
+    await t.runAsync(() async {
+      final image = FileImage(poster);
+      for (final width in [160, 262, 390, null]) {
+        await precacheImage(
+                ResizeImage.resizeIfNeeded(width, null, image), context)
+            .timeout(const Duration(seconds: 5));
+      }
+      final palette = context.read<ArtworkPaletteService>();
+      for (final brightness in Brightness.values) {
+        expect(await palette.schemeFor(poster.path, brightness), isNotNull);
+      }
+    });
+    Future<List<List<int>>> readBackdrop(Finder region) async {
+      final root = t.renderObject<RenderRepaintBoundary>(find
+          .descendant(of: region, matching: find.byType(RepaintBoundary))
+          .first);
+      final coords = [
+        const Offset(.12, .18),
+        const Offset(.88, .36),
+        const Offset(.12, .53),
+        const Offset(.06, .87),
+        const Offset(.18, .94)
+      ]
+          .map((p) => Offset(p.dx * root.size.width, p.dy * root.size.height))
+          .toList();
+      return (await t.runAsync(() async {
+        final image = await root.toImage(pixelRatio: 2);
+        try {
+          final rgba =
+              (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+          return [
+            for (final p in coords)
+              [
+                for (var channel = 0; channel < 3; channel++)
+                  rgba.getUint8(
+                      ((p.dy * 2).round() * image.width + (p.dx * 2).round()) *
+                              4 +
+                          channel)
+              ]
+          ];
+        } finally {
+          image.dispose();
+        }
+      }))!;
+    }
+
+    final brightnessSamples = <String, List<List<int>>>{};
+    for (final appearance in ['Light', 'Dark']) {
+      await t.runAsync(() => settings.setTheme(appearance.toLowerCase()));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Open Player Design'));
+      await t.pumpAndSettle();
+      expect(find.text('Previewing Night Signals'), findsOneWidget);
+      final backdrop = find.byType(ReflectArtworkBackdrop);
+      expect(t.widget<ReflectArtworkBackdrop>(backdrop).imageUrl, poster.path);
+      final preview = await readBackdrop(backdrop);
+      await capture(t, 'Reflect-$appearance-Preview');
+      Navigator.of(t.element(find.text('Player Design'))).pop();
+      await t.pumpAndSettle();
+      await t.tap(find.text('Open Now Playing'));
+      await t.pumpAndSettle();
+      final live = await readBackdrop(backdrop);
+      await capture(t, 'Reflect-$appearance-Now-Playing');
+      expect(t.widget<ReflectArtworkBackdrop>(backdrop).imageUrl, poster.path);
+      expect(find.byType(ActualShaderBackdrop), findsNothing);
+      expect(find.byType(ReflectControlsPanel), findsOneWidget);
+      expect(t.widget<Icon>(find.byIcon(CupertinoIcons.play_fill)).color,
+          reflectAccent(appearance == 'Dark'));
+      expect(t.widget<Icon>(find.byIcon(CupertinoIcons.forward_fill)).color,
+          reflectForeground(appearance == 'Dark'));
+      for (var point = 0; point < preview.length; point++) {
+        for (var channel = 0; channel < 3; channel++) {
+          expect(preview[point][channel], closeTo(live[point][channel], 12),
+              reason: '$appearance sample $point: preview $preview live $live');
+        }
+      }
+      brightnessSamples[appearance] = live;
+      Navigator.of(t.element(find.byType(PlayerSwipeDismissWrapper))).pop();
+      await t.pumpAndSettle();
+    }
+    expect(brightnessSamples['Light']!.last.first,
+        greaterThan(brightnessSamples['Dark']!.last.first + 120));
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Other design previews use the active appearance', (t) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(390, 844);
+    t.view.viewPadding = const FakeViewPadding(top: 52, bottom: 24);
+    t.view.padding = t.view.viewPadding;
+    addTearDown(t.view.reset);
+    final useTestShadows = debugDisableShadows;
+    debugDisableShadows = false;
+    addTearDown(() => debugDisableShadows = useTestShadows);
+    final poster = await renderVinylFixture(t);
+    await t.runAsync(() async {
+      await history.addPlayed(song.copyWith(albumCover: poster.path));
+      await settings.setUseDynamicPlayerColors(true);
+      await settings.setVisualizerArtworkGradient(false);
+    });
+    await phone(
+        t,
+        Builder(
+            builder: (context) => TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                          builder: (_) => const PlayerDesignSettingsPage())),
+                  child: const Text('Open Player Design'),
+                )));
+    final ctx = t.element(find.text('Open Player Design'));
+    await t.runAsync(() async {
+      final image = FileImage(poster);
+      for (final width in [118, 262, 312, 390]) {
+        await precacheImage(ResizeImage.resizeIfNeeded(width, null, image), ctx)
+            .timeout(const Duration(seconds: 5));
+      }
+    });
+    await t.tap(find.text('Open Player Design'));
+    await t.pumpAndSettle();
+    for (final brightness in Brightness.values) {
+      final dark = brightness == Brightness.dark;
+      await t.runAsync(() => settings.setTheme(dark ? 'dark' : 'light'));
+      await t.pumpAndSettle();
+      for (final (label, id) in [
+        ('Classic Square', 'classic_square'),
+        ('Current', 'current'),
+        ('Vinyl', 'vinyl')
+      ]) {
+        await t.tap(find.bySemanticsLabel('Preview $label'));
+        await t.pumpAndSettle();
+        final card = find.byKey(ValueKey('player-design-card-$id'));
+        final art = find.descendant(of: card, matching: find.byType(RawImage));
+        expect(t.widget<RawImage>(art).image, isNotNull);
+        if (id == 'vinyl') {
+          final expected = vinylBackdrop(dark, null);
+          expect(
+              find.descendant(
+                  of: card,
+                  matching: find.byWidgetPredicate((w) =>
+                      w is DecoratedBox &&
+                      w.decoration is BoxDecoration &&
+                      (w.decoration as BoxDecoration).gradient == expected)),
+              findsOneWidget);
+        } else {
+          expect(
+              find.descendant(
+                  of: card,
+                  matching: find.byWidgetPredicate((w) =>
+                      w is ColoredBox &&
+                      w.color == LiquidGlassTheme.scaffoldBackground(dark))),
+              findsOneWidget);
+          final title =
+              find.descendant(of: card, matching: find.text(song.title));
+          expect(t.widget<Text>(title).style!.color,
+              dark ? Colors.white : Colors.black);
+        }
+        await capture(t, 'Design-$id-${dark ? 'Dark' : 'Light'}');
+      }
+    }
+    expect(player.playPresses, 0);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Visualizer None removes only the backdrop and persists',
+      (t) async {
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetDevicePixelRatio);
+    const window = MethodChannel('window_manager');
+    messenger.setMockMethodCallHandler(window, (_) async => false);
+    addTearDown(() => messenger.setMockMethodCallHandler(window, null));
+    await t.runAsync(() async {
+      await settings.selectVisualizerBackdrop('mesh');
+      await settings.setVisualizerCoverPalette(false);
+    });
+    player.currentTrack = song;
+    player.updateTransport(playing: true);
+    await phone(t, const VisualizerScreen(), settle: false);
+    Future<void> tick() async {
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
+      await t.pump();
+    }
+
+    await tick();
+    final orb = find.byType(ParticleOrbVisualizer);
+    final orbState = t.state(orb);
+    expect(t.widget<ParticleOrbVisualizer>(orb).mode, ParticleOrbMode.playing);
+    expect(
+        t.widget<ActualShaderBackdrop>(find.byType(ActualShaderBackdrop)).style,
+        VisualizerBackdropStyle.mesh);
+    await t.runAsync(() => t.tap(find.byTooltip('Background style')));
+    await tick();
+    expect(find.text('None'), findsOneWidget);
+    await capture(t, 'Visualizer-Background-Menu');
+    Future<void> choose(String label, {required bool expectPlain}) async {
+      final completed = Completer<void>();
+      void onChange() {
+        if (!completed.isCompleted &&
+            settings.visualizerPlainBackdrop == expectPlain) {
+          completed.complete();
+        }
+      }
+
+      settings.addListener(onChange);
+      try {
+        final item = find.ancestor(
+            of: find.text(label),
+            matching: find.byType(CheckedPopupMenuItem<String>));
+        await t.tap(item);
+        // Let the popup's navigation callback start the settings write before
+        // allowing its real, asynchronous storage work to finish.
+        await tick();
+        for (var attempt = 0;
+            attempt < 6 && !completed.isCompleted;
+            attempt++) {
+          await t.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 40)));
+          await tick();
+        }
+        expect(completed.isCompleted, isTrue);
+      } finally {
+        settings.removeListener(onChange);
+      }
+    }
+
+    await choose('None', expectPlain: true);
+    final plain = find.byKey(const ValueKey('visualizer-plain-backdrop'));
+    expect(t.widget<ColoredBox>(plain).color, const Color(0xFF090A0F));
+    expect(find.byType(ActualShaderBackdrop), findsNothing);
+    expect(find.byType(VisualizerArtworkBackdrop), findsNothing);
+    expect(t.state(orb), same(orbState));
+    expect(t.widget<ParticleOrbVisualizer>(orb).mode, ParticleOrbMode.playing);
+    expect(player.playPresses, 0);
+    expect(settings.visualizerBackdropStyle, 'mesh');
+    expect(settings.visualizerArtworkGradient, isTrue);
+    await capture(t, 'Visualizer-None');
+    await t.runAsync(() async {
+      final restored = SettingsService();
+      await restored.init();
+      expect(restored.visualizerPlainBackdrop, isTrue);
+      restored.dispose();
+    });
+    await t.runAsync(() => t.tap(find.byTooltip('Background style')));
+    await tick();
+    final checked = find.ancestor(
+        of: find.text('None'),
+        matching: find.byType(CheckedPopupMenuItem<String>));
+    expect(t.widget<CheckedPopupMenuItem<String>>(checked).checked, isTrue);
+    await choose('Mesh', expectPlain: false);
+    expect(plain, findsNothing);
+    expect(settings.visualizerPlainBackdrop, isFalse);
+    expect(
+        t.widget<ActualShaderBackdrop>(find.byType(ActualShaderBackdrop)).style,
+        VisualizerBackdropStyle.mesh);
+    expect(t.state(orb), same(orbState));
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox.shrink());
   });
 }
