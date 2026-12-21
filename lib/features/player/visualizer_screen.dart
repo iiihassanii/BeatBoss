@@ -86,6 +86,9 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
     super.dispose();
   }
 
+  static const _plainBackground = Color(0xFF090A0F);
+  static const _none = 'none';
+
   static final List<VisualizerStyleOption> _activeStyles =
       AudioVisualizerView.styles.where((s) => s.id != 'off').toList();
 
@@ -100,8 +103,9 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
     final currentStyle =
         settings.visualizerStyle == 'off' ? 'orb' : settings.visualizerStyle;
 
-    final coverForBackground =
-        settings.visualizerArtworkGradient || settings.useDynamicPlayerColors;
+    final plainBackdrop = settings.visualizerPlainBackdrop;
+    final usePreset = settings.visualizerArtworkGradient;
+    final coverForBackground = usePreset || settings.useDynamicPlayerColors;
     final coverForOrb =
         currentStyle == 'voiceOrb' && settings.liquidVoiceOrbCoverPalette;
 
@@ -115,8 +119,7 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
       sourceKey: track?.id,
       active: !kIsWeb &&
           playing &&
-          ((settings.visualizerArtworkGradient &&
-                  settings.visualizerBackgroundBend) ||
+          ((!plainBackdrop && usePreset && settings.visualizerBackgroundBend) ||
               (orbStyle && settings.visualizerOrbBend)),
       builder: (context, bend) => ArtworkTheme.withPalette(
         imageUrl: track?.displayImage,
@@ -150,11 +153,16 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
                 onPointerDown: (_) => _onUserActivity(),
                 onPointerMove: (_) => _onUserActivity(),
                 child: Scaffold(
-                  backgroundColor: const Color(0xFF090A0F),
+                  backgroundColor: _plainBackground,
                   body: Stack(
                     fit: StackFit.expand,
                     children: [
-                      if (settings.visualizerArtworkGradient)
+                      if (plainBackdrop)
+                        const ColoredBox(
+                          key: ValueKey('visualizer-plain-backdrop'),
+                          color: _plainBackground,
+                        )
+                      else if (usePreset)
                         Positioned.fill(
                           child: ActualShaderBackdrop(
                             scheme: scheme,
@@ -274,8 +282,7 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
                                             ],
                                           ),
                                         ),
-                                        PopupMenuButton<
-                                            VisualizerBackdropStyle>(
+                                        PopupMenuButton<String>(
                                           tooltip: 'Background style',
                                           icon: const Icon(
                                               Icons.wallpaper_rounded,
@@ -285,12 +292,8 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
                                                 .withValues(alpha: 0.24),
                                             minimumSize: const Size(40, 40),
                                           ),
-                                          initialValue: settings
-                                                  .visualizerArtworkGradient
-                                              ? VisualizerBackdropStyle.fromId(
-                                                  settings
-                                                      .visualizerBackdropStyle)
-                                              : null,
+                                          // Leave the top of the menu visible so None
+                                          // is always reachable without first scrolling.
                                           onOpened: () {
                                             _backdropMenuOpen = true;
                                             _resetInactivityTimer();
@@ -302,18 +305,26 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
                                           onSelected: (style) {
                                             _backdropMenuOpen = false;
                                             _onUserActivity();
-                                            unawaited(settings
-                                                .selectVisualizerBackdrop(
-                                                    style.name));
+                                            unawaited(style == _none
+                                                ? settings
+                                                    .hideVisualizerBackdrop()
+                                                : settings
+                                                    .selectVisualizerBackdrop(
+                                                        style));
                                           },
                                           itemBuilder: (_) => [
+                                            CheckedPopupMenuItem(
+                                              value: _none,
+                                              checked: plainBackdrop,
+                                              child: const Text('None'),
+                                            ),
                                             for (final style
                                                 in VisualizerBackdropStyle
                                                     .menuOrder)
                                               CheckedPopupMenuItem(
-                                                value: style,
-                                                checked: settings
-                                                        .visualizerArtworkGradient &&
+                                                value: style.name,
+                                                checked: !plainBackdrop &&
+                                                    usePreset &&
                                                     VisualizerBackdropStyle
                                                             .fromId(settings
                                                                 .visualizerBackdropStyle) ==
