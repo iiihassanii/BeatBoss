@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+import '../../core/models/models.dart';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -6,80 +6,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/liquid_theme.dart';
-
-class _SampleCover extends CustomPainter {
-  const _SampleCover();
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bounds = Offset.zero & size;
-    const bg = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          Color(0xff10224c),
-          Color(0xff172950),
-          Color(0xff341d46),
-          Color(0xffbd5849)
-        ],
-        stops: [
-          0,
-          .37,
-          .71,
-          1
-        ]);
-    canvas.drawRect(bounds, Paint()..shader = bg.createShader(bounds));
-    final random = math.Random(42);
-    for (var i = 0; i < 160; i++) {
-      canvas.drawCircle(
-          Offset(random.nextDouble() * size.width,
-              random.nextDouble() * size.height),
-          random.nextDouble() * .9 + .12,
-          Paint()
-            ..color =
-                Colors.white.withValues(alpha: random.nextDouble() * .23));
-    }
-    final center = Offset(size.width * .55, size.height * .48),
-        radius = math.min(size.width, size.height) * .34;
-    canvas.drawCircle(
-        center,
-        radius * 1.48,
-        Paint()
-          ..shader = const RadialGradient(
-                  colors: [Color(0xA0E8917C), Color(0x00E8917C)])
-              .createShader(
-                  Rect.fromCircle(center: center, radius: radius * 1.48)));
-    canvas.drawCircle(
-        center,
-        radius,
-        Paint()
-          ..shader = const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xfffad0a1),
-                Color(0xffd27c6f),
-                Color(0xff713b60)
-              ]).createShader(Rect.fromCircle(center: center, radius: radius)));
-    for (var i = 0; i < 9; i++) {
-      final o = i * size.height * .041;
-      final path = Path()
-        ..moveTo(-2, size.height * .69 + o)
-        ..cubicTo(size.width * .27, size.height * .96 + o, size.width * .62,
-            size.height * .53 + o, size.width + 2, size.height * .56 + o);
-      canvas.drawPath(
-          path,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = i == 0 ? 1.4 : .6
-            ..color = Color.lerp(
-                    const Color(0xff93d7ef), const Color(0xffeda9a0), i / 8)!
-                .withValues(alpha: .59 - i * .035));
-    }
-  }
-
-  @override
-  bool shouldRepaint(_SampleCover oldDelegate) => false;
-}
+import 'settings_track_preview.dart';
 
 const _descriptions = [
   'A fresh green accent.',
@@ -143,7 +70,7 @@ class _AccentThemePickerState extends State<AccentThemePicker> {
   static const visibleCount = 5;
   bool _expanded = false;
 
-  Widget _featured(int i) {
+  Widget _featured(int i, Track track) {
     final accent = presets[i].color;
     final title = presets[i].name;
     final selected = widget.current == accent;
@@ -162,7 +89,7 @@ class _AccentThemePickerState extends State<AccentThemePicker> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Stack(children: [
-                  _MiniPlayerPreview(accent: accent),
+                  _MiniPlayerPreview(accent: accent, track: track),
                   if (selected)
                     PositionedDirectional(
                         top: 0, end: 0, child: _SelectedBadge(accent)),
@@ -221,6 +148,7 @@ class _AccentThemePickerState extends State<AccentThemePicker> {
 
   @override
   Widget build(BuildContext context) {
+    final track = SettingsTrackPreview.of(context);
     final scheme = Theme.of(context).colorScheme;
     final selectedIndex = presets.indexWhere((p) => p.color == widget.current);
     // Keep a selected color visible even if it normally lives in the expanded group.
@@ -246,14 +174,14 @@ class _AccentThemePickerState extends State<AccentThemePicker> {
         final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
         return box.maxWidth < 290 || textScale > 1.35
             ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                _featured(0),
+                _featured(0, track),
                 const SizedBox(height: 9),
-                _featured(1)
+                _featured(1, track)
               ])
             : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: _featured(0)),
+                Expanded(child: _featured(0, track)),
                 const SizedBox(width: 9),
-                Expanded(child: _featured(1))
+                Expanded(child: _featured(1, track))
               ]);
       }),
       const SizedBox(height: 13),
@@ -428,64 +356,76 @@ class _UtilityTile extends StatelessWidget {
 }
 
 class _MiniPlayerPreview extends StatelessWidget {
-  const _MiniPlayerPreview({required this.accent});
+  const _MiniPlayerPreview({required this.accent, required this.track});
   final Color accent;
+  final Track track;
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-          child: Container(
-        decoration: BoxDecoration(
-            color: const Color(0xff0c1119),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: accent.withValues(alpha: .30))),
-        padding: const EdgeInsets.all(8),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Now Playing',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w800)),
-          const SizedBox(height: 5),
-          const SizedBox(
-              height: 62,
-              width: double.infinity,
-              child: ClipRRect(
-                  borderRadius: BorderRadius.all(Radius.circular(8)),
-                  child: CustomPaint(painter: _SampleCover()))),
-          const SizedBox(height: 6),
-          const Text('Night Signals',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w800)),
-          const SizedBox(height: 5),
-          LinearProgressIndicator(
-              value: .56,
-              minHeight: 2.5,
-              color: accent,
-              backgroundColor: Colors.white24,
-              borderRadius: BorderRadius.circular(3)),
-          const SizedBox(height: 6),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            const Icon(Icons.skip_previous_rounded,
-                color: Colors.white70, size: 12),
-            const SizedBox(width: 9),
-            Container(
-                width: 23,
-                height: 23,
-                decoration:
-                    BoxDecoration(color: accent, shape: BoxShape.circle),
-                child: const Icon(Icons.play_arrow_rounded,
-                    color: Color(0xff0b1420), size: 16)),
-            const SizedBox(width: 9),
-            const Icon(Icons.skip_next_rounded,
-                color: Colors.white70, size: 12),
-          ]),
-        ]),
-      ));
+        child: Center(
+            child: SizedBox(
+          width: 96,
+          height: 170,
+          child: SettingsPreviewIphone(
+            highlight: accent.withValues(alpha: .7),
+            compact: true,
+            child: ColoredBox(
+              color: const Color(0xff0c1119),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(7, 15, 7, 7),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text('Now Playing',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 8,
+                              fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 4),
+                      SizedBox(
+                          height: 60,
+                          child: ClipRRect(
+                              borderRadius:
+                                  BorderRadius.all(Radius.circular(6)),
+                              child: SettingsPreviewCover(track: track))),
+                      const SizedBox(height: 5),
+                      Text(track.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 7,
+                              fontWeight: FontWeight.w800,
+                              height: 1.12)),
+                      const SizedBox(height: 5),
+                      LinearProgressIndicator(
+                          value: 0,
+                          minHeight: 2,
+                          color: accent,
+                          backgroundColor: Colors.white24,
+                          borderRadius: BorderRadius.circular(3)),
+                      const SizedBox(height: 4),
+                      Center(
+                          child: Container(
+                              width: 20,
+                              height: 20,
+                              decoration: BoxDecoration(
+                                  color: accent, shape: BoxShape.circle),
+                              child: const Icon(Icons.play_arrow_rounded,
+                                  color: Color(0xff0b1420), size: 13))),
+                      const Spacer(),
+                      Center(
+                          child: Container(
+                              width: 26,
+                              height: 2,
+                              decoration: BoxDecoration(
+                                  color: Colors.white38,
+                                  borderRadius: BorderRadius.circular(4)))),
+                    ]),
+              ),
+            ),
+          ),
+        )),
+      );
 }
 
 class AccentThemeDetail extends StatelessWidget {
@@ -505,6 +445,7 @@ class AccentThemeDetail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final track = SettingsTrackPreview.of(context);
     final preset = AppTheme.accentPresets[index];
     final accent = preset.color, displayAccent = _pale(accent);
     final selected = accent == current;
@@ -517,14 +458,44 @@ class AccentThemeDetail extends StatelessWidget {
     final previewAccent =
         LiquidGlassTheme.dockAccentForeground(context, accent);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      ClipRRect(
-          borderRadius: BorderRadius.circular(25),
+      const SizedBox(height: 4),
+      Center(
           child: SizedBox(
-              height: 280,
-              child: Stack(fit: StackFit.expand, children: [
-                const CustomPaint(painter: _SampleCover()),
+              width: 188,
+              height: 373,
+              child: SettingsPreviewIphone(
+                  child: Stack(fit: StackFit.expand, children: [
+                const ColoredBox(color: Color(0xff0a101a)),
+                Positioned(
+                    top: 54,
+                    left: 0,
+                    right: 0,
+                    height: 178,
+                    child: SettingsPreviewCover(track: track)),
+                const Positioned(
+                    top: 10,
+                    left: 14,
+                    right: 14,
+                    child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('9:41',
+                              style:
+                                  TextStyle(color: Colors.white, fontSize: 8)),
+                          Icon(CupertinoIcons.battery_full,
+                              color: Colors.white, size: 12)
+                        ])),
+                Positioned(
+                    bottom: 7,
+                    left: 63,
+                    right: 63,
+                    child: Container(
+                        height: 3,
+                        decoration: BoxDecoration(
+                            color: Colors.white54,
+                            borderRadius: BorderRadius.circular(99)))),
                 const PositionedDirectional(
-                    top: 15,
+                    top: 36,
                     start: 15,
                     end: 15,
                     child: Text('LIQUID GLASS PREVIEW',
@@ -534,7 +505,7 @@ class AccentThemeDetail extends StatelessWidget {
                             letterSpacing: 1.3,
                             color: Colors.white))),
                 PositionedDirectional(
-                    bottom: 69,
+                    bottom: 72,
                     start: 14,
                     end: 14,
                     child: GlassContainer(
@@ -543,44 +514,34 @@ class AccentThemeDetail extends StatelessWidget {
                         child: Padding(
                             padding: const EdgeInsets.all(9),
                             child: Row(children: [
-                              const ClipRRect(
-                                  borderRadius:
-                                      BorderRadius.all(Radius.circular(8)),
-                                  child: SizedBox.square(
-                                      dimension: 35,
-                                      child: CustomPaint(
-                                          painter: _SampleCover()))),
-                              const SizedBox(width: 9),
                               Expanded(
                                   child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                    Text('Night Signals',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w800,
-                                            color: previewForeground)),
-                                    Text('Demo track',
-                                        maxLines: 1,
+                                    Text(track.title,
+                                        maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                             fontSize: 10,
+                                            height: 1.1,
+                                            fontWeight: FontWeight.w800,
+                                            color: previewForeground)),
+                                    Text(track.artist,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                            fontSize: 8,
                                             color: previewForeground.withValues(
                                                 alpha: .81))),
                                   ])),
                               Icon(CupertinoIcons.play_fill,
-                                  color: previewAccent, size: 21),
-                              const SizedBox(width: 9),
-                              Icon(CupertinoIcons.forward_end_fill,
-                                  color: previewForeground, size: 19),
+                                  color: previewAccent, size: 17),
                             ])))),
                 PositionedDirectional(
-                  bottom: 11,
-                  start: 23,
-                  end: 23,
+                  bottom: 17,
+                  start: 9,
+                  end: 9,
                   child: ExcludeSemantics(
                       child: IgnorePointer(
                           child: GlassTabBar.bottom(
@@ -588,7 +549,7 @@ class AccentThemeDetail extends StatelessWidget {
                     horizontalPadding: 0,
                     barHeight: 48,
                     barBorderRadius: 25,
-                    iconSize: 21,
+                    iconSize: 16,
                     selectedIndex: 0,
                     selectedIconColor: previewAccent,
                     onTabSelected: (_) {},
@@ -601,7 +562,7 @@ class AccentThemeDetail extends StatelessWidget {
                     ],
                   ))),
                 ),
-              ]))),
+              ])))),
       const SizedBox(height: 15),
       Text(_descriptions[index],
           style: Theme.of(context)
@@ -609,8 +570,7 @@ class AccentThemeDetail extends StatelessWidget {
               .titleMedium
               ?.copyWith(fontWeight: FontWeight.w800)),
       const SizedBox(height: 4),
-      Text(
-          'Shown in Liquid Glass with sample artwork. Your app style stays the same.',
+      Text('Previewed in Liquid Glass. Your app style stays the same.',
           style: TextStyle(color: scheme.onSurfaceVariant)),
       const SizedBox(height: 17),
       LiquidGlassTheme.glassSurface(

@@ -7,9 +7,11 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/models/player_design.dart';
+import '../../core/models/models.dart';
 import '../../core/services/settings_service.dart';
 import '../../core/utils/beatboss_haptics.dart';
 import '../shared/beatboss_motion.dart';
+import 'settings_track_preview.dart';
 
 const ice = Color(0xff9fcef9);
 const muted = Color(0xffb6c3d4);
@@ -136,14 +138,15 @@ Widget _line({double value = .36, double height = 4}) =>
         borderRadius: BorderRadius.circular(4));
 
 class _PlayerLook extends StatelessWidget {
-  const _PlayerLook({required this.index});
+  const _PlayerLook({required this.index, required this.track});
   final int index;
+  final Track track;
   Widget cover(double height, {double? width, double radius = 0}) => ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: SizedBox(
           width: width ?? double.infinity,
           height: height,
-          child: const CustomPaint(painter: PlayerDesignDemoCover())));
+          child: SettingsPreviewCover(track: track)));
   Widget playback() =>
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
@@ -151,20 +154,32 @@ class _PlayerLook extends StatelessWidget {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                _words('Night Signals', 29, weight: FontWeight.w800),
+                Text(track.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 23,
+                        height: 1.08,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800)),
                 const SizedBox(height: 6),
-                _words('Studio Demo', 14, color: muted)
+                Text(track.artist,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 14, color: muted))
               ])),
           _icon(CupertinoIcons.heart, 22, muted),
           const SizedBox(width: 18),
           _icon(CupertinoIcons.ellipsis, 24, muted)
         ]),
         const SizedBox(height: 20),
-        _line(),
+        _line(value: 0),
         const SizedBox(height: 5),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          _words('1:24', 11, color: muted),
-          _words('−2:29', 11, color: muted)
+          _words('0:00', 11, color: muted),
+          if (track.duration != null && track.duration! > 0)
+            _words(SettingsTrackPreview.time(track.duration!), 11,
+                color: muted),
         ]),
         const SizedBox(height: 21),
         Padding(
@@ -228,9 +243,7 @@ class _PlayerLook extends StatelessWidget {
               child: ImageFiltered(
                   imageFilter: ui.ImageFilter.blur(sigmaX: 30, sigmaY: 30),
                   child: Transform.scale(
-                      scale: 1.30,
-                      child: const CustomPaint(
-                          painter: PlayerDesignDemoCover())))),
+                      scale: 1.30, child: SettingsPreviewCover(track: track)))),
           const DecoratedBox(
               decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -266,8 +279,7 @@ class _PlayerLook extends StatelessWidget {
                           ]),
                       child: ClipRRect(
                           borderRadius: BorderRadius.circular(28),
-                          child: const CustomPaint(
-                              painter: PlayerDesignDemoCover()))))),
+                          child: SettingsPreviewCover(track: track))))),
           Positioned(
               top: 408,
               left: 0,
@@ -304,8 +316,7 @@ class _PlayerLook extends StatelessWidget {
                           ]),
                       child: ClipRRect(
                           borderRadius: BorderRadius.circular(16),
-                          child: const CustomPaint(
-                              painter: PlayerDesignDemoCover()))))),
+                          child: SettingsPreviewCover(track: track))))),
         ],
         Positioned(
             left: 22,
@@ -416,6 +427,7 @@ class _PlayerDesignSettingsPageState extends State<PlayerDesignSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final track = SettingsTrackPreview.of(context);
     final selected = context.select<SettingsService, PlayerDesign>(
         (settings) => settings.playerDesign);
     final design = PlayerDesign.values[_index];
@@ -459,8 +471,17 @@ class _PlayerDesignSettingsPageState extends State<PlayerDesignSettingsPage> {
                   padding: const EdgeInsets.only(top: 16, bottom: 24),
                   children: [
                     Center(
-                        child: _words('Previewing Night Signals', 14,
-                            color: secondary)),
+                        child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Text(
+                                identical(track, SettingsTrackPreview.example)
+                                    ? 'Example: ${track.title}'
+                                    : 'Previewing ${track.title}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                    color: secondary, fontSize: 14)))),
                     const SizedBox(height: 16),
                     // Clip to screen width, but leave room for the cards to drop.
                     ClipRect(
@@ -479,19 +500,15 @@ class _PlayerDesignSettingsPageState extends State<PlayerDesignSettingsPage> {
                             child: AnimatedBuilder(
                               animation: _pager,
                               child: ExcludeSemantics(
-                                child: ClipRRect(
-                                  borderRadius:
-                                      BorderRadius.circular(18 * scale),
                                   child: FittedBox(
-                                    fit: BoxFit.fill,
-                                    child: SizedBox(
-                                        width: 390,
-                                        height: 844,
-                                        child: RepaintBoundary(
-                                            child: _PlayerLook(index: index))),
-                                  ),
-                                ),
-                              ),
+                                fit: BoxFit.fill,
+                                child: SizedBox(
+                                    width: 390,
+                                    height: 844,
+                                    child: RepaintBoundary(
+                                        child: _PlayerLook(
+                                            index: index, track: track))),
+                              )),
                               builder: (context, child) {
                                 final position = _pager.hasClients
                                     ? _pager.page ?? _index.toDouble()
@@ -517,29 +534,16 @@ class _PlayerDesignSettingsPageState extends State<PlayerDesignSettingsPage> {
                                     transform: matrix,
                                     child: Transform.scale(
                                       scale: reduce ? .96 : 1 - .09 * away,
-                                      child: Container(
-                                        width: cardWidth,
-                                        height: cardHeight,
-                                        padding: EdgeInsets.all(4 * scale),
-                                        decoration: BoxDecoration(
-                                          color: navy,
-                                          border: Border.all(
-                                            color: Color.lerp(highlight,
-                                                const Color(0xff4b5364), away)!,
-                                            width: 2 - away,
-                                          ),
-                                          borderRadius:
-                                              BorderRadius.circular(24 * scale),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: highlight.withValues(
-                                                  alpha: .20 * (1 - away)),
-                                              blurRadius: 22,
-                                            )
-                                          ],
-                                        ),
-                                        child: child,
-                                      ),
+                                      child: SizedBox(
+                                          width: cardWidth,
+                                          height: cardHeight,
+                                          child: SettingsPreviewIphone(
+                                            highlight: Color.lerp(
+                                                highlight,
+                                                const Color(0xff717b8b),
+                                                away * .80),
+                                            child: child!,
+                                          )),
                                     ),
                                   ),
                                 );
