@@ -210,11 +210,13 @@ class _ArtworkSwipeDeckState extends State<ArtworkSwipeDeck>
 class PlayerSwipeDismissWrapper extends StatefulWidget {
   final Widget child;
   final VoidCallback onDismiss;
+  final double dragTopCornerRadius;
 
   const PlayerSwipeDismissWrapper({
     super.key,
     required this.child,
     required this.onDismiss,
+    this.dragTopCornerRadius = 0,
   });
 
   @override
@@ -289,7 +291,16 @@ class _PlayerSwipeDismissWrapperState extends State<PlayerSwipeDismissWrapper>
             child: Transform.scale(
               scale: scale,
               alignment: Alignment.topCenter,
-              child: child,
+              child: widget.dragTopCornerRadius > 0
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(widget.dragTopCornerRadius),
+                      ),
+                      // Clip the artwork from the first frame the sheet moves.
+                      clipBehavior: active > 0 ? Clip.antiAlias : Clip.none,
+                      child: child,
+                    )
+                  : child,
             ),
           );
         },
