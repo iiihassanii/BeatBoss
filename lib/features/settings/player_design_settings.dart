@@ -1,0 +1,618 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/models/player_design.dart';
+import '../../core/services/settings_service.dart';
+import '../../core/utils/beatboss_haptics.dart';
+import '../shared/beatboss_motion.dart';
+
+const ice = Color(0xff9fcef9);
+const muted = Color(0xffb6c3d4);
+const navy = Color(0xff0a0d16);
+const playerDesignNames = ['Classic Square', 'Current', 'Reflect'];
+const _descriptions = [
+  'Square cover, clean backdrop.',
+  'Edge-to-edge art with the BeatBoss fade.',
+  'Blurred cover colors behind the controls.'
+];
+
+class PlayerDesignDemoCover extends CustomPainter {
+  const PlayerDesignDemoCover();
+  @override
+  void paint(Canvas canvas, Size s) {
+    final rect = Offset.zero & s;
+    canvas.drawRect(
+        rect,
+        Paint()
+          ..shader = const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xff111d43),
+                Color(0xff21295b),
+                Color(0xff73465d),
+                Color(0xffee967b)
+              ],
+              stops: [
+                0,
+                .34,
+                .70,
+                1
+              ]).createShader(rect));
+    final random = math.Random(1966);
+    for (var i = 0; i < 230; i++) {
+      canvas.drawCircle(
+          Offset(random.nextDouble() * s.width,
+              random.nextDouble() * s.height * .72),
+          (.1 + random.nextDouble() * .7) * s.width / 350,
+          Paint()
+            ..color = const Color(0xffd9ecff)
+                .withValues(alpha: random.nextDouble() * .6));
+    }
+    final moon = Offset(s.width * .58, s.height * .43),
+        r = math.min(s.width, s.height) * .245;
+    canvas.drawCircle(
+        moon,
+        r * 1.58,
+        Paint()
+          ..shader = const RadialGradient(
+                  colors: [Color(0x81FFA789), Color(0x00FFA789)])
+              .createShader(Rect.fromCircle(center: moon, radius: r * 1.58)));
+    canvas.drawCircle(
+        moon,
+        r,
+        Paint()
+          ..shader = const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xfffbc897),
+                Color(0xffeab094),
+                Color(0xffaf667a)
+              ]).createShader(Rect.fromCircle(center: moon, radius: r)));
+    for (var i = 0; i < 16; i++) {
+      final q = i * s.height * .012;
+      final p = Path()
+        ..moveTo(0, s.height * .62 + q)
+        ..cubicTo(s.width * .24, s.height * .77 + q, s.width * .69,
+            s.height * .58 + q, s.width, s.height * .64 + q);
+      canvas.drawPath(
+          p,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = (i == 0 ? 1.5 : .68) * s.width / 350
+            ..color =
+                const Color(0xffb4ddf1).withValues(alpha: .62 - i * .028));
+    }
+    final silhouette = Path()
+      ..moveTo(0, s.height * .84)
+      ..lineTo(s.width * .13, s.height * .798)
+      ..lineTo(s.width * .22, s.height * .812)
+      ..lineTo(s.width * .38, s.height * .768)
+      ..lineTo(s.width * .47, s.height * .793)
+      ..lineTo(s.width * .56, s.height * .77)
+      ..lineTo(s.width * .71, s.height * .827)
+      ..lineTo(s.width * .81, s.height * .798)
+      ..lineTo(s.width, s.height * .833)
+      ..lineTo(s.width, s.height)
+      ..lineTo(0, s.height)
+      ..close();
+    canvas.drawPath(
+        silhouette,
+        Paint()
+          ..shader = const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xfb101c33), Color(0xff090f25)])
+              .createShader(rect));
+  }
+
+  @override
+  bool shouldRepaint(PlayerDesignDemoCover oldDelegate) => false;
+}
+
+Widget _words(String str, double size,
+        {Color color = Colors.white, FontWeight weight = FontWeight.w500}) =>
+    Text(str,
+        style: TextStyle(
+            color: color,
+            fontSize: size,
+            fontWeight: weight,
+            letterSpacing: size > 18 ? -.45 : 0,
+            height: 1.13));
+Widget _icon(IconData data, [double size = 20, Color color = Colors.white]) =>
+    Icon(data, color: color, size: size);
+Widget _line({double value = .36, double height = 4}) =>
+    LinearProgressIndicator(
+        value: value,
+        minHeight: height,
+        color: const Color(0xffbaddff),
+        backgroundColor: const Color(0xff596579),
+        borderRadius: BorderRadius.circular(4));
+
+class _PlayerLook extends StatelessWidget {
+  const _PlayerLook({required this.index});
+  final int index;
+  Widget cover(double height, {double? width, double radius = 0}) => ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: SizedBox(
+          width: width ?? double.infinity,
+          height: height,
+          child: const CustomPaint(painter: PlayerDesignDemoCover())));
+  Widget playback() =>
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                _words('Night Signals', 29, weight: FontWeight.w800),
+                const SizedBox(height: 6),
+                _words('Studio Demo', 14, color: muted)
+              ])),
+          _icon(CupertinoIcons.heart, 22, muted),
+          const SizedBox(width: 18),
+          _icon(CupertinoIcons.ellipsis, 24, muted)
+        ]),
+        const SizedBox(height: 20),
+        _line(),
+        const SizedBox(height: 5),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          _words('1:24', 11, color: muted),
+          _words('−2:29', 11, color: muted)
+        ]),
+        const SizedBox(height: 21),
+        Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _icon(CupertinoIcons.shuffle, 19, muted),
+                  _icon(CupertinoIcons.backward_fill, 29),
+                  GlassContainer(
+                      shape: const LiquidRoundedSuperellipse(borderRadius: 35),
+                      child: SizedBox.square(
+                          dimension: 65,
+                          child: _icon(CupertinoIcons.play_fill, 29, ice))),
+                  _icon(CupertinoIcons.forward_fill, 29),
+                  _icon(CupertinoIcons.repeat, 19, muted),
+                ])),
+        const SizedBox(height: 21),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          _icon(Icons.lyrics_outlined, 20, muted),
+          const SizedBox(width: 15),
+          _words('Lyrics', 12, color: muted),
+          const SizedBox(width: 39),
+          _icon(Icons.queue_music, 22, muted),
+          const SizedBox(width: 13),
+          _words('Queue', 12, color: muted)
+        ]),
+      ]);
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+      color: navy,
+      child: Stack(fit: StackFit.expand, children: [
+        if (index == 1) ...[
+          Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 530,
+              child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (bounds) => const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Colors.white, Colors.white, Colors.transparent],
+                      stops: [0, .77, 1]).createShader(bounds),
+                  child: cover(530))),
+          const Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 105,
+              child: DecoratedBox(
+                  decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0xB4091020), Colors.transparent])))),
+        ],
+        if (index == 2) ...[
+          ClipRect(
+              child: ImageFiltered(
+                  imageFilter: ui.ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+                  child: Transform.scale(
+                      scale: 1.30,
+                      child: const CustomPaint(
+                          painter: PlayerDesignDemoCover())))),
+          const DecoratedBox(
+              decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                Color(0x2A0A1023),
+                Color(0x2B13142D),
+                Color(0xE80A0D16),
+                Color(0xff0a0d16)
+              ],
+                      stops: [
+                0,
+                .41,
+                .78,
+                1
+              ]))),
+          Positioned(
+              top: 107,
+              left: 64,
+              right: 64,
+              child: AspectRatio(
+                  aspectRatio: 1,
+                  child: Container(
+                      decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(30),
+                          boxShadow: const [
+                            BoxShadow(
+                                color: Color(0x8a060b19),
+                                spreadRadius: 6,
+                                blurRadius: 34,
+                                offset: Offset(0, 16))
+                          ]),
+                      child: ClipRRect(
+                          borderRadius: BorderRadius.circular(28),
+                          child: const CustomPaint(
+                              painter: PlayerDesignDemoCover()))))),
+          Positioned(
+              top: 408,
+              left: 0,
+              right: 0,
+              child: Center(
+                  child: Container(
+                      width: 36,
+                      height: 2,
+                      decoration: BoxDecoration(
+                          color: ice.withValues(alpha: .45),
+                          borderRadius: BorderRadius.circular(2))))),
+        ],
+        if (index == 0) ...[
+          const DecoratedBox(
+              decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                      center: Alignment(0, -.3),
+                      radius: .95,
+                      colors: [Color(0xff252c44), navy]))),
+          Positioned(
+              top: 104,
+              left: 39,
+              right: 39,
+              child: AspectRatio(
+                  aspectRatio: 1,
+                  child: Container(
+                      decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: const [
+                            BoxShadow(
+                                color: Colors.black54,
+                                blurRadius: 34,
+                                offset: Offset(0, 18))
+                          ]),
+                      child: ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: const CustomPaint(
+                              painter: PlayerDesignDemoCover()))))),
+        ],
+        Positioned(
+            left: 22,
+            right: 21,
+            top: 15,
+            child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _words('9:41', 12, weight: FontWeight.w800),
+                  Row(children: [
+                    _icon(Icons.signal_cellular_alt, 12),
+                    const SizedBox(width: 3),
+                    _icon(Icons.wifi, 12),
+                    const SizedBox(width: 4),
+                    _icon(Icons.battery_full, 14)
+                  ])
+                ])),
+        Positioned(
+            left: 24,
+            right: 24,
+            top: 46,
+            child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _icon(CupertinoIcons.chevron_down, 20),
+                  Container(
+                      width: 34,
+                      height: 4,
+                      decoration: BoxDecoration(
+                          color: Colors.white54,
+                          borderRadius: BorderRadius.circular(10))),
+                  _icon(Icons.graphic_eq_rounded, 22)
+                ])),
+        Positioned(
+            left: 24,
+            right: 24,
+            bottom: 74,
+            child: index == 2
+                ? GlassContainer(
+                    shape: const LiquidRoundedSuperellipse(borderRadius: 26),
+                    child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 17, 16, 15),
+                        child: playback()))
+                : playback()),
+        Positioned(
+            left: 129,
+            right: 129,
+            bottom: 9,
+            child: Container(
+                height: 4,
+                decoration: BoxDecoration(
+                    color: Colors.white30,
+                    borderRadius: BorderRadius.circular(10)))),
+      ]));
+}
+
+class PlayerDesignSettingsPage extends StatefulWidget {
+  const PlayerDesignSettingsPage({super.key});
+
+  @override
+  State<PlayerDesignSettingsPage> createState() =>
+      _PlayerDesignSettingsPageState();
+}
+
+class _PlayerDesignSettingsPageState extends State<PlayerDesignSettingsPage> {
+  late final PageController _pager;
+  late int _index;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _index = context.read<SettingsService>().playerDesign.index;
+    _pager = PageController(initialPage: _index, viewportFraction: .59);
+  }
+
+  @override
+  void dispose() {
+    _pager.dispose();
+    super.dispose();
+  }
+
+  void _goTo(int index) {
+    if (BeatBossMotion.reduce(context)) {
+      _pager.jumpToPage(index);
+    } else {
+      _pager.animateToPage(index,
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic);
+    }
+  }
+
+  Future<void> _save(PlayerDesign design) async {
+    final settings = context.read<SettingsService>();
+    setState(() => _saving = true);
+    BeatBossHaptics.tap(settings);
+    try {
+      await settings.setPlayerDesign(design);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Could not save the player design. Try again.')));
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = context.select<SettingsService, PlayerDesign>(
+        (settings) => settings.playerDesign);
+    final design = PlayerDesign.values[_index];
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context).colorScheme;
+    final foreground = dark ? Colors.white : theme.onSurface;
+    final secondary = dark ? muted : theme.onSurfaceVariant;
+    final highlight = dark ? ice : theme.primary;
+    final reduce = BeatBossMotion.reduce(context);
+
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        foregroundColor: foreground,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        centerTitle: true,
+        title: Text('Player Design',
+            style: TextStyle(color: foreground, fontWeight: FontWeight.w800)),
+      ),
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: const Alignment(0, -.56),
+            radius: .98,
+            colors: dark
+                ? const [Color(0xff24324b), Color(0xff0b0d15)]
+                : [theme.primaryContainer, theme.surface],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 450),
+              child: LayoutBuilder(builder: (context, bounds) {
+                final cardWidth = math.min(210.0, bounds.maxWidth * 210 / 390);
+                final cardHeight = cardWidth * 424 / 210;
+                final scale = cardWidth / 210;
+                return ListView(
+                  padding: const EdgeInsets.only(top: 16, bottom: 24),
+                  children: [
+                    Center(
+                        child: _words('Previewing Night Signals', 14,
+                            color: secondary)),
+                    const SizedBox(height: 16),
+                    // Clip to screen width, but leave room for the cards to drop.
+                    ClipRect(
+                      child: SizedBox(
+                        height: cardHeight + 24 * scale,
+                        child: PageView.builder(
+                          key: const ValueKey('player-design-carousel'),
+                          clipBehavior: Clip.none,
+                          controller: _pager,
+                          allowImplicitScrolling: true,
+                          itemCount: PlayerDesign.values.length,
+                          onPageChanged: (index) =>
+                              setState(() => _index = index),
+                          itemBuilder: (context, index) => Align(
+                            alignment: const Alignment(0, -.75),
+                            child: AnimatedBuilder(
+                              animation: _pager,
+                              child: ExcludeSemantics(
+                                child: ClipRRect(
+                                  borderRadius:
+                                      BorderRadius.circular(18 * scale),
+                                  child: FittedBox(
+                                    fit: BoxFit.fill,
+                                    child: SizedBox(
+                                        width: 390,
+                                        height: 844,
+                                        child: RepaintBoundary(
+                                            child: _PlayerLook(index: index))),
+                                  ),
+                                ),
+                              ),
+                              builder: (context, child) {
+                                final position = _pager.hasClients
+                                    ? _pager.page ?? _index.toDouble()
+                                    : _index.toDouble();
+                                final distance =
+                                    (position - index).clamp(-1.0, 1.0);
+                                final away = distance.abs();
+                                final matrix = Matrix4.identity();
+                                if (!reduce) {
+                                  matrix.setEntry(3, 2, .0012);
+                                  matrix.rotateY(-distance * .24);
+                                  matrix.rotateZ(-distance * .095);
+                                }
+                                // Only move the card down; keep the approved tilt and perspective.
+                                final drop =
+                                    reduce ? 0.0 : 16 * scale * away * away;
+                                return Transform.translate(
+                                  key: ValueKey(
+                                      'player-design-card-${PlayerDesign.values[index].id}'),
+                                  offset: Offset(0, drop),
+                                  child: Transform(
+                                    alignment: Alignment.center,
+                                    transform: matrix,
+                                    child: Transform.scale(
+                                      scale: reduce ? .96 : 1 - .09 * away,
+                                      child: Container(
+                                        width: cardWidth,
+                                        height: cardHeight,
+                                        padding: EdgeInsets.all(4 * scale),
+                                        decoration: BoxDecoration(
+                                          color: navy,
+                                          border: Border.all(
+                                            color: Color.lerp(highlight,
+                                                const Color(0xff4b5364), away)!,
+                                            width: 2 - away,
+                                          ),
+                                          borderRadius:
+                                              BorderRadius.circular(24 * scale),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: highlight.withValues(
+                                                  alpha: .20 * (1 - away)),
+                                              blurRadius: 22,
+                                            )
+                                          ],
+                                        ),
+                                        child: child,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      for (var i = 0; i < PlayerDesign.values.length; i++)
+                        Semantics(
+                          button: true,
+                          selected: i == _index,
+                          label: 'Preview ${playerDesignNames[i]}',
+                          child: InkWell(
+                            onTap: () => _goTo(i),
+                            borderRadius: BorderRadius.circular(18),
+                            child: SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: Center(
+                                  child: Container(
+                                width: i == _index ? 18 : 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: i == _index
+                                      ? highlight
+                                      : secondary.withValues(alpha: .50),
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                              )),
+                            ),
+                          ),
+                        ),
+                    ]),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Column(children: [
+                        _words(playerDesignNames[_index], 27,
+                            color: foreground, weight: FontWeight.w800),
+                        const SizedBox(height: 8),
+                        Text(_descriptions[_index],
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: secondary, fontSize: 14)),
+                        const SizedBox(height: 17),
+                        FilledButton.icon(
+                          onPressed: selected == design || _saving
+                              ? null
+                              : () => _save(design),
+                          icon: Icon(
+                              selected == design
+                                  ? Icons.check
+                                  : Icons.check_circle_outline,
+                              size: 18),
+                          label: Text(selected == design
+                              ? 'Selected'
+                              : 'Use this design'),
+                          style: FilledButton.styleFrom(
+                              minimumSize: const Size(128, 46),
+                              disabledForegroundColor: secondary),
+                        ),
+                        const SizedBox(height: 13),
+                        _words('Swipe to compare looks', 12, color: secondary),
+                      ]),
+                    ),
+                  ],
+                );
+              }),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

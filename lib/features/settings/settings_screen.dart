@@ -34,6 +34,7 @@ import '../player/widgets/sleep_timer_sheet.dart';
 import 'discord_login_screen.dart';
 import 'accent_theme_previews.dart';
 import 'app_icon_picker.dart';
+import 'player_design_settings.dart';
 import '../../core/utils/beatboss_haptics.dart';
 import '../../core/utils/platform_helper.dart';
 import 'package:silky_scroll/silky_scroll.dart';
@@ -62,6 +63,8 @@ class SettingsScreen extends StatelessWidget {
     final isDark = settings.isDarkMode;
     final isLiquid = settings.uiStyle == AppUiStyle.liquid;
     final strings = AppStrings.of(context);
+    final mobile = defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.android;
     final scheme = Theme.of(context).colorScheme;
     final styleLabel = switch (settings.uiStyle) {
       AppUiStyle.beatboss => strings.uiThemeBeatboss,
@@ -167,6 +170,13 @@ class SettingsScreen extends StatelessWidget {
                           strings.themeAndColors,
                           'Preview and choose the app’s accent color',
                           const _ColorThemeSettingsPage()),
+                      if (isLiquid && mobile)
+                        row(
+                            CupertinoIcons.rectangle_on_rectangle_angled,
+                            const Color(0xFF526AA7),
+                            'Player Design',
+                            playerDesignNames[settings.playerDesign.index],
+                            const PlayerDesignSettingsPage()),
                       if (!kIsWeb &&
                           defaultTargetPlatform == TargetPlatform.iOS)
                         row(
