@@ -1,5 +1,6 @@
 import 'dart:ui' show lerpDouble;
 
+import '../../shared/beatboss_motion.dart';
 import 'package:flutter/material.dart';
 
 /// Where a tap on a miniature cover began, in global logical pixels.
@@ -52,13 +53,13 @@ class _NowPlayingCoverRevealState extends State<NowPlayingCoverReveal>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 335))
-      ..addStatusListener((status) {
-        if (status == AnimationStatus.completed && mounted) {
-          setState(() => _finished = true);
-        }
-      });
+    _controller =
+        AnimationController(vsync: this, duration: BeatBossMotion.cover)
+          ..addStatusListener((status) {
+            if (status == AnimationStatus.completed && mounted) {
+              setState(() => _finished = true);
+            }
+          });
     WidgetsBinding.instance.addPostFrameCallback((_) => _start());
   }
 
@@ -71,8 +72,7 @@ class _NowPlayingCoverRevealState extends State<NowPlayingCoverReveal>
     if (area is! RenderBox ||
         !area.attached ||
         measuredTarget == null ||
-        MediaQuery.disableAnimationsOf(context) ||
-        MediaQuery.accessibleNavigationOf(context)) {
+        BeatBossMotion.reduce(context)) {
       setState(() => _finished = true);
       return;
     }
