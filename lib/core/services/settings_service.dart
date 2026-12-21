@@ -8,6 +8,7 @@ import '../utils/platform_helper.dart'; // compile-time conditional
 import '../utils/custom_font_loader.dart';
 
 import '../models/models.dart';
+import '../models/player_design.dart';
 import '../models/downloaded_playlist.dart';
 import '../models/addon_models.dart';
 import '../theme/app_theme.dart';
@@ -47,6 +48,7 @@ class SettingsService extends ChangeNotifier {
   static const String _keyVisualizerBackdropStyle = 'visualizer_backdrop_style';
   static const String _keyVisualizerCoverPalette = 'visualizer_cover_palette';
   static const String _keyLiquidVoiceOrbCoverPalette = 'liquid_voice_orb_cover_palette';
+  static const String _keyPlayerDesign = 'player_design';
   static const String _keyUseDynamicPlayerColors = 'dynamic_player_colors';
   static const String _keyCompactTrackList = 'compact_track_list';
   static const String _keyPlayerArtRadius = 'player_art_radius';
@@ -362,6 +364,15 @@ class SettingsService extends ChangeNotifier {
   Future<void> setVisualizerColorStrength(double value) async {
     if (!value.isFinite) return;
     await _box.put(_keyVisualizerColorStrength, value.clamp(0.0, 1.0));
+    notifyListeners();
+  }
+
+  PlayerDesign get playerDesign =>
+      PlayerDesign.fromStorage(_box.get(_keyPlayerDesign));
+
+  Future<void> setPlayerDesign(PlayerDesign design) async {
+    if (design == playerDesign) return;
+    await _box.put(_keyPlayerDesign, design.id);
     notifyListeners();
   }
 
