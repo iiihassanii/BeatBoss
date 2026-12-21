@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'beatboss_motion.dart';
 import 'package:provider/provider.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/models/models.dart';
@@ -235,21 +236,15 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
                 : Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      LinearProgressIndicator(
-                        value: _total > 0 ? (_completed + _failed) / _total : 0,
-                        backgroundColor: Colors.grey[200],
-                        valueColor: AlwaysStoppedAnimation(
-                          _finished && _failed == _total
-                              ? Theme.of(context).colorScheme.error
-                              : Theme.of(context).colorScheme.primary,
-                        ),
+                      DownloadCompletionMotion(
+                        progress:
+                            _total > 0 ? (_completed + _failed) / _total : 0,
+                        finished: _finished && !_stopRequested,
+                        failed: _finished && _failed > 0,
+                        label: _stopRequested
+                            ? s.downloadStopped
+                            : (_statusMessage ?? ''),
                       ),
-                      const SizedBox(height: 15),
-                      Text(
-                          _stopRequested
-                              ? s.downloadStopped
-                              : '$_statusMessage',
-                          textAlign: TextAlign.center),
                       const SizedBox(height: 5),
                       Text(s.completedOfTotal(_completed, _total)),
                       if (!_finished && _failed > 0)
