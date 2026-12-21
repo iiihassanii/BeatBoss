@@ -11,9 +11,11 @@ import 'package:beatboss/core/services/local_library_service.dart';
 import 'package:beatboss/core/services/settings_service.dart';
 import 'package:beatboss/core/services/update_service.dart';
 import 'package:beatboss/core/theme/app_theme.dart';
+import 'package:beatboss/core/theme/liquid_theme.dart';
 import 'package:beatboss/core/utils/beatboss_haptics.dart';
 import 'package:beatboss/core/utils/hive/hive_provider.dart';
 import 'package:beatboss/features/player/styles/liquid_players.dart';
+import 'package:beatboss/features/player/widgets/artwork_swipe_deck.dart';
 import 'package:beatboss/features/player/widgets/mini_player_vinyl.dart';
 import 'package:beatboss/features/player/widgets/now_playing_cover_reveal.dart';
 import 'package:beatboss/features/settings/settings_screen.dart';
@@ -676,11 +678,20 @@ void main() {
     player.updateTransport(playing: false);
     await phone(
         tester,
-        Builder(
-            builder: (context) => TextButton(
-                  onPressed: () => showLiquidExpandedPlayer(context),
-                  child: const Text('Open Now Playing'),
-                )));
+        Stack(children: [
+          const SettingsScreen(),
+          Positioned(
+            bottom: 12,
+            left: 0,
+            right: 0,
+            child: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showLiquidExpandedPlayer(context),
+                child: const Text('Open Now Playing'),
+              ),
+            ),
+          ),
+        ]));
     await tester.runAsync(() async {
       final image = FileImage(poster);
       final context = tester.element(find.text('Open Now Playing'));
@@ -719,6 +730,36 @@ void main() {
               .where((widget) => widget.image != null),
           isNotEmpty);
       await capture(tester, 'BeatBoss-Now-Playing-${design.id}');
+      final wrapper = find.byType(PlayerSwipeDismissWrapper);
+      final outerClip = find.descendant(
+        of: wrapper,
+        matching: find.byWidgetPredicate((w) =>
+            w is ClipRRect &&
+            w.borderRadius ==
+                const BorderRadius.vertical(
+                  top: Radius.circular(LiquidGlassTheme.radiusLarge),
+                )),
+      );
+      expect(tester.widget<ClipRRect>(outerClip).clipBehavior, Clip.none);
+      final onset = tester.getTopLeft(outerClip);
+      final gesture = await tester.startGesture(
+          tester.getCenter(find.bySemanticsLabel('Close Now Playing')));
+      await gesture.moveBy(const Offset(0, 24));
+      await gesture.moveBy(const Offset(0, 14));
+      await tester.pump();
+      expect(tester.getTopLeft(outerClip).dy, greaterThan(onset.dy));
+      expect(tester.widget<ClipRRect>(outerClip).clipBehavior, Clip.antiAlias);
+      if (design == PlayerDesign.current) {
+        await capture(tester, 'BeatBoss-Player-Drag-Onset');
+        await gesture.moveBy(const Offset(0, 78));
+        await tester.pump();
+        await capture(tester, 'BeatBoss-Player-Held-Drag');
+      }
+      await gesture.cancel();
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(outerClip), onset);
+      expect(tester.widget<ClipRRect>(outerClip).clipBehavior, Clip.none);
+
       await tester.tap(find.byIcon(CupertinoIcons.play_fill));
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('Close Now Playing'));

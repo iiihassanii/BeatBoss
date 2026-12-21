@@ -202,83 +202,54 @@ void main() {
     await t.pumpWidget(const SizedBox.shrink());
   });
   testWidgets(
-      'sheet holds a freely dragged fraction, restores it and has instant reduced-motion detents',
+      'Lyrics sheet uses its original snap stops and reopens full height',
       (t) async {
     playback.update(lines, 2, 2400);
-    await t.runAsync(() => settings.setTheme('light'));
-    await phone(
-        t,
-        Stack(children: [
-          const Positioned.fill(
-              child: DecoratedBox(
-                  decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                Color(0xffe1efe7),
-                Color(0xff6c9180),
-                Color(0xff2a514a)
-              ])))),
-          const Positioned(
-              top: 35,
-              left: 30,
-              right: 30,
-              child: Text('Now Playing',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 20,
-                      color: Color(0xff18342b)))),
-          Positioned(
-              top: 85,
-              left: 45,
-              right: 45,
-              child: Container(
-                  height: 250,
-                  decoration: BoxDecoration(
-                      gradient: const RadialGradient(
-                          center: Alignment(-.2, -.6),
-                          radius: 1.2,
-                          colors: [
-                            Color(0xffa9e9cc),
-                            Color(0xff407263),
-                            Color(0xff213d42)
-                          ]),
-                      borderRadius: BorderRadius.circular(20)),
-                  child: const Icon(Icons.waves_rounded,
-                      color: Colors.white, size: 54))),
-          const LyricsScreen()
-        ]),
-        dark: false,
-        reduced: true);
-    final handle = find.byKey(const ValueKey('lyrics-sheet-handle'));
+    await t.runAsync(() async {
+      await settings.setTheme('light');
+      // Users upgrading can still have an old saved free-drag position.
+      await Hive.box('beatboss_settings').put('lyrics_sheet_height', .57);
+    });
+    await phone(t, Builder(builder: (context) {
+      return Center(
+          child: FilledButton(
+        onPressed: () => showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (_) => const LyricsScreen(),
+        ),
+        child: const Text('Open Lyrics'),
+      ));
+    }), dark: false);
     final sheet = find.byType(DraggableScrollableSheet);
-    double height() =>
-        t.widget<DraggableScrollableSheet>(sheet).controller!.size;
-    expect(height(), 1);
+    final lyrics = find.byType(LyricsList);
+    await t.tap(find.text('Open Lyrics'));
+    await t.pumpAndSettle();
+    final config = t.widget<DraggableScrollableSheet>(sheet);
+    expect(config.initialChildSize, 1);
+    expect(config.snap, isTrue);
+    expect(config.snapSizes, const [.7, 1.0]);
+    expect(config.shouldCloseOnMinExtent, isTrue);
+    expect(find.text('Line sync'), findsOneWidget);
+    final full = t.getTopLeft(lyrics).dy;
+    await capture(t, 'BeatBoss-Lyrics-Opened-Full');
     await t.timedDrag(
-        handle, const Offset(0, 296), const Duration(milliseconds: 650));
+        lyrics, const Offset(0, 240), const Duration(milliseconds: 1000));
     await t.pumpAndSettle();
-    expect(height(), inExclusiveRange(.54, .79));
-    final chosen = height();
-    await capture(t, 'BeatBoss-Lyrics-Sheet-Free-Position');
-    await t.runAsync(() async {
-      await t.pump(const Duration(milliseconds: 300));
-      await Future<void>.delayed(const Duration(milliseconds: 35));
-    });
-    await t.pumpWidget(const SizedBox.shrink());
-    await t.pump();
-    await t.pumpWidget(host(const LyricsScreen(), dark: false, reduced: true));
+    expect(t.getTopLeft(lyrics).dy - full, closeTo(844 * .30, 2));
+    await capture(t, 'BeatBoss-Lyrics-Original-Snap');
+    await t.tap(find.byTooltip('Close'));
     await t.pumpAndSettle();
-    expect(height(), closeTo(chosen, .01));
-    await t.tap(handle);
-    await t.pump();
-    expect([.70, 1.0], contains(height()));
-    await t.runAsync(() async {
-      await t.pumpWidget(const SizedBox.shrink());
-      await Future<void>.delayed(const Duration(milliseconds: 35));
-    });
+    expect(sheet, findsNothing);
+    await t.tap(find.text('Open Lyrics'));
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(lyrics).dy, full);
+    await t.timedDrag(
+        lyrics, const Offset(0, 510), const Duration(milliseconds: 1000));
+    await t.pumpAndSettle();
+    expect(sheet, findsNothing);
+    expect(Hive.box('beatboss_settings').get('lyrics_sheet_height'), .57);
   });
   testWidgets('Settings keeps the Karaoke Lyrics toggle in custom futures',
       (t) async {
