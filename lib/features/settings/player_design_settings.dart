@@ -12,15 +12,17 @@ import '../../core/services/settings_service.dart';
 import '../../core/utils/beatboss_haptics.dart';
 import '../shared/beatboss_motion.dart';
 import 'settings_track_preview.dart';
+import 'vinyl_design_preview.dart';
 
 const ice = Color(0xff9fcef9);
 const muted = Color(0xffb6c3d4);
 const navy = Color(0xff0a0d16);
-const playerDesignNames = ['Classic Square', 'Current', 'Reflect'];
+const playerDesignNames = ['Classic Square', 'Current', 'Reflect', 'Vinyl'];
 const _descriptions = [
   'Square cover, clean backdrop.',
   'Edge-to-edge art with the BeatBoss fade.',
-  'Blurred cover colors behind the controls.'
+  'Blurred cover colors behind the controls.',
+  'A spinning record with album art and a moving tonearm.'
 ];
 
 class PlayerDesignDemoCover extends CustomPainter {
@@ -506,8 +508,10 @@ class _PlayerDesignSettingsPageState extends State<PlayerDesignSettingsPage> {
                                     width: 390,
                                     height: 844,
                                     child: RepaintBoundary(
-                                        child: _PlayerLook(
-                                            index: index, track: track))),
+                                        child: index == PlayerDesign.vinyl.index
+                                            ? VinylDesignPreview(track: track)
+                                            : _PlayerLook(
+                                                index: index, track: track))),
                               )),
                               builder: (context, child) {
                                 final position = _pager.hasClients
