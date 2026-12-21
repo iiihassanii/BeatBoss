@@ -38,6 +38,7 @@ import '../desktop_fullscreen_player.dart';
 import '../widgets/artwork_swipe_deck.dart';
 import '../widgets/now_playing_cover_reveal.dart';
 import '../widgets/mini_player_vinyl.dart';
+import '../widgets/now_playing_vinyl.dart';
 import '../../../core/utils/beatboss_haptics.dart';
 import '../widgets/actual_shader_backdrop.dart';
 import '../widgets/audio_bend.dart';
@@ -101,15 +102,22 @@ Widget _liquidArtworkBackdrop({
   Widget? videoBackdrop,
   Widget? foregroundScrim,
   PlayerDesign design = PlayerDesign.current,
+  Color? vinylTint,
 }) {
+  final vinyl = design == PlayerDesign.vinyl;
   final useBlur =
       kIsWeb || (!PlatformHelper.isWindows && !PlatformHelper.isLinux);
   return Stack(
     children: [
       Positioned.fill(
-        child: ColoredBox(color: LiquidGlassTheme.scaffoldBackground(isDark)),
+        child: vinyl
+            ? DecoratedBox(
+                decoration:
+                    BoxDecoration(gradient: vinylBackdrop(isDark, vinylTint)))
+            : ColoredBox(color: LiquidGlassTheme.scaffoldBackground(isDark)),
       ),
-      if (design != PlayerDesign.classicSquare &&
+      if (!vinyl &&
+          design != PlayerDesign.classicSquare &&
           (useBlur || design == PlayerDesign.reflect) &&
           imageUrl.isNotEmpty)
         Positioned.fill(
@@ -138,20 +146,22 @@ Widget _liquidArtworkBackdrop({
             ),
           ),
         ),
-      Positioned.fill(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: const Alignment(-0.2, -0.2),
-              radius: 1.35,
-              colors: [
-                glowColor.withValues(alpha: isDark ? 0.22 : 0.14),
-                (isDark ? Colors.black : Colors.white).withValues(alpha: 0.45),
-              ],
+      if (!vinyl)
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: const Alignment(-0.2, -0.2),
+                radius: 1.35,
+                colors: [
+                  glowColor.withValues(alpha: isDark ? 0.22 : 0.14),
+                  (isDark ? Colors.black : Colors.white)
+                      .withValues(alpha: 0.45),
+                ],
+              ),
             ),
           ),
         ),
-      ),
       if (shaderBackdrop != null) Positioned.fill(child: shaderBackdrop),
       // The clip remains transparent until a valid local video is ready.
       // Keep it over the shader, but under the artwork and all player chrome.
@@ -698,9 +708,19 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
     final isDark = settings.isDarkMode;
-    final fg = isDark ? Colors.white : Colors.black;
-    final muted = isDark ? Colors.white60 : Colors.black54;
-    final accent = Theme.of(context).colorScheme.primary;
+    final size = MediaQuery.sizeOf(context);
+    final portrait = size.width <= size.height;
+    final design = portrait ? settings.playerDesign : PlayerDesign.current;
+    final vinyl = design == PlayerDesign.vinyl;
+    final fg = vinyl
+        ? (isDark ? const Color(0xfff4dbbb) : const Color(0xff44232b))
+        : (isDark ? Colors.white : Colors.black);
+    final muted = vinyl
+        ? (isDark ? const Color(0xffd2b8ac) : const Color(0xff6b4151))
+        : (isDark ? Colors.white60 : Colors.black54);
+    final accent = vinyl
+        ? (isDark ? const Color(0xfff3a7a7) : const Color(0xff923449))
+        : Theme.of(context).colorScheme.primary;
     final player = context.read<AudioPlayerService>();
 
     final snap = context.select<
@@ -734,14 +754,11 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
       imageUrl: track.displayImage,
       enabled:
           settings.useDynamicPlayerColors || settings.visualizerArtworkGradient,
-      builder: (context, artScheme, _) {
+      builder: (context, artScheme, artworkScheme) {
         final routePad = MediaQuery.viewPaddingOf(context);
         final effectiveTop = (topInset > 0 ? topInset : routePad.top) + 22.0;
         final effectiveBottom =
             (bottomInset > 0 ? bottomInset : routePad.bottom) + 14.0;
-        final size = MediaQuery.sizeOf(context);
-        final portrait = size.width <= size.height;
-        final design = portrait ? settings.playerDesign : PlayerDesign.current;
         final reflect = design == PlayerDesign.reflect;
         final usePreset = settings.visualizerArtworkGradient;
         final audioReactive = usePreset && settings.visualizerBackgroundBend;
@@ -753,6 +770,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
             design: design,
             imageUrl: track.displayImage,
             glowColor: artScheme.primary,
+            vinylTint: artworkScheme?.primary,
             isDark: isDark,
             shaderBackdrop: usePreset
                 ? AudioBendDriver(
@@ -779,7 +797,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
               playing: snap.isPlaying,
               isDark: isDark,
             ),
-            foregroundScrim: usePreset
+            foregroundScrim: usePreset || vinyl
                 ? IgnorePointer(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
@@ -1067,6 +1085,35 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                           ),
                                         ),
                                       )
+                                    else if (vinyl)
+                                      Positioned.fill(
+                                        top: headerTop + 52,
+                                        bottom: 10,
+                                        left: 17,
+                                        right: 17,
+                                        child: ArtworkSwipeDeck(
+                                          trackKey: track.id,
+                                          onNext: player.nextTrack,
+                                          onPrevious: player.previousTrack,
+                                          child: Center(
+                                            child: RepaintBoundary(
+                                              key: coverTarget,
+                                              child: NowPlayingVinyl(
+                                                key: ValueKey(
+                                                    'liquid-vinyl-${track.id}'),
+                                                playing: visible &&
+                                                    snap.isPlaying &&
+                                                    !snap.isBuffering,
+                                                artwork: _liquidArt(
+                                                    track.displayImage,
+                                                    118,
+                                                    0,
+                                                    isDark),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      )
                                     else
                                       Positioned.fill(
                                         top: headerTop + 49,
@@ -1141,26 +1188,27 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                           },
                                         ),
                                       ),
-                                    const Positioned(
-                                      left: 0,
-                                      right: 0,
-                                      top: 0,
-                                      height: 120,
-                                      child: IgnorePointer(
-                                        child: DecoratedBox(
-                                          decoration: BoxDecoration(
-                                            gradient: LinearGradient(
-                                              begin: Alignment.topCenter,
-                                              end: Alignment.bottomCenter,
-                                              colors: [
-                                                Color(0x99000000),
-                                                Colors.transparent
-                                              ],
+                                    if (!vinyl)
+                                      const Positioned(
+                                        left: 0,
+                                        right: 0,
+                                        top: 0,
+                                        height: 120,
+                                        child: IgnorePointer(
+                                          child: DecoratedBox(
+                                            decoration: BoxDecoration(
+                                              gradient: LinearGradient(
+                                                begin: Alignment.topCenter,
+                                                end: Alignment.bottomCenter,
+                                                colors: [
+                                                  Color(0x99000000),
+                                                  Colors.transparent
+                                                ],
+                                              ),
                                             ),
                                           ),
                                         ),
                                       ),
-                                    ),
                                     Positioned(
                                       left: 12,
                                       right: 12,
@@ -1183,7 +1231,9 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                                     width: 38,
                                                     height: 4,
                                                     decoration: BoxDecoration(
-                                                        color: Colors.white70,
+                                                        color: vinyl
+                                                            ? muted
+                                                            : Colors.white70,
                                                         borderRadius:
                                                             BorderRadius
                                                                 .circular(2)),
@@ -1203,9 +1253,11 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                                       builder: (_) =>
                                                           const VisualizerScreen()),
                                                 ),
-                                                icon: const Icon(
+                                                icon: Icon(
                                                     Icons.graphic_eq_rounded,
-                                                    color: Colors.white),
+                                                    color: vinyl
+                                                        ? fg
+                                                        : Colors.white),
                                               ),
                                             ),
                                         ],
@@ -1271,10 +1323,16 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                       ],
                                     ),
                                     const SizedBox(height: 14),
-                                    _LiquidSlider(
-                                        player: player,
-                                        duration: snap.duration,
-                                        muted: muted),
+                                    SliderTheme(
+                                      data: SliderTheme.of(context).copyWith(
+                                        activeTrackColor: vinyl ? accent : null,
+                                        thumbColor: vinyl ? accent : null,
+                                      ),
+                                      child: _LiquidSlider(
+                                          player: player,
+                                          duration: snap.duration,
+                                          muted: muted),
+                                    ),
                                     const SizedBox(height: 18),
                                     FittedBox(
                                       fit: BoxFit.scaleDown,
