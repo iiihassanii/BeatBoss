@@ -16,6 +16,7 @@ import '../core/theme/app_theme.dart';
 import '../core/theme/aurora_icons.dart';
 import '../core/theme/monolith_theme.dart';
 import '../core/theme/mornye_theme.dart';
+import '../core/theme/liquid_theme.dart';
 import '../core/utils/app_toast.dart';
 import '../core/services/audio_player_service.dart';
 import '../core/services/settings_service.dart';
@@ -873,6 +874,9 @@ class _AppShellState extends State<AppShell> {
 
   Widget _buildLiquidBottomBar(
       bool isDark, int activeIndex, double bottomInset) {
+    final dockTint = context.select<SettingsService, double>((s) => s.liquidDockTint);
+    final tintSettings = LiquidGlassTheme.dockTintSettings(context,
+      accent: Theme.of(context).colorScheme.primary, amount: dockTint);
     final s = AppStrings.of(context);
     final player = context.read<AudioPlayerService>();
     final currentTrack =
@@ -921,6 +925,7 @@ class _AppShellState extends State<AppShell> {
 
                 final tabBar = LiquidDockTabs(
                   selectedIndex: safeTab,
+                  tintSettings: tintSettings,
                   onTabSelected: (tabIdx) => _onNavTap(navIndices[tabIdx]),
                 );
 
@@ -936,6 +941,7 @@ class _AppShellState extends State<AppShell> {
                         height: pillHeight,
                         child: showCompactBtn
                             ? GlassButton(
+                                settings: tintSettings,
                                 width: pillWidth,
                                 height: pillHeight,
                                 icon: Icon(tabIcons[safeTab]),
@@ -1407,7 +1413,9 @@ class BackIntent extends Intent {
 /// The Liquid dock uses four centered icons; the route names stay available to
 /// VoiceOver and TalkBack without taking up visual space in the bar.
 class LiquidDockTabs extends StatelessWidget {
-  const LiquidDockTabs({super.key, required this.selectedIndex, required this.onTabSelected});
+  const LiquidDockTabs({super.key, required this.selectedIndex,
+    required this.onTabSelected, this.tintSettings});
+  final LiquidGlassSettings? tintSettings;
   final int selectedIndex;
   final ValueChanged<int> onTabSelected;
 
@@ -1415,6 +1423,9 @@ class LiquidDockTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
     return GlassTabBar.bottom(
+      settings: tintSettings,
+      selectedIconColor: tintSettings == null ? null : LiquidGlassTheme.dockAccentForeground(
+        context, Theme.of(context).colorScheme.primary),
       verticalPadding: 0,
       horizontalPadding: 0,
       iconSize: 25,
