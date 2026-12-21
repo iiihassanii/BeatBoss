@@ -1,0 +1,15 @@
+/// Layout of the Liquid Glass Now Playing screen in portrait.
+enum PlayerDesign {
+  classicSquare('classic_square'),
+  current('current'),
+  reflect('reflect');
+
+  const PlayerDesign(this.id);
+  final String id;
+
+  static PlayerDesign fromStorage(Object? id) => switch (id) {
+        'classic_square' => PlayerDesign.classicSquare,
+        'reflect' => PlayerDesign.reflect,
+        _ => PlayerDesign.current,
+      };
+}
