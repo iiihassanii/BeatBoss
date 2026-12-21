@@ -32,6 +32,7 @@ import '../../core/theme/monolith_theme.dart';
 import '../../core/theme/mornye_theme.dart';
 import '../player/widgets/sleep_timer_sheet.dart';
 import 'discord_login_screen.dart';
+import 'accent_theme_previews.dart';
 import 'app_icon_picker.dart';
 import '../../core/utils/beatboss_haptics.dart';
 import '../../core/utils/platform_helper.dart';
@@ -163,8 +164,8 @@ class SettingsScreen extends StatelessWidget {
                       row(
                           CupertinoIcons.circle_lefthalf_fill,
                           const Color(0xFFAE396B),
-                          'Color themes',
-                          'Choose the app’s accent color',
+                          strings.themeAndColors,
+                          'Preview and choose the app’s accent color',
                           const _ColorThemeSettingsPage()),
                       if (!kIsWeb &&
                           defaultTargetPlatform == TargetPlatform.iOS)
@@ -970,6 +971,7 @@ class _ColorThemeSettingsPage extends StatelessWidget {
             enableAlpha: false,
             hexInputBar: true,
             pickerAreaHeightPercent: 0.7,
+            portraitOnly: true,
           ),
         ),
         actions: [
@@ -989,76 +991,102 @@ class _ColorThemeSettingsPage extends StatelessWidget {
     );
   }
 
+  String _fontName(SettingsService settings) {
+    final family = settings.fontFamily;
+    if (family == null && settings.uiStyle == AppUiStyle.liquid) {
+      return 'Google Sans Flex';
+    }
+    for (final preset in SettingsService.builtInFonts) {
+      if (preset.family == family) return preset.label;
+    }
+    for (final font in settings.customFonts) {
+      if (font.family == family) return font.name;
+    }
+    return family ?? 'System Default';
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
-    final scheme = Theme.of(context).colorScheme;
+    final strings = AppStrings.of(context);
     final current = Color(settings.accentColorValue);
-    final isCustom = !AppTheme.accentPresets.any((p) => p.color == current);
-    return _SettingsPageScaffold(title: 'Color themes', children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(5, 0, 5, 16),
-        child: Text(
-            'Change the accent across BeatBoss. Now Playing can still use colors from album art.',
-            style: TextStyle(color: scheme.onSurfaceVariant, height: 1.4)),
+    return _SettingsPageScaffold(title: strings.themeAndColors, children: [
+      AccentThemePicker(
+        current: current,
+        fontLabel: strings.appFont,
+        fontValue: _fontName(settings),
+        onFont: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => const _AppearanceSettingsPage(fontsOnly: true),
+        )),
+        onCustom: () => _showCustomAccentPicker(context, settings, current),
+        onPreview: (index) =>
+            Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => _AccentThemeDetailPage(index: index),
+        )),
       ),
-      _SettingsSection(
-          title: 'Presets',
-          isDark: settings.isDarkMode,
-          children: [
-            for (final preset in AppTheme.accentPresets)
-              Semantics(
-                selected: preset.color == current,
-                child: ListTile(
-                  leading: _AccentSwatch(color: preset.color),
-                  title: Text(preset.name),
-                  trailing: preset.color == current
-                      ? Icon(CupertinoIcons.check_mark, color: scheme.primary)
-                      : null,
-                  onTap: () {
-                    if (preset.color == current) return;
-                    BeatBossHaptics.tap(settings);
-                    settings.setAccentColor(preset.color.toARGB32());
-                  },
-                ),
-              ),
-            ListTile(
-              leading: isCustom
-                  ? _AccentSwatch(color: current)
-                  : const Icon(CupertinoIcons.eyedropper),
-              title: const Text('Custom color'),
-              trailing: const Icon(CupertinoIcons.chevron_forward, size: 15),
-              onTap: () => _showCustomAccentPicker(context, settings, current),
-            ),
-          ]),
     ]);
   }
 }
 
-class _AccentSwatch extends StatelessWidget {
-  const _AccentSwatch({required this.color});
-  final Color color;
+class _AccentThemeDetailPage extends StatefulWidget {
+  const _AccentThemeDetailPage({required this.index});
+  final int index;
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: 29,
-        height: 29,
-        decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: color,
-            border: Border.all(
-                color: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: .25))),
-      );
+  State<_AccentThemeDetailPage> createState() => _AccentThemeDetailPageState();
+}
+
+class _AccentThemeDetailPageState extends State<_AccentThemeDetailPage> {
+  bool _saving = false;
+  double? _draftTint;
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsService>();
+    final preset = AppTheme.accentPresets[widget.index];
+    return _SettingsPageScaffold(title: preset.name, children: [
+      AccentThemeDetail(
+        index: widget.index,
+        current: Color(settings.accentColorValue),
+        savedTint: settings.liquidDockTint,
+        tint: _draftTint ?? settings.liquidDockTint,
+        onTintChanged:
+            _saving ? null : (value) => setState(() => _draftTint = value),
+        onApply: _saving
+            ? null
+            : () async {
+                setState(() => _saving = true);
+                BeatBossHaptics.tap(settings);
+                try {
+                  await settings.applyAccentTheme(preset.color.toARGB32(),
+                      _draftTint ?? settings.liquidDockTint);
+                  if (context.mounted &&
+                      ModalRoute.of(context)?.isCurrent == true) {
+                    Navigator.of(context).pop();
+                  }
+                } catch (_) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                          content: Text('Could not save the theme settings.')),
+                    );
+                  }
+                } finally {
+                  if (mounted) setState(() => _saving = false);
+                }
+              },
+      ),
+    ]);
+  }
 }
 
 // ========== APPEARANCE SUBPAGE ==========
 
 class _AppearanceSettingsPage extends StatefulWidget {
-  const _AppearanceSettingsPage({this.advanced = false});
+  const _AppearanceSettingsPage(
+      {this.advanced = false, this.fontsOnly = false});
   final bool advanced;
+  final bool fontsOnly;
 
   @override
   State<_AppearanceSettingsPage> createState() =>
@@ -1100,11 +1128,87 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
     }
   }
 
+  Widget _appFontPanel(AppStrings s, SettingsService settings, bool isDark) =>
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  s.appFont,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.white : Colors.black,
+                  ),
+                ),
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: _importingFont
+                      ? null
+                      : () => _pickAndImportFont(settings),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  ),
+                  icon: _importingFont
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.add_rounded, size: 17),
+                  label: Text(
+                    _importingFont ? 'Importing...' : s.importFont,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final preset in SettingsService.builtInFonts)
+                  _FontOptionCard(
+                    label: preset.label,
+                    fontFamily: preset.family,
+                    selected: settings.fontFamily == preset.family,
+                    isDark: isDark,
+                    onTap: () => settings.setFontFamily(preset.family),
+                  ),
+                for (final custom in settings.customFonts)
+                  _FontOptionCard(
+                    label: custom.name,
+                    fontFamily: custom.family,
+                    selected: settings.fontFamily == custom.family,
+                    isDark: isDark,
+                    onTap: () => settings.setFontFamily(custom.family),
+                    onDelete: () => settings.removeCustomFont(custom.family),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
     final s = AppStrings.of(context);
     final isDark = settings.isDarkMode;
+
+    if (widget.fontsOnly) {
+      return _SettingsPageScaffold(title: s.appFont, children: [
+        _SettingsSection(
+            title: s.appFont,
+            isDark: isDark,
+            children: [_appFontPanel(s, settings, isDark)]),
+      ]);
+    }
 
     return _SettingsPageScaffold(
       title: widget.advanced ? 'Display & player' : s.appearance,
@@ -1356,73 +1460,7 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
                 color: (isDark ? Colors.white : Colors.black)
                     .withValues(alpha: 0.06),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          s.appFont,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.white : Colors.black,
-                          ),
-                        ),
-                        const Spacer(),
-                        TextButton.icon(
-                          onPressed: _importingFont
-                              ? null
-                              : () => _pickAndImportFont(settings),
-                          style: TextButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 6),
-                          ),
-                          icon: _importingFont
-                              ? const SizedBox(
-                                  width: 14,
-                                  height: 14,
-                                  child:
-                                      CircularProgressIndicator(strokeWidth: 2),
-                                )
-                              : const Icon(Icons.add_rounded, size: 17),
-                          label: Text(
-                            _importingFont ? 'Importing...' : s.importFont,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final preset in SettingsService.builtInFonts)
-                          _FontOptionCard(
-                            label: preset.label,
-                            fontFamily: preset.family,
-                            selected: settings.fontFamily == preset.family,
-                            isDark: isDark,
-                            onTap: () => settings.setFontFamily(preset.family),
-                          ),
-                        for (final custom in settings.customFonts)
-                          _FontOptionCard(
-                            label: custom.name,
-                            fontFamily: custom.family,
-                            selected: settings.fontFamily == custom.family,
-                            isDark: isDark,
-                            onTap: () => settings.setFontFamily(custom.family),
-                            onDelete: () =>
-                                settings.removeCustomFont(custom.family),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
+              _appFontPanel(s, settings, isDark),
             ],
           ),
           const SizedBox(height: 20),
@@ -3970,7 +4008,8 @@ class _FontOptionCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
+              Flexible(
+                  child: Text(
                 label,
                 style: TextStyle(
                   fontFamily: fontFamily,
@@ -3980,7 +4019,7 @@ class _FontOptionCard extends StatelessWidget {
                       ? accent
                       : (isDark ? Colors.white : Colors.black87),
                 ),
-              ),
+              )),
               if (onDelete != null) ...[
                 const SizedBox(width: 4),
                 InkWell(
