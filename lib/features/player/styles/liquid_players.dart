@@ -39,6 +39,7 @@ import '../widgets/artwork_swipe_deck.dart';
 import '../widgets/now_playing_cover_reveal.dart';
 import '../widgets/mini_player_vinyl.dart';
 import '../widgets/now_playing_vinyl.dart';
+import '../widgets/reflect_appearance.dart';
 import '../../../core/utils/beatboss_haptics.dart';
 import '../widgets/actual_shader_backdrop.dart';
 import '../widgets/audio_bend.dart';
@@ -104,6 +105,13 @@ Widget _liquidArtworkBackdrop({
   PlayerDesign design = PlayerDesign.current,
   Color? vinylTint,
 }) {
+  if (design == PlayerDesign.reflect) {
+    return Stack(fit: StackFit.expand, children: [
+      ReflectArtworkBackdrop(imageUrl: imageUrl, dark: isDark),
+      if (videoBackdrop != null) Positioned.fill(child: videoBackdrop),
+      child,
+    ]);
+  }
   final vinyl = design == PlayerDesign.vinyl;
   final useBlur =
       kIsWeb || (!PlatformHelper.isWindows && !PlatformHelper.isLinux);
@@ -118,31 +126,22 @@ Widget _liquidArtworkBackdrop({
       ),
       if (!vinyl &&
           design != PlayerDesign.classicSquare &&
-          (useBlur || design == PlayerDesign.reflect) &&
+          useBlur &&
           imageUrl.isNotEmpty)
         Positioned.fill(
           child: ImageFiltered(
             imageFilter: ImageFilter.blur(
-              sigmaX: design == PlayerDesign.reflect ? 36 : 56,
-              sigmaY: design == PlayerDesign.reflect ? 36 : 56,
+              sigmaX: 56,
+              sigmaY: 56,
             ),
             child: Opacity(
-              opacity: design == PlayerDesign.reflect
-                  ? (isDark ? .72 : .53)
-                  : (isDark ? .50 : .30),
-              child: design == PlayerDesign.reflect
-                  ? AppArtworkImage(
-                      imageUrl: imageUrl,
-                      fit: BoxFit.cover,
-                      memCacheWidth: 160,
-                      errorWidget: (_, __, ___) => const SizedBox.shrink(),
-                    )
-                  : CachedNetworkImage(
-                      imageUrl: imageUrl,
-                      fit: BoxFit.cover,
-                      memCacheWidth: 160,
-                      errorWidget: (_, __, ___) => const SizedBox.shrink(),
-                    ),
+              opacity: isDark ? .50 : .30,
+              child: CachedNetworkImage(
+                imageUrl: imageUrl,
+                fit: BoxFit.cover,
+                memCacheWidth: 160,
+                errorWidget: (_, __, ___) => const SizedBox.shrink(),
+              ),
             ),
           ),
         ),
@@ -169,33 +168,6 @@ Widget _liquidArtworkBackdrop({
       if (foregroundScrim != null) Positioned.fill(child: foregroundScrim),
       child,
     ],
-  );
-}
-
-Widget _reflectControls(BuildContext context, bool isDark, Widget child) {
-  final highContrast = MediaQuery.highContrastOf(context);
-  final radius = BorderRadius.circular(26);
-  final surface = DecoratedBox(
-    decoration: BoxDecoration(
-      borderRadius: radius,
-      color: (isDark ? const Color(0xff121722) : const Color(0xfff6f8fc))
-          .withValues(alpha: highContrast ? 1 : .79),
-      border: Border.all(color: isDark ? Colors.white24 : Colors.black12),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      child: child,
-    ),
-  );
-  return ClipRRect(
-    key: const ValueKey('reflect-controls'),
-    borderRadius: radius,
-    child: highContrast
-        ? surface
-        : BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-            child: surface,
-          ),
   );
 }
 
@@ -707,20 +679,27 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
-    final isDark = settings.isDarkMode;
     final size = MediaQuery.sizeOf(context);
     final portrait = size.width <= size.height;
     final design = portrait ? settings.playerDesign : PlayerDesign.current;
     final vinyl = design == PlayerDesign.vinyl;
+    final reflect = design == PlayerDesign.reflect;
+    final isDark = settings.isDarkMode;
     final fg = vinyl
         ? (isDark ? const Color(0xfff4dbbb) : const Color(0xff44232b))
-        : (isDark ? Colors.white : Colors.black);
+        : reflect
+            ? reflectForeground(isDark)
+            : (isDark ? Colors.white : Colors.black);
     final muted = vinyl
         ? (isDark ? const Color(0xffd2b8ac) : const Color(0xff6b4151))
-        : (isDark ? Colors.white60 : Colors.black54);
+        : reflect
+            ? reflectMuted(isDark)
+            : (isDark ? Colors.white60 : Colors.black54);
     final accent = vinyl
         ? (isDark ? const Color(0xfff3a7a7) : const Color(0xff923449))
-        : Theme.of(context).colorScheme.primary;
+        : reflect
+            ? reflectAccent(isDark)
+            : Theme.of(context).colorScheme.primary;
     final player = context.read<AudioPlayerService>();
 
     final snap = context.select<
@@ -752,15 +731,14 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
 
     return ArtworkTheme.withPalette(
       imageUrl: track.displayImage,
-      enabled:
-          settings.useDynamicPlayerColors || settings.visualizerArtworkGradient,
+      enabled: !reflect &&
+          (settings.useDynamicPlayerColors || settings.visualizerArtworkGradient),
       builder: (context, artScheme, artworkScheme) {
         final routePad = MediaQuery.viewPaddingOf(context);
         final effectiveTop = (topInset > 0 ? topInset : routePad.top) + 22.0;
         final effectiveBottom =
             (bottomInset > 0 ? bottomInset : routePad.bottom) + 14.0;
-        final reflect = design == PlayerDesign.reflect;
-        final usePreset = settings.visualizerArtworkGradient;
+        final usePreset = !reflect && settings.visualizerArtworkGradient;
         final audioReactive = usePreset && settings.visualizerBackgroundBend;
         final visible = ModalRoute.isCurrentOf(context) ?? true;
         final tint = isDark ? Colors.black : Colors.white;
@@ -1118,8 +1096,8 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                       Positioned.fill(
                                         top: headerTop + 49,
                                         bottom: 15,
-                                        left: reflect ? 41 : 29,
-                                        right: reflect ? 41 : 29,
+                                        left: reflect ? 64 : 29,
+                                        right: reflect ? 64 : 29,
                                         child: LayoutBuilder(
                                           builder: (context, artBounds) {
                                             final artSize = math.min(
@@ -1138,12 +1116,16 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                                     borderRadius:
                                                         BorderRadius.circular(
                                                             radius),
-                                                    boxShadow: const [
-                                                      BoxShadow(
-                                                          color: Colors.black38,
-                                                          blurRadius: 22,
-                                                          offset: Offset(0, 10))
-                                                    ],
+                                                    boxShadow: reflect
+                                                        ? const [BoxShadow(
+                                                            color: Color(0x8a060b19),
+                                                            spreadRadius: 6,
+                                                            blurRadius: 34,
+                                                            offset: Offset(0, 16))]
+                                                        : const [BoxShadow(
+                                                            color: Colors.black38,
+                                                            blurRadius: 22,
+                                                            offset: Offset(0, 10))],
                                                   ),
                                                   child: ArtworkSwipeDeck(
                                                     trackKey: track.id,
@@ -1188,7 +1170,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                           },
                                         ),
                                       ),
-                                    if (!vinyl)
+                                    if (!vinyl && !reflect)
                                       const Positioned(
                                         left: 0,
                                         right: 0,
@@ -1231,7 +1213,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                                     width: 38,
                                                     height: 4,
                                                     decoration: BoxDecoration(
-                                                        color: vinyl
+                                                        color: vinyl || reflect
                                                             ? muted
                                                             : Colors.white70,
                                                         borderRadius:
@@ -1255,7 +1237,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                                 ),
                                                 icon: Icon(
                                                     Icons.graphic_eq_rounded,
-                                                    color: vinyl
+                                                    color: vinyl || reflect
                                                         ? fg
                                                         : Colors.white),
                                               ),
@@ -1325,8 +1307,8 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                     const SizedBox(height: 14),
                                     SliderTheme(
                                       data: SliderTheme.of(context).copyWith(
-                                        activeTrackColor: vinyl ? accent : null,
-                                        thumbColor: vinyl ? accent : null,
+                                        activeTrackColor: vinyl || reflect ? accent : null,
+                                        thumbColor: vinyl || reflect ? accent : null,
                                       ),
                                       child: _LiquidSlider(
                                           player: player,
@@ -1384,7 +1366,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                                               .pause_fill
                                                           : CupertinoIcons
                                                               .play_fill,
-                                                      color: fg,
+                                                      color: reflect ? accent : fg,
                                                       size: 38,
                                                     ),
                                             ),
@@ -1446,8 +1428,11 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                     ),
                                   ]);
                                   return reflect
-                                      ? _reflectControls(
-                                          context, isDark, controls)
+                                      ? ReflectControlsPanel(
+                                          key: const ValueKey('reflect-controls'),
+                                          dark: isDark,
+                                          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                                          child: controls)
                                       : controls;
                                 }),
                               ),
