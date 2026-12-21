@@ -180,7 +180,7 @@ void main() {
   testWidgets('Settings expose everyday choices and preserve advanced settings',
       (tester) async {
     await phone(tester, const SettingsScreen());
-    expect(find.text('Color themes'), findsOneWidget);
+    expect(find.text('Theme & Colors'), findsOneWidget);
     expect(find.text('App icon'), findsOneWidget);
     expect(find.text('Audio Output Driver'), findsNothing);
     expect(find.text('custom futures'), findsNothing);
@@ -364,6 +364,35 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('all presets, custom accent and App Font still work',
+      (tester) async {
+    await phone(tester, const SettingsScreen(), size: const Size(320, 720));
+    await tester.tap(find.text('Theme & Colors'));
+    await tester.pumpAndSettle();
+    Future<void> reveal(String text) async {
+      await tester.scrollUntilVisible(find.text(text), 180,
+          scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+    }
+
+    await reveal('All 13 accent colors');
+    await tester.tap(find.text('All 13 accent colors'));
+    await tester.pumpAndSettle();
+    await reveal('Monolith Red');
+    expect(find.text('Monolith Red'), findsOneWidget);
+    await reveal('Custom color');
+    await tester.tap(find.text('Custom color'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    Navigator.of(tester.element(find.byType(AlertDialog))).pop();
+    await tester.pumpAndSettle();
+    await reveal('App Font');
+    await tester.tap(find.text('App Font'));
+    await tester.pumpAndSettle();
+    expect(find.text('Manrope'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
       'preset color applies across Liquid theme and haptics respect the toggle',
       (tester) async {
@@ -373,13 +402,36 @@ void main() {
       return null;
     });
     await phone(tester, const SettingsScreen());
-    await tester.tap(find.text('Color themes'));
+    await tester.tap(find.text('Theme & Colors'));
     await tester.pumpAndSettle();
+    expect(find.text('Clear'), findsNothing);
+    expect(find.text('Spotify Green'), findsOneWidget);
+    await capture(tester, 'BeatBoss-Theme-Picker-Verified');
     await tester.tap(find.text('Electric Blue'));
+    await tester.pumpAndSettle();
+    expect(settings.accentColorValue, 0xFF1DB954);
+    expect(find.text('LIQUID GLASS PREVIEW'), findsOneWidget);
+    expect(find.text('Glass tint'), findsOneWidget);
+    expect(settings.liquidDockTint, 0);
+    await capture(tester, 'BeatBoss-Theme-Detail-Dark-Clear');
+    final slider = find.byType(Slider);
+    await tester.tapAt(tester.getCenter(slider) +
+        Offset(tester.getSize(slider).width * .4, 0));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Slider>(slider).value, greaterThan(.8));
+    expect(settings.liquidDockTint, 0);
+    await capture(tester, 'BeatBoss-Theme-Detail-Dark-Tinted');
+    await tester.tap(find.text('Use Electric Blue'));
     await tester
         .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
     await tester.pumpAndSettle();
     expect(settings.accentColorValue, 0xFF3B82F6);
+    expect(settings.uiStyle, AppUiStyle.liquid);
+    expect(settings.useDynamicPlayerColors, isTrue);
+    expect(settings.liquidDockTint, greaterThan(.8));
+    expect(Hive.box('beatboss_settings').get('liquid_dock_tint'),
+        settings.liquidDockTint);
+    expect(find.text('Use Electric Blue'), findsNothing);
     expect(
         Theme.of(tester.element(find.text('Electric Blue')))
             .colorScheme
@@ -472,5 +524,29 @@ void main() {
     expect(bar.minHeight, 2.5);
     expect(tester.takeException(), isNull);
     await capture(tester, 'BeatBoss-Mini-Player-Progress');
+  });
+  testWidgets('light preview preserves contrast and backs out without saving',
+      (tester) async {
+    await tester.runAsync(() => settings.setTheme('light'));
+    await phone(tester, const SettingsScreen());
+    await tester.tap(find.text('Theme & Colors'));
+    await tester.pumpAndSettle();
+    await capture(tester, 'BeatBoss-Theme-Picker-Light');
+    await tester.tap(find.text('Spotify Green'));
+    await tester.pumpAndSettle();
+    final slider = find.byType(Slider);
+    expect(tester.widget<Slider>(slider).value, 0);
+    expect(find.text('Selected'), findsOneWidget);
+    await capture(tester, 'BeatBoss-Theme-Detail-Light-Clear');
+    await tester.tapAt(tester.getCenter(slider) +
+        Offset(tester.getSize(slider).width * .4, 0));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Slider>(slider).value, greaterThan(.8));
+    expect(find.text('Save glass tint'), findsOneWidget);
+    await capture(tester, 'BeatBoss-Theme-Detail-Light-Tinted');
+    Navigator.of(tester.element(slider)).pop();
+    await tester.pumpAndSettle();
+    expect(settings.liquidDockTint, 0);
+    expect(tester.takeException(), isNull);
   });
 }
