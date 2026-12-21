@@ -768,12 +768,7 @@ class _DesktopPlayerBar extends StatelessWidget {
   }
 
   void _showQueue(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const QueueScreen(),
-    );
+    QueueScreen.open(context);
   }
 }
 
@@ -1851,11 +1846,7 @@ PopupMenuItem(
                                     color: secondaryColor),
                                 tooltip: 'Queue',
                                 onPressed: () {
-                                  showModalBottomSheet(
-                                      context: context,
-                                      isScrollControlled: true,
-                                      backgroundColor: Colors.transparent,
-                                      builder: (_) => const QueueScreen());
+                                  QueueScreen.open(context);
                                 },
                               ),
                             ),
