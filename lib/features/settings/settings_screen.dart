@@ -3186,7 +3186,7 @@ class CustomFuturesSettingsSection extends StatelessWidget {
           leading: const Icon(Icons.gradient_rounded),
           title: const Text('Animated Cover Colors'),
           subtitle: const Text(
-            'Show your selected background in Now Playing and the Visualizer',
+            'Show your selected background in the Visualizer and in Now Playing outside Reflect',
           ),
           trailing: _ThemedSwitch(
             value: settings.visualizerArtworkGradient,

@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -9,7 +8,9 @@ import 'package:provider/provider.dart';
 import '../../core/models/player_design.dart';
 import '../../core/models/models.dart';
 import '../../core/services/settings_service.dart';
+import '../../core/theme/liquid_theme.dart';
 import '../../core/utils/beatboss_haptics.dart';
+import '../player/widgets/reflect_appearance.dart';
 import '../shared/beatboss_motion.dart';
 import 'settings_track_preview.dart';
 import 'vinyl_design_preview.dart';
@@ -131,12 +132,14 @@ Widget _words(String str, double size,
             height: 1.13));
 Widget _icon(IconData data, [double size = 20, Color color = Colors.white]) =>
     Icon(data, color: color, size: size);
-Widget _line({double value = .36, double height = 4}) =>
+Widget _line(
+        {Color color = const Color(0xffbaddff),
+        Color background = const Color(0xff596579)}) =>
     LinearProgressIndicator(
-        value: value,
-        minHeight: height,
-        color: const Color(0xffbaddff),
-        backgroundColor: const Color(0xff596579),
+        value: 0,
+        minHeight: 4,
+        color: color,
+        backgroundColor: background,
         borderRadius: BorderRadius.circular(4));
 
 class _PlayerLook extends StatelessWidget {
@@ -149,7 +152,11 @@ class _PlayerLook extends StatelessWidget {
           width: width ?? double.infinity,
           height: height,
           child: SettingsPreviewCover(track: track)));
-  Widget playback() =>
+  Widget playback(
+          {Color fg = Colors.white,
+          Color secondary = muted,
+          Color accent = ice,
+          bool light = false}) =>
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(
@@ -159,29 +166,32 @@ class _PlayerLook extends StatelessWidget {
                 Text(track.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 23,
                         height: 1.08,
-                        color: Colors.white,
+                        color: fg,
                         fontWeight: FontWeight.w800)),
                 const SizedBox(height: 6),
                 Text(track.artist,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 14, color: muted))
+                    style: TextStyle(fontSize: 14, color: secondary))
               ])),
-          _icon(CupertinoIcons.heart, 22, muted),
+          _icon(CupertinoIcons.heart, 22, secondary),
           const SizedBox(width: 18),
-          _icon(CupertinoIcons.ellipsis, 24, muted)
+          _icon(CupertinoIcons.ellipsis, 24, secondary)
         ]),
         const SizedBox(height: 20),
-        _line(value: 0),
+        _line(
+            color: light ? accent : const Color(0xffbaddff),
+            background:
+                light ? const Color(0xffa7b1c0) : const Color(0xff596579)),
         const SizedBox(height: 5),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          _words('0:00', 11, color: muted),
+          _words('0:00', 11, color: secondary),
           if (track.duration != null && track.duration! > 0)
             _words(SettingsTrackPreview.time(track.duration!), 11,
-                color: muted),
+                color: secondary),
         ]),
         const SizedBox(height: 21),
         Padding(
@@ -189,190 +199,202 @@ class _PlayerLook extends StatelessWidget {
             child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _icon(CupertinoIcons.shuffle, 19, muted),
-                  _icon(CupertinoIcons.backward_fill, 29),
+                  _icon(CupertinoIcons.shuffle, 19, secondary),
+                  _icon(CupertinoIcons.backward_fill, 29, fg),
                   GlassContainer(
                       shape: const LiquidRoundedSuperellipse(borderRadius: 35),
                       child: SizedBox.square(
                           dimension: 65,
-                          child: _icon(CupertinoIcons.play_fill, 29, ice))),
-                  _icon(CupertinoIcons.forward_fill, 29),
-                  _icon(CupertinoIcons.repeat, 19, muted),
+                          child: _icon(CupertinoIcons.play_fill, 29, accent))),
+                  _icon(CupertinoIcons.forward_fill, 29, fg),
+                  _icon(CupertinoIcons.repeat, 19, secondary),
                 ])),
         const SizedBox(height: 21),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          _icon(Icons.lyrics_outlined, 20, muted),
+          _icon(Icons.lyrics_outlined, 20, secondary),
           const SizedBox(width: 15),
-          _words('Lyrics', 12, color: muted),
+          _words('Lyrics', 12, color: secondary),
           const SizedBox(width: 39),
-          _icon(Icons.queue_music, 22, muted),
+          _icon(Icons.queue_music, 22, secondary),
           const SizedBox(width: 13),
-          _words('Queue', 12, color: muted)
+          _words('Queue', 12, color: secondary)
         ]),
       ]);
   @override
-  Widget build(BuildContext context) => ColoredBox(
-      color: navy,
-      child: Stack(fit: StackFit.expand, children: [
-        if (index == 1) ...[
-          Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: 530,
-              child: ShaderMask(
-                  blendMode: BlendMode.dstIn,
-                  shaderCallback: (bounds) => const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Colors.white, Colors.white, Colors.transparent],
-                      stops: [0, .77, 1]).createShader(bounds),
-                  child: cover(530))),
-          const Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: 105,
-              child: DecoratedBox(
-                  decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Color(0xB4091020), Colors.transparent])))),
-        ],
-        if (index == 2) ...[
-          ClipRect(
-              child: ImageFiltered(
-                  imageFilter: ui.ImageFilter.blur(sigmaX: 30, sigmaY: 30),
-                  child: Transform.scale(
-                      scale: 1.30, child: SettingsPreviewCover(track: track)))),
-          const DecoratedBox(
-              decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                Color(0x2A0A1023),
-                Color(0x2B13142D),
-                Color(0xE80A0D16),
-                Color(0xff0a0d16)
-              ],
-                      stops: [
-                0,
-                .41,
-                .78,
-                1
-              ]))),
-          Positioned(
-              top: 107,
-              left: 64,
-              right: 64,
-              child: AspectRatio(
-                  aspectRatio: 1,
-                  child: Container(
-                      decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(30),
-                          boxShadow: const [
-                            BoxShadow(
-                                color: Color(0x8a060b19),
-                                spreadRadius: 6,
-                                blurRadius: 34,
-                                offset: Offset(0, 16))
-                          ]),
-                      child: ClipRRect(
-                          borderRadius: BorderRadius.circular(28),
-                          child: SettingsPreviewCover(track: track))))),
-          Positioned(
-              top: 408,
-              left: 0,
-              right: 0,
-              child: Center(
-                  child: Container(
-                      width: 36,
-                      height: 2,
-                      decoration: BoxDecoration(
-                          color: ice.withValues(alpha: .45),
-                          borderRadius: BorderRadius.circular(2))))),
-        ],
-        if (index == 0) ...[
-          const DecoratedBox(
-              decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                      center: Alignment(0, -.3),
-                      radius: .95,
-                      colors: [Color(0xff252c44), navy]))),
-          Positioned(
-              top: 104,
-              left: 39,
-              right: 39,
-              child: AspectRatio(
-                  aspectRatio: 1,
-                  child: Container(
-                      decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: const [
-                            BoxShadow(
-                                color: Colors.black54,
-                                blurRadius: 34,
-                                offset: Offset(0, 18))
-                          ]),
-                      child: ClipRRect(
-                          borderRadius: BorderRadius.circular(16),
-                          child: SettingsPreviewCover(track: track))))),
-        ],
-        Positioned(
-            left: 22,
-            right: 21,
-            top: 15,
-            child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _words('9:41', 12, weight: FontWeight.w800),
-                  Row(children: [
-                    _icon(Icons.signal_cellular_alt, 12),
-                    const SizedBox(width: 3),
-                    _icon(Icons.wifi, 12),
-                    const SizedBox(width: 4),
-                    _icon(Icons.battery_full, 14)
-                  ])
-                ])),
-        Positioned(
-            left: 24,
-            right: 24,
-            top: 46,
-            child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _icon(CupertinoIcons.chevron_down, 20),
-                  Container(
-                      width: 34,
-                      height: 4,
-                      decoration: BoxDecoration(
-                          color: Colors.white54,
-                          borderRadius: BorderRadius.circular(10))),
-                  _icon(Icons.graphic_eq_rounded, 22)
-                ])),
-        Positioned(
-            left: 24,
-            right: 24,
-            bottom: 74,
-            child: index == 2
-                ? GlassContainer(
-                    shape: const LiquidRoundedSuperellipse(borderRadius: 26),
-                    child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 17, 16, 15),
-                        child: playback()))
-                : playback()),
-        Positioned(
-            left: 129,
-            right: 129,
-            bottom: 9,
-            child: Container(
-                height: 4,
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    final reflect = index == PlayerDesign.reflect.index;
+    final classic = index == PlayerDesign.classicSquare.index;
+    final foreground = reflect
+        ? reflectForeground(dark)
+        : (dark ? Colors.white : Colors.black);
+    final chrome = reflect || classic ? foreground : Colors.white;
+    final base = LiquidGlassTheme.scaffoldBackground(dark);
+    return ColoredBox(
+        color: base,
+        child: Stack(fit: StackFit.expand, children: [
+          if (index == 1) ...[
+            Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 530,
+                child: ShaderMask(
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (bounds) => const LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.white,
+                              Colors.white,
+                              Colors.transparent
+                            ],
+                            stops: [
+                              0,
+                              .77,
+                              1
+                            ]).createShader(bounds),
+                    child: cover(530))),
+            const Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 105,
+                child: DecoratedBox(
+                    decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Color(0xB4091020), Colors.transparent])))),
+          ],
+          if (index == 2) ...[
+            ReflectArtworkBackdrop(
+                imageUrl: track.displayImage,
+                dark: dark,
+                cropLetterbox: identical(track, SettingsTrackPreview.example)),
+            Positioned(
+                top: 107,
+                left: 64,
+                right: 64,
+                child: AspectRatio(
+                    aspectRatio: 1,
+                    child: Container(
+                        decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(30),
+                            boxShadow: const [
+                              BoxShadow(
+                                  color: Color(0x8a060b19),
+                                  spreadRadius: 6,
+                                  blurRadius: 34,
+                                  offset: Offset(0, 16))
+                            ]),
+                        child: ClipRRect(
+                            borderRadius: BorderRadius.circular(28),
+                            child: SettingsPreviewCover(track: track))))),
+            Positioned(
+                top: 408,
+                left: 0,
+                right: 0,
+                child: Center(
+                    child: Container(
+                        width: 36,
+                        height: 2,
+                        decoration: BoxDecoration(
+                            color: ice.withValues(alpha: .45),
+                            borderRadius: BorderRadius.circular(2))))),
+          ],
+          if (classic) ...[
+            DecoratedBox(
                 decoration: BoxDecoration(
-                    color: Colors.white30,
-                    borderRadius: BorderRadius.circular(10)))),
-      ]));
+                    gradient: RadialGradient(
+                        center: Alignment(0, -.3),
+                        radius: .95,
+                        colors: [
+                  Color.alphaBlend(
+                      scheme.primary.withValues(alpha: dark ? .22 : .14), base),
+                  base
+                ]))),
+            Positioned(
+                top: 104,
+                left: 39,
+                right: 39,
+                child: AspectRatio(
+                    aspectRatio: 1,
+                    child: Container(
+                        decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: const [
+                              BoxShadow(
+                                  color: Colors.black54,
+                                  blurRadius: 34,
+                                  offset: Offset(0, 18))
+                            ]),
+                        child: ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: SettingsPreviewCover(track: track))))),
+          ],
+          Positioned(
+              left: 22,
+              right: 21,
+              top: 15,
+              child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    _words('9:41', 12, color: chrome, weight: FontWeight.w800),
+                    Row(children: [
+                      _icon(Icons.signal_cellular_alt, 12, chrome),
+                      const SizedBox(width: 3),
+                      _icon(Icons.wifi, 12, chrome),
+                      const SizedBox(width: 4),
+                      _icon(Icons.battery_full, 14, chrome)
+                    ])
+                  ])),
+          Positioned(
+              left: 24,
+              right: 24,
+              top: 46,
+              child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    _icon(CupertinoIcons.chevron_down, 20, chrome),
+                    Container(
+                        width: 34,
+                        height: 4,
+                        decoration: BoxDecoration(
+                            color: chrome.withValues(alpha: .54),
+                            borderRadius: BorderRadius.circular(10))),
+                    _icon(Icons.graphic_eq_rounded, 22, chrome)
+                  ])),
+          Positioned(
+              left: 24,
+              right: 24,
+              bottom: 74,
+              child: reflect
+                  ? ReflectControlsPanel(
+                      dark: dark,
+                      padding: const EdgeInsets.fromLTRB(16, 17, 16, 15),
+                      child: playback(
+                          fg: chrome,
+                          secondary: reflectMuted(dark),
+                          accent: reflectAccent(dark),
+                          light: !dark))
+                  : playback(
+                      fg: foreground,
+                      secondary: dark ? Colors.white60 : Colors.black54,
+                      accent: foreground,
+                      light: !dark)),
+          Positioned(
+              left: 129,
+              right: 129,
+              bottom: 9,
+              child: Container(
+                  height: 4,
+                  decoration: BoxDecoration(
+                      color: foreground.withValues(alpha: .30),
+                      borderRadius: BorderRadius.circular(10)))),
+        ]));
+  }
 }
 
 class PlayerDesignSettingsPage extends StatefulWidget {
