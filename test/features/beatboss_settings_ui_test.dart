@@ -8,6 +8,7 @@ import 'package:beatboss/core/services/addon_service.dart';
 import 'package:beatboss/core/services/audio_player_service.dart';
 import 'package:beatboss/core/services/download_manager_service.dart';
 import 'package:beatboss/core/services/local_library_service.dart';
+import 'package:beatboss/core/services/history_service.dart';
 import 'package:beatboss/core/services/settings_service.dart';
 import 'package:beatboss/core/services/update_service.dart';
 import 'package:beatboss/core/theme/app_theme.dart';
@@ -20,6 +21,7 @@ import 'package:beatboss/features/player/widgets/mini_player_vinyl.dart';
 import 'package:beatboss/features/player/widgets/now_playing_cover_reveal.dart';
 import 'package:beatboss/features/settings/settings_screen.dart';
 import 'package:beatboss/features/settings/player_design_settings.dart';
+import 'package:beatboss/features/settings/settings_track_preview.dart';
 import 'package:beatboss/features/settings/app_icon_picker.dart';
 import 'package:beatboss/features/shared/track_list_tile.dart';
 import 'package:flutter/cupertino.dart';
@@ -99,6 +101,7 @@ void main() {
   late Directory dir;
   late SettingsService settings;
   late _Library local;
+  late HistoryService history;
   late AddonService addons;
   late DownloadManagerService downloads;
   late UpdateService updates;
@@ -137,6 +140,7 @@ void main() {
     await settings.setUiStyle(AppUiStyle.liquid);
     await settings.setEnableMarquee(false);
     local = _Library();
+    history = HistoryService();
     addons = AddonService(settingsService: settings);
     downloads = DownloadManagerService(settingsService: settings);
     updates = UpdateService(settings);
@@ -151,6 +155,7 @@ void main() {
     addons.dispose();
     updates.dispose();
     local.dispose();
+    history.dispose();
     settings.dispose();
     await Hive.close();
     await dir.delete(recursive: true);
@@ -168,6 +173,7 @@ void main() {
       providers: [
         ChangeNotifierProvider.value(value: settings),
         ChangeNotifierProvider<LocalLibraryService>.value(value: local),
+        ChangeNotifierProvider<HistoryService>.value(value: history),
         ChangeNotifierProvider.value(value: addons),
         ChangeNotifierProvider.value(value: downloads),
         ChangeNotifierProvider.value(value: updates),
@@ -767,5 +773,116 @@ void main() {
     }
     expect(player.playPresses, 3);
     expect(tester.takeException(), isNull);
+  });
+  testWidgets('Both Settings previews follow Recently Played, never the queue',
+      (t) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(390, 844);
+    t.view.viewPadding = const FakeViewPadding(top: 52, bottom: 24);
+    t.view.padding = t.view.viewPadding;
+    addTearDown(t.view.reset);
+    final last = Track(
+        id: 'last',
+        title: 'Midnight Harbor',
+        artist: 'Preview Test',
+        albumCover: '${dir.path}/history-fixture.png',
+        duration: 180);
+    final older =
+        Track(id: 'older', title: 'Other songs', artist: 'Preview Test');
+    player.currentTrack = Track(
+        id: 'queued', title: 'Queued, never played', artist: 'Preview Test');
+    await t.runAsync(() async {
+      await settings.setTheme('light');
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      const PlayerDesignDemoCover().paint(canvas, const Size(490, 490));
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(490, 490);
+      final data = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+      await File(last.albumCover!).writeAsBytes(data.buffer.asUint8List());
+      image.dispose();
+      picture.dispose();
+    });
+    await phone(t, const SettingsScreen());
+    await t.runAsync(() async {
+      final ctx = t.element(find.text('Player Design'));
+      final cover = FileImage(File(last.albumCover!));
+      for (final width in [77, 179, 262, 312, 390]) {
+        await precacheImage(ResizeImage.resizeIfNeeded(width, null, cover), ctx)
+            .timeout(const Duration(seconds: 5));
+      }
+    });
+    await t.tap(find.text('Theme & Colors'));
+    await t.pumpAndSettle();
+    expect(find.text(SettingsTrackPreview.example.title), findsNWidgets(2));
+    await t.tap(find.text('Electric Blue'));
+    await t.pumpAndSettle();
+    expect(find.text(SettingsTrackPreview.example.title), findsOneWidget);
+    expect(
+        t.widget<SettingsPreviewCover>(find.byType(SettingsPreviewCover)).track,
+        same(SettingsTrackPreview.example));
+    final navigator =
+        Navigator.of(t.element(find.text('LIQUID GLASS PREVIEW')));
+    navigator.pop();
+    await t.pumpAndSettle();
+    navigator.pop();
+    await t.pumpAndSettle();
+    Future<void> verifyCoverPixels() async {
+      final previewArt = find.descendant(
+          of: find.byType(SettingsPreviewCover),
+          matching: find.byType(RawImage));
+      for (var i = 0; i < 5; i++) {
+        if (t
+            .widgetList<RawImage>(previewArt)
+            .any((widget) => widget.image != null)) return;
+        await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 120)));
+        await t.pumpAndSettle();
+      }
+      expect(
+          t
+              .widgetList<RawImage>(previewArt)
+              .any((widget) => widget.image != null),
+          isTrue);
+    }
+
+    await t.tap(find.text('Player Design'));
+    await t.pumpAndSettle();
+    expect(find.text('Example: ${SettingsTrackPreview.example.title}'),
+        findsOneWidget);
+    expect(find.text('Queued, never played'), findsNothing);
+    // Use the same history method AudioPlayerService calls for Recently Played.
+    await t.runAsync(() async {
+      await history.addPlayed(older);
+      await history.addPlayed(last);
+    });
+    await t.pumpAndSettle();
+    expect(find.text('Previewing Midnight Harbor'), findsOneWidget);
+    expect(find.text('Other songs'), findsNothing);
+    expect(
+        t
+            .widgetList<SettingsPreviewCover>(find.byType(SettingsPreviewCover))
+            .every((cover) => identical(cover.track, last)),
+        isTrue);
+    await verifyCoverPixels();
+    await capture(t, 'BeatBoss-History-Player-Design');
+    Navigator.of(t.element(find.text('Previewing Midnight Harbor'))).pop();
+    await t.pumpAndSettle();
+    await t.tap(find.text('Theme & Colors'));
+    await t.pumpAndSettle();
+    expect(find.text(last.title), findsNWidgets(2));
+    await t.tap(find.text('Electric Blue'));
+    await t.pumpAndSettle();
+    expect(find.text(last.title), findsOneWidget);
+    expect(find.text(last.artist), findsOneWidget);
+    expect(
+        t.widget<SettingsPreviewCover>(find.byType(SettingsPreviewCover)).track,
+        last);
+    expect(history.recentlyPlayed, [last, older]);
+    expect(player.playPresses, 0);
+    expect(player.currentTrack!.id, 'queued');
+    await verifyCoverPixels();
+    await capture(t, 'BeatBoss-History-Theme-Detail');
+    expect(t.takeException(), isNull);
   });
 }
