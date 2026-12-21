@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:beatboss/core/models/models.dart';
+import 'package:beatboss/core/models/player_design.dart';
 import 'package:beatboss/core/services/addon_service.dart';
 import 'package:beatboss/core/services/audio_player_service.dart';
 import 'package:beatboss/core/services/download_manager_service.dart';
@@ -15,8 +17,10 @@ import 'package:beatboss/features/player/styles/liquid_players.dart';
 import 'package:beatboss/features/player/widgets/mini_player_vinyl.dart';
 import 'package:beatboss/features/player/widgets/now_playing_cover_reveal.dart';
 import 'package:beatboss/features/settings/settings_screen.dart';
+import 'package:beatboss/features/settings/player_design_settings.dart';
 import 'package:beatboss/features/settings/app_icon_picker.dart';
 import 'package:beatboss/features/shared/track_list_tile.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -45,9 +49,30 @@ class _Player extends ChangeNotifier implements AudioPlayerService {
   }
 
   @override
-  Future<void> togglePlayPause() async {}
+  bool get shuffleEnabled => false;
+  @override
+  LoopMode get loopMode => LoopMode.off;
+  @override
+  Track? get radioSeed => null;
+  int playPresses = 0;
+  @override
+  Future<void> togglePlayPause() async {
+    playPresses++;
+  }
+
   @override
   Future<void> nextTrack() async {}
+  @override
+  Future<void> previousTrack() async {}
+  @override
+  Future<void> toggleShuffle() async {}
+  @override
+  Future<void> toggleLoop() async {}
+  @override
+  Future<void> seekTo(Duration position) async {
+    positionNotifier.value = position;
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -547,6 +572,159 @@ void main() {
     Navigator.of(tester.element(slider)).pop();
     await tester.pumpAndSettle();
     expect(settings.liquidDockTint, 0);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets(
+      'Player Design saves only on confirmation and reopens on that choice',
+      (tester) async {
+    await phone(tester, const SettingsScreen());
+    expect(settings.playerDesign, PlayerDesign.current);
+    await tester.tap(find.text('Player Design'));
+    await tester.pumpAndSettle();
+    expect(find.text('Selected'), findsOneWidget);
+    final side = tester.widget<Transform>(
+        find.byKey(const ValueKey('player-design-card-classic_square')));
+    expect(side.transform.getTranslation().y, closeTo(16, .1));
+    await capture(tester, 'BeatBoss-Player-Design-Implemented');
+
+    final carousel = find.byKey(const ValueKey('player-design-carousel'));
+    await tester.drag(carousel, const Offset(240, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Classic Square'), findsOneWidget);
+    expect(settings.playerDesign, PlayerDesign.current);
+    await tester.runAsync(() async {
+      final completed = Completer<void>();
+      void onChange() {
+        if (settings.playerDesign == PlayerDesign.classicSquare &&
+            !completed.isCompleted) {
+          completed.complete();
+        }
+      }
+
+      settings.addListener(onChange);
+      try {
+        await tester.tap(find.text('Use this design'));
+        await completed.future.timeout(const Duration(seconds: 3));
+      } finally {
+        settings.removeListener(onChange);
+      }
+    });
+    await tester.pumpAndSettle();
+    expect(settings.playerDesign, PlayerDesign.classicSquare);
+    expect(find.text('Selected'), findsOneWidget);
+    final stored = await tester.runAsync(() async {
+      final reopened = SettingsService();
+      await reopened.init();
+      final design = reopened.playerDesign;
+      reopened.dispose();
+      return design;
+    });
+    expect(stored, PlayerDesign.classicSquare);
+    Navigator.of(tester.element(carousel)).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Player Design'));
+    await tester.pumpAndSettle();
+    expect(find.text('Selected'), findsOneWidget);
+    expect(find.text('Classic Square'), findsOneWidget);
+    await tester.drag(carousel, const Offset(-230, 0));
+    await tester.pumpAndSettle();
+    await tester.drag(carousel, const Offset(-230, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Reflect'), findsOneWidget);
+    expect(settings.playerDesign, PlayerDesign.classicSquare);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Player Design does not curve or tilt when reduced motion is on',
+      (tester) async {
+    await phone(
+        tester,
+        const MediaQuery(
+          data: MediaQueryData(size: Size(390, 844), disableAnimations: true),
+          child: PlayerDesignSettingsPage(),
+        ));
+    final side = tester.widget<Transform>(
+        find.byKey(const ValueKey('player-design-card-classic_square')));
+    expect(side.transform.isIdentity(), isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Live Liquid Now Playing switches looks but preserves controls',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final poster = File('${dir.path}/night-signals.png');
+    await tester.runAsync(() async {
+      await settings.setUseDynamicPlayerColors(false);
+      await settings.setVisualizerArtworkGradient(false);
+      final recorder = ui.PictureRecorder();
+      const size = Size(490, 490);
+      const PlayerDesignDemoCover().paint(Canvas(recorder), size);
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(490, 490);
+      try {
+        final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+        await poster.writeAsBytes(bytes.buffer.asUint8List());
+      } finally {
+        image.dispose();
+        picture.dispose();
+      }
+    });
+    player.currentTrack = song.copyWith(albumCover: poster.path);
+    player.updateTransport(playing: false);
+    await phone(
+        tester,
+        Builder(
+            builder: (context) => TextButton(
+                  onPressed: () => showLiquidExpandedPlayer(context),
+                  child: const Text('Open Now Playing'),
+                )));
+    await tester.runAsync(() async {
+      final image = FileImage(poster);
+      final context = tester.element(find.text('Open Now Playing'));
+      await precacheImage(image, context).timeout(const Duration(seconds: 5));
+      await precacheImage(ResizeImage.resizeIfNeeded(160, null, image), context)
+          .timeout(const Duration(seconds: 5));
+    });
+    for (final design in [
+      PlayerDesign.current,
+      PlayerDesign.classicSquare,
+      PlayerDesign.reflect
+    ]) {
+      await tester.runAsync(() => settings.setPlayerDesign(design));
+      await tester.tap(find.text('Open Now Playing'));
+      await tester.pumpAndSettle();
+      expect(find.text('Night Signals'), findsOneWidget);
+      expect(find.byType(Slider), findsOneWidget);
+      expect(find.byIcon(Icons.lyrics_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.queue_music), findsOneWidget);
+      final square = find.byKey(ValueKey('liquid-square-art-${design.id}'));
+      if (design == PlayerDesign.current) {
+        expect(square, findsNothing);
+      } else {
+        expect(square, findsOneWidget);
+        final size = tester.getSize(square);
+        expect(size.width, closeTo(size.height, .01));
+      }
+      expect(find.byKey(const ValueKey('reflect-controls')),
+          design == PlayerDesign.reflect ? findsOneWidget : findsNothing);
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 120)));
+      await tester.pumpAndSettle();
+      expect(
+          tester
+              .widgetList<RawImage>(find.byType(RawImage))
+              .where((widget) => widget.image != null),
+          isNotEmpty);
+      await capture(tester, 'BeatBoss-Now-Playing-${design.id}');
+      await tester.tap(find.byIcon(CupertinoIcons.play_fill));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Close Now Playing'));
+      await tester.pumpAndSettle();
+    }
+    expect(player.playPresses, 3);
     expect(tester.takeException(), isNull);
   });
 }
