@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart'; // kIsWeb
+import 'shared/beatboss_motion.dart';
 import '../core/utils/platform_helper.dart'; // compile-time conditional
 
 import 'dart:async';
@@ -1320,7 +1321,7 @@ class SlideIndexedStack extends StatefulWidget {
     super.key,
     required this.index,
     required this.children,
-    this.duration = const Duration(milliseconds: 220),
+    this.duration = BeatBossMotion.tab,
   });
 
   @override
@@ -1329,61 +1330,59 @@ class SlideIndexedStack extends StatefulWidget {
 
 class _SlideIndexedStackState extends State<SlideIndexedStack>
     with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late CurvedAnimation _curve;
-  late Animation<Offset> _slideAnimation;
-  late Animation<double> _scaleAnimation;
+  late final AnimationController _controller;
+  double _direction = 1;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: widget.duration);
-    _curve = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0.03, 0.0),
-      end: Offset.zero,
-    ).animate(_curve);
-    _scaleAnimation = Tween<double>(begin: 0.985, end: 1.0).animate(_curve);
-    _controller.value = 1.0;
+    _controller = AnimationController(vsync: this, duration: widget.duration, value: 1);
   }
 
   @override
   void didUpdateWidget(SlideIndexedStack oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _controller.duration = widget.duration;
     if (widget.index != oldWidget.index) {
-      final dir = widget.index > oldWidget.index ? 1.0 : -1.0;
-      _slideAnimation = Tween<Offset>(
-        begin: Offset(0.045 * dir, 0.0),
-        end: Offset.zero,
-      ).animate(_curve);
-      _controller.forward(from: 0.0);
+      _direction = widget.index > oldWidget.index ? 1.0 : -1.0;
+      if (BeatBossMotion.reduce(context)) {
+        _controller.value = 1;
+      } else {
+        _controller.forward(from: 0);
+      }
     }
   }
 
   @override
   void dispose() {
-    _curve.dispose();
     _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final content = IndexedStack(
+      index: widget.index,
+      children: [
+        for (var i = 0; i < widget.children.length; i++)
+          MotionVisibility(active: i == widget.index, child: RepaintBoundary(child: widget.children[i])),
+      ],
+    );
     return RepaintBoundary(
-      child: SlideTransition(
-        position: _slideAnimation,
-        child: ScaleTransition(
-          scale: _scaleAnimation,
-          child: FadeTransition(
-            opacity: _curve,
-            child: IndexedStack(
-              index: widget.index,
-              children: [
-                for (final child in widget.children) RepaintBoundary(child: child),
-              ],
+      child: AnimatedBuilder(
+        animation: _controller,
+        child: content,
+        builder: (context, child) {
+          final n = BeatBossMotion.reduce(context) ? 1.0 : BeatBossMotion.settle.transform(_controller.value);
+          return Opacity(
+            opacity: .55 + .45 * n,
+            child: Transform.translate(
+              offset: Offset(10 * (1 - n) * _direction, 0),
+              transformHitTests: false,
+              child: child,
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
