@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import '../shared/beatboss_motion.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -3057,21 +3058,19 @@ class _ThemedSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final uiStyle =
         context.select<SettingsService, AppUiStyle>((s) => s.uiStyle);
+    final Widget control;
     if (uiStyle == AppUiStyle.monolith) {
-      return MonolithSwitch(value: value, onChanged: onChanged);
-    }
-    if (uiStyle == AppUiStyle.liquid) {
-      return GlassSwitch(
+      control = MonolithSwitch(value: value, onChanged: onChanged);
+    } else if (uiStyle == AppUiStyle.liquid) {
+      control = GlassSwitch(
         value: value,
         onChanged: onChanged,
         activeColor: Theme.of(context).colorScheme.primary,
       );
+    } else {
+      control = Switch(value: value, onChanged: onChanged, activeThumbColor: activeThumbColor);
     }
-    return Switch(
-      value: value,
-      onChanged: onChanged,
-      activeThumbColor: activeThumbColor,
-    );
+    return MotionPress(enabled: onChanged != null, child: control);
   }
 }
 
