@@ -187,6 +187,29 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const _keyLiquidDockTint = 'liquid_dock_tint';
+
+  double get liquidDockTint {
+    if (!_initialized) return 0;
+    final stored = _box.get(_keyLiquidDockTint);
+    return stored is num && stored.isFinite
+        ? stored.toDouble().clamp(0.0, 1.0)
+        : 0;
+  }
+
+  Future<void> applyAccentTheme(int argb, double tint) async {
+    final normalized = tint.isFinite ? tint.clamp(0.0, 1.0).toDouble() : 0.0;
+    final accentChanged = accentColorValue != argb;
+    final tintChanged = liquidDockTint != normalized;
+    if (!accentChanged && !tintChanged) return;
+    await _box.putAll({
+      if (accentChanged) _keyAccentColor: argb,
+      if (tintChanged) _keyLiquidDockTint: normalized,
+    });
+    if (accentChanged) AppTheme.accentColor = Color(argb);
+    notifyListeners();
+  }
+
   static const _keyLyricsSheetHeight = 'lyrics_sheet_height';
 
   double get lyricsSheetHeight => !_initialized
