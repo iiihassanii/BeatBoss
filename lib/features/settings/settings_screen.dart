@@ -3094,6 +3094,16 @@ class CustomFuturesSettingsSection extends StatelessWidget {
       isDark: isDark,
       children: <Widget>[
         ListTile(
+          leading: const Icon(Icons.lyrics_outlined),
+          title: const Text('Karaoke Lyrics'),
+          subtitle: const Text('Highlight timed lyrics as the song plays'),
+          trailing: _ThemedSwitch(
+            value: settings.karaokeLyrics,
+            onChanged: settings.setKaraokeLyrics,
+            activeThumbColor: AppTheme.primaryGreen,
+          ),
+        ),
+        ListTile(
           leading: const Icon(Icons.album_outlined),
           title: const Text('Spinning Vinyl'),
           subtitle: const Text('Spin album art in the Liquid Glass mini-player'),
