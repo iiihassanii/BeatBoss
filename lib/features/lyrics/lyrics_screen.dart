@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/cupertino.dart';
@@ -23,67 +22,8 @@ import '../shared/universal_image.dart';
 import 'lyrics_card_sheet.dart';
 
 /// Lyrics Screen - album-themed draggable lyrics card for mobile fullscreen.
-class LyricsScreen extends StatefulWidget {
+class LyricsScreen extends StatelessWidget {
   const LyricsScreen({super.key});
-
-  @override
-  State<LyricsScreen> createState() => _LyricsScreenState();
-}
-
-class _LyricsScreenState extends State<LyricsScreen> {
-  static const stops = [0.45, 0.70, 1.0];
-  final _sheet = DraggableScrollableController();
-  Timer? _saveTimer;
-  SettingsService? _settings;
-  late double _initialHeight;
-  double? _pendingHeight;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_settings == null) {
-      _settings = context.read<SettingsService>();
-      _initialHeight = _settings!.lyricsSheetHeight;
-    }
-  }
-
-  void _remember(double height) {
-    _pendingHeight = height;
-    _saveTimer?.cancel();
-    _saveTimer = Timer(const Duration(milliseconds: 250), _saveHeight);
-  }
-
-  void _saveHeight() {
-    final height = _pendingHeight;
-    _pendingHeight = null;
-    if (height != null) unawaited(_settings?.setLyricsSheetHeight(height));
-  }
-
-  void _moveToStop({required bool increase, bool wrap = false}) {
-    if (!_sheet.isAttached) return;
-    final current = _sheet.size;
-    final double? target = increase
-        ? stops.where((s) => s > current + 0.006).firstOrNull ??
-            (wrap ? stops.first : null)
-        : stops.reversed.where((s) => s < current - 0.006).firstOrNull;
-    if (target == null) return;
-    if (MediaQuery.disableAnimationsOf(context) ||
-        MediaQuery.accessibleNavigationOf(context)) {
-      _sheet.jumpTo(target);
-    } else {
-      unawaited(_sheet.animateTo(target,
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic));
-    }
-  }
-
-  @override
-  void dispose() {
-    _saveTimer?.cancel();
-    _saveHeight();
-    _sheet.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -92,279 +32,242 @@ class _LyricsScreenState extends State<LyricsScreen> {
     final track = player.currentTrack;
     final isDark = settings.isDarkMode;
 
-    return NotificationListener<DraggableScrollableNotification>(
-      onNotification: (notification) {
-        if (notification.depth == 0) _remember(notification.extent);
-        return false;
-      },
-      child: DraggableScrollableSheet(
-        controller: _sheet,
-        initialChildSize: _initialHeight,
-        minChildSize: stops.first,
-        maxChildSize: stops.last,
-        shouldCloseOnMinExtent: false,
-        snap: false,
-        builder: (context, scrollController) {
-          return ArtworkTheme(
-            imageUrl: track?.displayImage,
-            enabled: settings.useDynamicPlayerColors,
-            builder: (context, scheme) {
-              final uiStyle = settings.uiStyle;
-              final topRadius = switch (uiStyle) {
-                AppUiStyle.aurora => 28.0,
-                AppUiStyle.mornye => 32.0,
-                AppUiStyle.liquid => 26.0,
-                AppUiStyle.monolith => 0.0,
-                AppUiStyle.beatboss => 24.0,
-              };
-              final topPad = MediaQuery.viewPaddingOf(context).top;
-              final karaokeGlass =
-                  settings.karaokeLyrics && uiStyle == AppUiStyle.liquid;
-              final base = karaokeGlass
-                  ? LiquidGlassTheme.scaffoldBackground(isDark)
-                  : (isDark
-                      ? AppTheme.darkBackground
-                      : AppTheme.lightBackground);
-              final backdropScheme = karaokeGlass
-                  ? scheme.copyWith(
-                      primaryContainer: Color.alphaBlend(
-                          scheme.primaryContainer
-                              .withValues(alpha: isDark ? 0.25 : 0.15),
-                          base))
-                  : scheme;
-              final content = SafeArea(
-                top: false,
-                bottom: false,
-                child: Column(
-                  children: [
-                    // Drag freely; tap or use accessibility actions for quick detents.
-                    Semantics(
-                      label: 'Lyrics sheet height',
-                      onIncrease: () => _moveToStop(increase: true),
-                      onDecrease: () => _moveToStop(increase: false),
-                      onTap: () => _moveToStop(increase: true, wrap: true),
-                      child: GestureDetector(
-                        key: const ValueKey('lyrics-sheet-handle'),
-                        excludeFromSemantics: true,
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => _moveToStop(increase: true, wrap: true),
-                        onVerticalDragUpdate: (details) {
-                          if (!_sheet.isAttached) return;
-                          final delta =
-                              _sheet.pixelsToSize(details.primaryDelta ?? 0);
-                          _sheet.jumpTo((_sheet.size - delta)
-                              .clamp(stops.first, stops.last)
-                              .toDouble());
-                        },
-                        child: Padding(
-                          padding: EdgeInsets.only(top: topPad * 0.35),
-                          child: SizedBox(
-                            width: double.infinity,
-                            height: 32,
-                            child: Center(
-                                child: Container(
-                              width: uiStyle == AppUiStyle.mornye ? 36 : 40,
-                              height: 4,
-                              decoration: BoxDecoration(
-                                color: (isDark ? Colors.white : Colors.black)
-                                    .withValues(alpha: 0.34),
-                                borderRadius: BorderRadius.circular(3),
-                              ),
-                            )),
-                          ),
-                        ),
-                      ),
-                    ),
-                    // Compact track header
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 4, 10, 12),
-                      child: Row(
-                        children: [
-                          if (track != null &&
-                              track.displayImage.isNotEmpty) ...[
-                            Container(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(
-                                  switch (uiStyle) {
-                                    AppUiStyle.monolith => 0.0,
-                                    AppUiStyle.aurora ||
-                                    AppUiStyle.liquid =>
-                                      12.0,
-                                    AppUiStyle.mornye ||
-                                    AppUiStyle.beatboss =>
-                                      10.0,
-                                  },
-                                ),
-                                boxShadow: uiStyle == AppUiStyle.monolith
-                                    ? null
-                                    : [
-                                        BoxShadow(
-                                          color: Colors.black
-                                              .withValues(alpha: 0.28),
-                                          blurRadius: 10,
-                                          offset: const Offset(0, 4),
-                                        ),
-                                      ],
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(
-                                  switch (uiStyle) {
-                                    AppUiStyle.monolith => 0.0,
-                                    AppUiStyle.aurora ||
-                                    AppUiStyle.liquid =>
-                                      12.0,
-                                    AppUiStyle.mornye ||
-                                    AppUiStyle.beatboss =>
-                                      10.0,
-                                  },
-                                ),
-                                child: AppArtworkImage(
-                                  imageUrl: track.displayImage,
-                                  width: 44,
-                                  height: 44,
-                                  fit: BoxFit.cover,
-                                  memCacheWidth: artworkCacheWidth(context, 44),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                          ],
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                MarqueeText(
-                                  track?.title ?? 'Lyrics',
-                                  style: TextStyle(
-                                    fontFamily: uiStyle == AppUiStyle.mornye
-                                        ? 'Google Sans Flex'
-                                        : null,
-                                    color: isDark ? Colors.white : Colors.black,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                if (track != null)
-                                  MarqueeText(
-                                    track.artist,
-                                    style: TextStyle(
-                                      color:
-                                          (isDark ? Colors.white : Colors.black)
-                                              .withValues(alpha: 0.62),
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Close',
-                            icon: Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              size: 26,
-                              color: (isDark ? Colors.white : Colors.black)
-                                  .withValues(alpha: 0.72),
-                            ),
-                            onPressed: () => Navigator.of(context).pop(),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Divider(
-                      height: 1,
-                      color: uiStyle == AppUiStyle.mornye
-                          ? MornyeTheme.hairlineBorder(isDark)
-                          : (isDark ? Colors.white : Colors.black)
-                              .withValues(alpha: 0.08),
-                    ),
-                    Expanded(
-                      child: LyricsList(
-                        scrollController: scrollController,
-                        isDark: isDark,
-                        showHeader: false,
-                      ),
-                    ),
-                  ],
-                ),
-              );
-
-              if (uiStyle == AppUiStyle.mornye) {
-                return ClipRRect(
-                  borderRadius:
-                      BorderRadius.vertical(top: Radius.circular(topRadius)),
-                  child: MornyeTheme.glassBlur(
-                    sigma: 32,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Color.alphaBlend(
-                          scheme.primary
-                              .withValues(alpha: isDark ? 0.14 : 0.08),
-                          MornyeTheme.glassFill(isDark),
-                        ),
-                        borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(topRadius)),
-                        border: Border(
-                          top: BorderSide(
-                            color: MornyeTheme.hairlineBorder(isDark),
-                            width: 0.6,
-                          ),
-                        ),
-                      ),
-                      child: content,
+    return DraggableScrollableSheet(
+      initialChildSize: 1.0,
+      minChildSize: 0.45,
+      maxChildSize: 1.0,
+      snap: true,
+      snapSizes: const [0.7, 1.0],
+      builder: (context, scrollController) {
+        return ArtworkTheme(
+          imageUrl: track?.displayImage,
+          enabled: settings.useDynamicPlayerColors,
+          builder: (context, scheme) {
+            final uiStyle = settings.uiStyle;
+            final topRadius = switch (uiStyle) {
+              AppUiStyle.aurora => 28.0,
+              AppUiStyle.mornye => 32.0,
+              AppUiStyle.liquid => LiquidGlassTheme.radiusLarge,
+              AppUiStyle.monolith => 0.0,
+              AppUiStyle.beatboss => 24.0,
+            };
+            final topPad = MediaQuery.viewPaddingOf(context).top;
+            final karaokeGlass =
+                settings.karaokeLyrics && uiStyle == AppUiStyle.liquid;
+            final base = karaokeGlass
+                ? LiquidGlassTheme.scaffoldBackground(isDark)
+                : (isDark ? AppTheme.darkBackground : AppTheme.lightBackground);
+            final backdropScheme = karaokeGlass
+                ? scheme.copyWith(
+                    primaryContainer: Color.alphaBlend(
+                        scheme.primaryContainer
+                            .withValues(alpha: isDark ? 0.25 : 0.15),
+                        base))
+                : scheme;
+            final content = SafeArea(
+              top: false,
+              bottom: false,
+              child: Column(
+                children: [
+                  // Drag handle
+                  Container(
+                    margin: EdgeInsets.only(
+                        top: topPad > 0 ? topPad + 8 : 10, bottom: 6),
+                    width: uiStyle == AppUiStyle.mornye ? 36 : 40,
+                    height: uiStyle == AppUiStyle.mornye ? 5 : 4,
+                    decoration: BoxDecoration(
+                      color: (isDark ? Colors.white : Colors.black)
+                          .withValues(alpha: 0.28),
+                      borderRadius: BorderRadius.circular(3),
                     ),
                   ),
-                );
-              }
+                  // Compact track header
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 4, 10, 12),
+                    child: Row(
+                      children: [
+                        if (track != null && track.displayImage.isNotEmpty) ...[
+                          Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(
+                                switch (uiStyle) {
+                                  AppUiStyle.monolith => 0.0,
+                                  AppUiStyle.aurora ||
+                                  AppUiStyle.liquid =>
+                                    12.0,
+                                  AppUiStyle.mornye ||
+                                  AppUiStyle.beatboss =>
+                                    10.0,
+                                },
+                              ),
+                              boxShadow: uiStyle == AppUiStyle.monolith
+                                  ? null
+                                  : [
+                                      BoxShadow(
+                                        color: Colors.black
+                                            .withValues(alpha: 0.28),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(
+                                switch (uiStyle) {
+                                  AppUiStyle.monolith => 0.0,
+                                  AppUiStyle.aurora ||
+                                  AppUiStyle.liquid =>
+                                    12.0,
+                                  AppUiStyle.mornye ||
+                                  AppUiStyle.beatboss =>
+                                    10.0,
+                                },
+                              ),
+                              child: AppArtworkImage(
+                                imageUrl: track.displayImage,
+                                width: 44,
+                                height: 44,
+                                fit: BoxFit.cover,
+                                memCacheWidth: artworkCacheWidth(context, 44),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                        ],
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              MarqueeText(
+                                track?.title ?? 'Lyrics',
+                                style: TextStyle(
+                                  fontFamily: uiStyle == AppUiStyle.mornye
+                                      ? 'Google Sans Flex'
+                                      : null,
+                                  color: isDark ? Colors.white : Colors.black,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              if (track != null)
+                                MarqueeText(
+                                  track.artist,
+                                  style: TextStyle(
+                                    color:
+                                        (isDark ? Colors.white : Colors.black)
+                                            .withValues(alpha: 0.62),
+                                    fontSize: 13,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Close',
+                          icon: Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            size: 26,
+                            color: (isDark ? Colors.white : Colors.black)
+                                .withValues(alpha: 0.72),
+                          ),
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Divider(
+                    height: 1,
+                    color: uiStyle == AppUiStyle.mornye
+                        ? MornyeTheme.hairlineBorder(isDark)
+                        : (isDark ? Colors.white : Colors.black)
+                            .withValues(alpha: 0.08),
+                  ),
+                  Expanded(
+                    child: LyricsList(
+                      scrollController: scrollController,
+                      isDark: isDark,
+                      showHeader: false,
+                    ),
+                  ),
+                ],
+              ),
+            );
 
-              if (uiStyle == AppUiStyle.monolith) {
-                return Material(
-                  color: MonolithTheme.scaffoldBackground(isDark),
+            if (uiStyle == AppUiStyle.mornye) {
+              return ClipRRect(
+                borderRadius:
+                    BorderRadius.vertical(top: Radius.circular(topRadius)),
+                child: MornyeTheme.glassBlur(
+                  sigma: 32,
                   child: Container(
                     decoration: BoxDecoration(
+                      color: Color.alphaBlend(
+                        scheme.primary.withValues(alpha: isDark ? 0.14 : 0.08),
+                        MornyeTheme.glassFill(isDark),
+                      ),
+                      borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(topRadius)),
                       border: Border(
                         top: BorderSide(
-                          color: MonolithTheme.border(isDark),
-                          width: 1,
+                          color: MornyeTheme.hairlineBorder(isDark),
+                          width: 0.6,
                         ),
                       ),
                     ),
                     child: content,
                   ),
-                );
-              }
+                ),
+              );
+            }
 
-              return DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius:
-                      BorderRadius.vertical(top: Radius.circular(topRadius)),
-                  border: Border(
-                    top: BorderSide(
-                      color: (isDark ? Colors.white : Colors.black)
-                          .withValues(alpha: 0.12),
-                      width: 0.8,
+            if (uiStyle == AppUiStyle.monolith) {
+              return Material(
+                color: MonolithTheme.scaffoldBackground(isDark),
+                child: Container(
+                  decoration: BoxDecoration(
+                    border: Border(
+                      top: BorderSide(
+                        color: MonolithTheme.border(isDark),
+                        width: 1,
+                      ),
                     ),
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.35),
-                      blurRadius: 24,
-                      offset: const Offset(0, -6),
-                    ),
-                  ],
-                ),
-                child: ArtworkGradient(
-                  scheme: backdropScheme,
-                  base: base,
-                  borderRadius:
-                      BorderRadius.vertical(top: Radius.circular(topRadius)),
                   child: content,
                 ),
               );
-            },
-          );
-        },
-      ),
+            }
+
+            return DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius:
+                    BorderRadius.vertical(top: Radius.circular(topRadius)),
+                border: Border(
+                  top: BorderSide(
+                    color: (isDark ? Colors.white : Colors.black)
+                        .withValues(alpha: 0.12),
+                    width: 0.8,
+                  ),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.35),
+                    blurRadius: 24,
+                    offset: const Offset(0, -6),
+                  ),
+                ],
+              ),
+              child: ArtworkGradient(
+                scheme: backdropScheme,
+                base: base,
+                borderRadius:
+                    BorderRadius.vertical(top: Radius.circular(topRadius)),
+                child: content,
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }
