@@ -351,15 +351,21 @@ class LyricWord {
 class LyricLine {
   final Duration timestamp;
   final Duration? endTimestamp;
+  final bool? _explicitTimestamp;
   final String text;
   final List<LyricWord> words;
 
   LyricLine({
     required this.timestamp,
     this.endTimestamp,
+    bool? hasTimestamp,
     required this.text,
     this.words = const [],
-  });
+  }) : _explicitTimestamp = hasTimestamp;
+
+  /// Plain-text lines use a zero placeholder; a real [00:00] tag is timed.
+  bool get hasTimestamp => _explicitTimestamp ??
+      (timestamp != Duration.zero || words.isNotEmpty);
 
   bool get hasWordSync => words.isNotEmpty;
 }
