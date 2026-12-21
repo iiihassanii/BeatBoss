@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import '../shared/beatboss_motion.dart';
 import '../../core/utils/platform_helper.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
@@ -431,7 +432,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
         ),
         Expanded(
-          child: ReorderableListView.builder(
+          child: FirstOpenListMotion(
+            ids: [for (final item in items) item.id],
+            builder: (context, reveal) => ReorderableListView.builder(
             buildDefaultDragHandles: false,
             padding: EdgeInsets.fromLTRB(
               16,
@@ -473,10 +476,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     ? tile
                     : ReorderableDelayedDragStartListener(
                         index: index,
-                        child: tile,
+                        child: reveal(item.id, tile),
                       ),
               );
             },
+          ),
           ),
         ),
       ],
@@ -881,7 +885,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         color: isDark ? Colors.white60 : Colors.black54),
                   ),
                 )
-              : ListView.builder(
+              : FirstOpenListMotion(
+                  ids: [for (final track in tracks) track.id],
+                  builder: (context, reveal) => ListView.builder(
                   padding: EdgeInsets.only(
                     bottom: LiquidGlassTheme.scrollBottomClearance(context,
                         base: 24),
@@ -889,13 +895,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   itemCount: tracks.length,
                   itemBuilder: (context, index) {
                     final track = tracks[index];
-                    return TrackListTile(
+                    return reveal(track.id, TrackListTile(
                       track: track,
                       tracks: tracks,
                       index: index,
                       onPlay: () => player.playAll(tracks, startIndex: index),
-                    );
+                    ));
                   },
+                ),
                 ),
         ),
       ],
