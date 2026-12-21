@@ -664,6 +664,7 @@ void showLiquidExpandedPlayer(BuildContext context, {NowPlayingCoverOrigin? orig
     sheetAnimationStyle: animates ? AnimationStyle.noAnimation : null,
     builder: (sheetCtx) {
       final playerSheet = PlayerSwipeDismissWrapper(
+        dragTopCornerRadius: LiquidGlassTheme.radiusLarge,
         onDismiss: () => Navigator.of(sheetCtx).pop(),
         child: _LiquidExpandedPlayerSheet(
           topInset: outerPad.top,
