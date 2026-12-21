@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import '../shared/beatboss_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -16,6 +17,15 @@ import 'queue_widgets.dart';
 /// Queue Screen - display and manage play queue matching original
 class QueueScreen extends StatelessWidget {
   const QueueScreen({super.key});
+
+  static Future<void> open(BuildContext context) => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        enableDrag: true,
+        backgroundColor: Colors.transparent,
+        sheetAnimationStyle: BeatBossMotion.queueStyle(context),
+        builder: (_) => const QueueScreen(),
+      );
 
   @override
   Widget build(BuildContext context) {
