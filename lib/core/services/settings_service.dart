@@ -187,6 +187,30 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const _keyLyricsSheetHeight = 'lyrics_sheet_height';
+
+  double get lyricsSheetHeight => !_initialized
+      ? 1.0
+      : (_box.get(_keyLyricsSheetHeight, defaultValue: 1.0) as num)
+          .clamp(0.45, 1.0).toDouble();
+
+  Future<void> setLyricsSheetHeight(double fraction) async {
+    if (!_initialized) return;
+    final next = fraction.clamp(0.45, 1.0).toDouble();
+    if ((lyricsSheetHeight - next).abs() < 0.002) return;
+    await _box.put(_keyLyricsSheetHeight, next);
+  }
+
+  static const _keyKaraokeLyrics = 'karaoke_lyrics';
+
+  bool get karaokeLyrics => !_initialized ||
+      _box.get(_keyKaraokeLyrics, defaultValue: true) == true;
+
+  Future<void> setKaraokeLyrics(bool value) async {
+    await _box.put(_keyKaraokeLyrics, value);
+    notifyListeners();
+  }
+
   static const _keyMiniPlayerVinyl = 'mini_player_vinyl';
 
   bool get miniPlayerVinyl => !_initialized ||

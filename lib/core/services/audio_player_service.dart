@@ -602,6 +602,7 @@ class AudioPlayerService with ChangeNotifier {
                 .toList(growable: false);
           }
           _isFetchingLyrics = false;
+          _updateCurrentLyric();
           notifyListeners();
           return;
         }
@@ -633,6 +634,7 @@ class AudioPlayerService with ChangeNotifier {
     }
 
     _isFetchingLyrics = false;
+    _updateCurrentLyric();
     notifyListeners();
   }
 
@@ -688,11 +690,12 @@ class AudioPlayerService with ChangeNotifier {
 
           result.add(LyricLine(
             timestamp: timestamp,
+            hasTimestamp: true,
             text: textBuf.toString().trim(),
             words: words,
           ));
         } else {
-          result.add(LyricLine(timestamp: timestamp, text: rawBody.trim()));
+          result.add(LyricLine(timestamp: timestamp, hasTimestamp: true, text: rawBody.trim()));
         }
       }
     }
@@ -718,6 +721,7 @@ class AudioPlayerService with ChangeNotifier {
         }
         result[i] = LyricLine(
           timestamp: line.timestamp,
+          hasTimestamp: line.hasTimestamp,
           endTimestamp: nextTs,
           text: line.text,
           words: updatedWords,
@@ -751,10 +755,11 @@ class AudioPlayerService with ChangeNotifier {
 
   bool _updateCurrentLyric() {
     if (_lyrics.isEmpty) return false;
-    if (_lyrics.every((l) => l.timestamp == Duration.zero)) return false;
+    if (!_lyrics.any((line) => line.hasTimestamp)) return false;
     final effectivePos = _position + Duration(milliseconds: _lyricsOffsetMs);
     int newIndex = -1;
     for (int i = 0; i < _lyrics.length; i++) {
+      if (!_lyrics[i].hasTimestamp) continue;
       if (effectivePos >= _lyrics[i].timestamp) {
         newIndex = i;
       } else {
@@ -769,7 +774,7 @@ class AudioPlayerService with ChangeNotifier {
   }
 
   Future<void> seekToLyric(int index) async {
-    if (index >= 0 && index < _lyrics.length) {
+    if (index >= 0 && index < _lyrics.length && _lyrics[index].hasTimestamp) {
       await seekTo(_lyrics[index].timestamp);
     }
   }
