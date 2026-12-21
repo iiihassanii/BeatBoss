@@ -538,12 +538,7 @@ class MornyeDesktopBar extends StatelessWidget {
                         color: muted, size: 20),
                     onPressed: () {
                       onCloseLyrics();
-                      showModalBottomSheet(
-                        context: context,
-                        isScrollControlled: true,
-                        backgroundColor: Colors.transparent,
-                        builder: (_) => const QueueScreen(),
-                      );
+                      QueueScreen.open(context);
                     },
                   ),
                   if (context.read<DesktopTrayService>().isSupported)
@@ -1038,12 +1033,7 @@ PopupMenuItem(
                       IconButton(
                         icon: Icon(Icons.format_list_bulleted_rounded,
                             color: muted, size: 22),
-                        onPressed: () => showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (_) => const QueueScreen(),
-                        ),
+                        onPressed: () => QueueScreen.open(context),
                       ),
                     ],
                   );

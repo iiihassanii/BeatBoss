@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import '../../shared/beatboss_motion.dart';
 import '../now_playing_story.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../shared/universal_image.dart';
@@ -231,7 +232,7 @@ class _LiquidMobileMiniBarState extends State<LiquidMobileMiniBar> {
                       ],
                     ),
                   ),
-                  IconButton(
+                  MotionPress(child: IconButton(
                     visualDensity: VisualDensity.compact,
                     onPressed: player.togglePlayPause,
                     icon: snap.isBuffering
@@ -248,14 +249,14 @@ class _LiquidMobileMiniBarState extends State<LiquidMobileMiniBar> {
                             color: fg,
                             size: 22,
                           ),
-                  ),
+                  )),
                   if (!widget.compact)
-                    IconButton(
+                    MotionPress(child: IconButton(
                       visualDensity: VisualDensity.compact,
                       onPressed: player.nextTrack,
                       icon: Icon(CupertinoIcons.forward_fill,
                           color: fg, size: 19),
-                    ),
+                    )),
                 ],
               ),
             ),
@@ -439,14 +440,14 @@ class LiquidDesktopBar extends StatelessWidget {
                                   size: 17,
                                   color: state.shuffle ? accent : muted),
                             ),
-                            IconButton(
+                            MotionPress(child: IconButton(
                               visualDensity: VisualDensity.compact,
                               onPressed: player.previousTrack,
                               icon: Icon(CupertinoIcons.backward_fill,
                                   size: 20, color: fg),
-                            ),
+                            )),
                             const SizedBox(width: 4),
-                            GlassButton.custom(
+                            MotionPress(child: GlassButton.custom(
                               surfaceStyle: GlassSurfaceStyle.solid,
                               onTap: player.togglePlayPause,
                               child: Padding(
@@ -466,14 +467,14 @@ class LiquidDesktopBar extends StatelessWidget {
                                         size: 20,
                                       ),
                               ),
-                            ),
+                            )),
                             const SizedBox(width: 4),
-                            IconButton(
+                            MotionPress(child: IconButton(
                               visualDensity: VisualDensity.compact,
                               onPressed: player.nextTrack,
                               icon: Icon(CupertinoIcons.forward_fill,
                                   size: 20, color: fg),
-                            ),
+                            )),
                             IconButton(
                               visualDensity: VisualDensity.compact,
                               onPressed: player.toggleLoop,
@@ -519,12 +520,7 @@ class LiquidDesktopBar extends StatelessWidget {
                                 ),
                                 IconButton(
                                   visualDensity: VisualDensity.compact,
-                                  onPressed: () => showModalBottomSheet(
-                                    context: context,
-                                    isScrollControlled: true,
-                                    backgroundColor: Colors.transparent,
-                                    builder: (_) => const QueueScreen(),
-                                  ),
+                                  onPressed: () => QueueScreen.open(context),
                                   icon: Icon(Icons.queue_music,
                                       size: 19, color: muted),
                                 ),
@@ -902,15 +898,15 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                       Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          IconButton(
+                                          MotionPress(child: IconButton(
                                             onPressed: player.previousTrack,
                                             icon: Icon(
                                                 CupertinoIcons.backward_fill,
                                                 size: 32,
                                                 color: fg),
-                                          ),
+                                          )),
                                           const SizedBox(width: 14),
-                                          GlassButton.custom(
+                                          MotionPress(child: GlassButton.custom(
                                             onTap: player.togglePlayPause,
                                             child: Padding(
                                               padding: const EdgeInsets.all(14),
@@ -922,24 +918,19 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                                 size: 32,
                                               ),
                                             ),
-                                          ),
+                                          )),
                                           const SizedBox(width: 14),
-                                          IconButton(
+                                          MotionPress(child: IconButton(
                                             onPressed: player.nextTrack,
                                             icon: Icon(
                                                 CupertinoIcons.forward_fill,
                                                 size: 32,
                                                 color: fg),
-                                          ),
+                                          )),
                                         ],
                                       ),
                                       IconButton(
-                                        onPressed: () => showModalBottomSheet(
-                                          context: context,
-                                          isScrollControlled: true,
-                                          backgroundColor: Colors.transparent,
-                                          builder: (_) => const QueueScreen(),
-                                        ),
+                                        onPressed: () => QueueScreen.open(context),
                                         icon: Icon(Icons.queue_music,
                                             color: muted),
                                       ),
@@ -1176,15 +1167,15 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                           ),
                                         ),
                                         SizedBox(width: width < 360 ? 0 : 7),
-                                        IconButton(
+                                        MotionPress(child: IconButton(
                                           onPressed: player.previousTrack,
                                           icon: Icon(
                                               CupertinoIcons.backward_fill,
                                               size: 36,
                                               color: fg),
-                                        ),
+                                        )),
                                         SizedBox(width: width < 360 ? 0 : 14),
-                                        GlassButton.custom(
+                                        MotionPress(child: GlassButton.custom(
                                           onTap: player.togglePlayPause,
                                           child: Padding(
                                             padding: const EdgeInsets.all(18),
@@ -1207,15 +1198,15 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                                     size: 38,
                                                   ),
                                           ),
-                                        ),
+                                        )),
                                         SizedBox(width: width < 360 ? 0 : 14),
-                                        IconButton(
+                                        MotionPress(child: IconButton(
                                           onPressed: player.nextTrack,
                                           icon: Icon(
                                               CupertinoIcons.forward_fill,
                                               size: 36,
                                               color: fg),
-                                        ),
+                                        )),
                                         SizedBox(width: width < 360 ? 0 : 7),
                                         Selector<AudioPlayerService, LoopMode>(
                                           selector: (_, p) => p.loopMode,
@@ -1251,12 +1242,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                       ),
                                       const SizedBox(width: 56),
                                       IconButton(
-                                        onPressed: () => showModalBottomSheet(
-                                          context: context,
-                                          isScrollControlled: true,
-                                          backgroundColor: Colors.transparent,
-                                          builder: (_) => const QueueScreen(),
-                                        ),
+                                        onPressed: () => QueueScreen.open(context),
                                         icon: Icon(Icons.queue_music,
                                             size: 23, color: muted),
                                       ),
@@ -1500,15 +1486,15 @@ class _LiquidDesktopFullscreenPlayerState
                                             ),
                                           ),
                                           const SizedBox(width: 8),
-                                          IconButton(
+                                          MotionPress(child: IconButton(
                                             onPressed: player.previousTrack,
                                             icon: Icon(
                                                 CupertinoIcons.backward_fill,
                                                 size: isCompact ? 30 : 36,
                                                 color: fg),
-                                          ),
+                                          )),
                                           const SizedBox(width: 18),
-                                          GlassButton.custom(
+                                          MotionPress(child: GlassButton.custom(
                                             onTap: player.togglePlayPause,
                                             child: Padding(
                                               padding: EdgeInsets.all(
@@ -1533,15 +1519,15 @@ class _LiquidDesktopFullscreenPlayerState
                                                       color: fg,
                                                     ),
                                             ),
-                                          ),
+                                          )),
                                           const SizedBox(width: 18),
-                                          IconButton(
+                                          MotionPress(child: IconButton(
                                             onPressed: player.nextTrack,
                                             icon: Icon(
                                                 CupertinoIcons.forward_fill,
                                                 size: isCompact ? 30 : 36,
                                                 color: fg),
-                                          ),
+                                          )),
                                           const SizedBox(width: 8),
                                           Selector<AudioPlayerService,
                                               LoopMode>(

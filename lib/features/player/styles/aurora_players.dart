@@ -562,12 +562,7 @@ class AuroraDesktopBar extends StatelessWidget {
                       icon: Icon(Broken.row_vertical, color: muted, size: 20),
                       onPressed: () {
                         onCloseLyrics();
-                        showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (_) => const QueueScreen(),
-                        );
+                        QueueScreen.open(context);
                       },
                     ),
                     if (context.read<DesktopTrayService>().isSupported)
@@ -1011,12 +1006,7 @@ PopupMenuItem(
               IconButton(
                 icon: Icon(Broken.row_vertical, color: muted, size: 22),
                 tooltip: AppStrings.of(context).queue,
-                onPressed: () => showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
-                  builder: (_) => const QueueScreen(),
-                ),
+                onPressed: () => QueueScreen.open(context),
               ),
             ],
           );

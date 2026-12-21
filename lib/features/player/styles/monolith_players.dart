@@ -514,12 +514,7 @@ class MonolithDesktopBar extends StatelessWidget {
                           ),
                           IconButton(
                             visualDensity: VisualDensity.compact,
-                            onPressed: () => showModalBottomSheet(
-                              context: context,
-                              isScrollControlled: true,
-                              backgroundColor: Colors.transparent,
-                              builder: (_) => const QueueScreen(),
-                            ),
+                            onPressed: () => QueueScreen.open(context),
                             icon: Icon(Icons.queue_music, size: 19, color: muted),
                           ),
                           SizedBox(
@@ -1059,12 +1054,7 @@ class _MonolithExpandedPlayerSheet extends StatelessWidget {
                                       ],
                                     ),
                                     IconButton(
-                                      onPressed: () => showModalBottomSheet(
-                                        context: context,
-                                        isScrollControlled: true,
-                                        backgroundColor: Colors.transparent,
-                                        builder: (_) => const QueueScreen(),
-                                      ),
+                                      onPressed: () => QueueScreen.open(context),
                                       icon: Icon(Icons.queue_music,
                                           size: 21, color: muted),
                                     ),
@@ -1357,12 +1347,7 @@ class _MonolithExpandedPlayerSheet extends StatelessWidget {
                         ),
                         const SizedBox(width: 56),
                         IconButton(
-                          onPressed: () => showModalBottomSheet(
-                            context: context,
-                            isScrollControlled: true,
-                            backgroundColor: Colors.transparent,
-                            builder: (_) => const QueueScreen(),
-                          ),
+                          onPressed: () => QueueScreen.open(context),
                           icon: Icon(Icons.queue_music,
                               size: 23, color: muted),
                         ),
