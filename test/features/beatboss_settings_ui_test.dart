@@ -6,6 +6,7 @@ import 'package:beatboss/core/models/models.dart';
 import 'package:beatboss/core/models/player_design.dart';
 import 'package:beatboss/core/services/addon_service.dart';
 import 'package:beatboss/core/services/audio_player_service.dart';
+import 'package:beatboss/core/services/artwork_palette_service.dart';
 import 'package:beatboss/core/services/download_manager_service.dart';
 import 'package:beatboss/core/services/local_library_service.dart';
 import 'package:beatboss/core/services/history_service.dart';
@@ -22,6 +23,8 @@ import 'package:beatboss/features/player/widgets/now_playing_cover_reveal.dart';
 import 'package:beatboss/features/settings/settings_screen.dart';
 import 'package:beatboss/features/settings/player_design_settings.dart';
 import 'package:beatboss/features/settings/settings_track_preview.dart';
+import 'package:beatboss/features/settings/vinyl_design_preview.dart';
+import 'package:beatboss/features/player/widgets/now_playing_vinyl.dart';
 import 'package:beatboss/features/settings/app_icon_picker.dart';
 import 'package:beatboss/features/shared/track_list_tile.dart';
 import 'package:flutter/cupertino.dart';
@@ -59,15 +62,23 @@ class _Player extends ChangeNotifier implements AudioPlayerService {
   @override
   Track? get radioSeed => null;
   int playPresses = 0;
+  int nextPresses = 0;
+  int previousPresses = 0;
   @override
   Future<void> togglePlayPause() async {
     playPresses++;
   }
 
   @override
-  Future<void> nextTrack() async {}
+  Future<void> nextTrack() async {
+    nextPresses++;
+  }
+
   @override
-  Future<void> previousTrack() async {}
+  Future<void> previousTrack() async {
+    previousPresses++;
+  }
+
   @override
   Future<void> toggleShuffle() async {}
   @override
@@ -172,6 +183,7 @@ void main() {
     await tester.pumpWidget(MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: settings),
+        Provider<ArtworkPaletteService>(create: (_) => ArtworkPaletteService()),
         ChangeNotifierProvider<LocalLibraryService>.value(value: local),
         ChangeNotifierProvider<HistoryService>.value(value: history),
         ChangeNotifierProvider.value(value: addons),
@@ -883,6 +895,202 @@ void main() {
     expect(player.currentTrack!.id, 'queued');
     await verifyCoverPixels();
     await capture(t, 'BeatBoss-History-Theme-Detail');
+    expect(t.takeException(), isNull);
+  });
+  Future<File> renderVinylFixture(WidgetTester t) async {
+    final poster = File('${dir.path}/cover.png');
+    await t.runAsync(() async {
+      final recorder = ui.PictureRecorder();
+      const size = Size(490, 490);
+      const PlayerDesignDemoCover().paint(Canvas(recorder), size);
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(490, 490);
+      try {
+        final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+        await poster.writeAsBytes(bytes.buffer.asUint8List());
+      } finally {
+        image.dispose();
+        picture.dispose();
+      }
+    });
+    return poster;
+  }
+
+  testWidgets('Vinyl is fourth, opt-in, uses history and persists on reopening',
+      (t) async {
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetDevicePixelRatio);
+    final poster = await renderVinylFixture(t);
+    await t.runAsync(
+        () => history.addPlayed(song.copyWith(albumCover: poster.path)));
+    await phone(t, const SettingsScreen());
+    final ctx = t.element(find.text('Player Design'));
+    await t.runAsync(() async {
+      final image = FileImage(poster);
+      await precacheImage(ResizeImage.resizeIfNeeded(118, null, image), ctx)
+          .timeout(const Duration(seconds: 5));
+    });
+    await t.tap(find.text('Player Design'));
+    await t.pumpAndSettle();
+    expect(find.text('Current'), findsWidgets);
+    final dots = ['Classic Square', 'Current', 'Reflect', 'Vinyl'];
+    final positions = dots
+        .map((name) => t.getCenter(find.bySemanticsLabel('Preview $name')).dx)
+        .toList();
+    expect(positions, orderedEquals([...positions]..sort()));
+    await t.tap(find.bySemanticsLabel('Preview Vinyl'));
+    await t.pumpAndSettle();
+    final preview = find.byType(VinylDesignPreview);
+    expect(preview, findsOneWidget);
+    final previewCover =
+        find.descendant(of: preview, matching: find.byType(RawImage));
+    expect(t.widget<RawImage>(previewCover).image, isNotNull);
+    expect(find.text('Previewing Night Signals'), findsOneWidget);
+    expect(settings.playerDesign, PlayerDesign.current);
+    await capture(t, 'BeatBoss-Vinyl-Production-Settings');
+    await t.runAsync(() async {
+      await t.tap(find.text('Use this design'));
+      await Hive.box('beatboss_settings').flush();
+    });
+    await t.pumpAndSettle();
+    expect(settings.playerDesign, PlayerDesign.vinyl);
+    expect(player.playPresses, 0);
+    await t.runAsync(() async {
+      final restored = SettingsService();
+      await restored.init();
+      expect(restored.playerDesign, PlayerDesign.vinyl);
+      restored.dispose();
+    });
+    await t.pageBack();
+    await t.pumpAndSettle();
+    await t.tap(find.text('Player Design'));
+    await t.pumpAndSettle();
+    expect(find.text('Vinyl'), findsOneWidget);
+    expect(find.text('Selected'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Live Vinyl uses track artwork and transport in both appearances',
+      (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    t.view.viewPadding = const FakeViewPadding(top: 52, bottom: 24);
+    t.view.padding = t.view.viewPadding;
+    addTearDown(t.view.reset);
+    final poster = await renderVinylFixture(t);
+    await t.runAsync(() async {
+      await settings.setPlayerDesign(PlayerDesign.vinyl);
+      await settings.setUseDynamicPlayerColors(true);
+      await settings.setVisualizerArtworkGradient(false);
+    });
+    player.currentTrack = song.copyWith(albumCover: poster.path);
+    player.updateTransport(playing: false);
+    await phone(
+        t,
+        Builder(
+            builder: (context) => TextButton(
+                  onPressed: () => showLiquidExpandedPlayer(context),
+                  child: const Text('Open Now Playing'),
+                )));
+    final appContext = t.element(find.text('Open Now Playing'));
+    final image = FileImage(poster);
+    final service = appContext.read<ArtworkPaletteService>();
+    await t.runAsync(() async {
+      for (final brightness in Brightness.values) {
+        expect(await service.schemeFor(poster.path, brightness), isNotNull);
+      }
+      await precacheImage(
+              ResizeImage.resizeIfNeeded(118, null, image), appContext)
+          .timeout(const Duration(seconds: 5));
+    });
+    await t.tap(find.text('Open Now Playing'));
+    await t.pumpAndSettle();
+    final vinyl = find.byType(NowPlayingVinyl);
+    final rotation =
+        find.descendant(of: vinyl, matching: find.byType(RotationTransition));
+    double turns() => t.widget<RotationTransition>(rotation).turns.value;
+    expect(vinyl, findsOneWidget);
+    expect(find.text('Night Signals'), findsOneWidget);
+    expect(find.text('Studio Demo'), findsOneWidget);
+    expect(find.byIcon(Icons.lyrics_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.queue_music), findsOneWidget);
+    expect(find.byType(Slider), findsOneWidget);
+    final cover = find.descendant(of: vinyl, matching: find.byType(RawImage));
+    expect(t.widget<RawImage>(cover).image, isNotNull);
+    expect(turns(), 0);
+    await t.tap(find.byIcon(CupertinoIcons.play_fill));
+    expect(player.playPresses, 1);
+    player.updateTransport(playing: true);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 560));
+    expect(find.byIcon(CupertinoIcons.pause_fill), findsOneWidget);
+    expect(turns(), greaterThan(0));
+    for (final (value, brightness, imageName) in [
+      ('dark', Brightness.dark, 'BeatBoss-Vinyl-Production-Dark'),
+      ('light', Brightness.light, 'BeatBoss-Vinyl-Production-Light'),
+    ]) {
+      await t.runAsync(() => settings.setTheme(value));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      final scheme =
+          await t.runAsync(() => service.schemeFor(poster.path, brightness));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      final gradient =
+          vinylBackdrop(brightness == Brightness.dark, scheme!.primary);
+      expect(
+          find.byWidgetPredicate((widget) =>
+              widget is DecoratedBox &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration as BoxDecoration).gradient == gradient),
+          findsOneWidget);
+      await capture(t, imageName);
+    }
+    await t.tap(find.byIcon(CupertinoIcons.pause_fill));
+    expect(player.playPresses, 2);
+    player.updateTransport(playing: false);
+    await t.pumpAndSettle();
+    final pausedAt = turns();
+    await t.pump(const Duration(milliseconds: 550));
+    expect(turns(), pausedAt);
+    await t.tap(find.byIcon(CupertinoIcons.forward_fill));
+    await t.tap(find.byIcon(CupertinoIcons.backward_fill));
+    expect(player.nextPresses, 1);
+    expect(player.previousPresses, 1);
+    await t.drag(vinyl, const Offset(-220, 0));
+    await t.pumpAndSettle();
+    expect(player.nextPresses, 2);
+    final clip = find.descendant(
+      of: find.byType(PlayerSwipeDismissWrapper),
+      matching: find.byWidgetPredicate((w) =>
+          w is ClipRRect &&
+          w.borderRadius ==
+              const BorderRadius.vertical(
+                  top: Radius.circular(LiquidGlassTheme.radiusLarge))),
+    );
+    final drag = await t
+        .startGesture(t.getCenter(find.bySemanticsLabel('Close Now Playing')));
+    await drag.moveBy(const Offset(0, 24));
+    await drag.moveBy(const Offset(0, 14));
+    await t.pump();
+    expect(t.widget<ClipRRect>(clip).clipBehavior, Clip.antiAlias);
+    await drag.cancel();
+    await t.pumpAndSettle();
+    final slider = t.getRect(find.byType(Slider));
+    await t.tapAt(Offset(slider.right - 42, slider.center.dy));
+    await t.pumpAndSettle();
+    expect(player.positionNotifier.value.inSeconds, greaterThan(102));
+    t.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    player.updateTransport(playing: true);
+    await t.pump();
+    final reducedAt = turns();
+    await t.pump(const Duration(milliseconds: 550));
+    expect(turns(), reducedAt);
+    await t.tap(find.bySemanticsLabel('Close Now Playing'));
+    await t.pumpAndSettle();
+    expect(vinyl, findsNothing);
     expect(t.takeException(), isNull);
   });
 }
