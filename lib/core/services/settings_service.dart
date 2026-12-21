@@ -46,6 +46,7 @@ class SettingsService extends ChangeNotifier {
   static const String _keyVisualizerArtworkGradient = 'visualizer_artwork_gradient';
   static const String _keyVisualizerColorStrength = 'visualizer_color_strength';
   static const String _keyVisualizerBackdropStyle = 'visualizer_backdrop_style';
+  static const String _keyVisualizerPlainBackdrop = 'visualizer_plain_backdrop';
   static const String _keyVisualizerCoverPalette = 'visualizer_cover_palette';
   static const String _keyLiquidVoiceOrbCoverPalette = 'liquid_voice_orb_cover_palette';
   static const String _keyPlayerDesign = 'player_design';
@@ -293,11 +294,22 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Choosing a background in the visualizer also turns the backdrop on.
+  /// The full-screen Visualizer can hide its backdrop without changing the
+  /// shared preset used by Now Playing and other surfaces.
+  bool get visualizerPlainBackdrop =>
+      _box.get(_keyVisualizerPlainBackdrop, defaultValue: false) == true;
+
+  Future<void> hideVisualizerBackdrop() async {
+    await _box.put(_keyVisualizerPlainBackdrop, true);
+    notifyListeners();
+  }
+
+  /// Choosing a preset in the visualizer also turns the backdrop on.
   Future<void> selectVisualizerBackdrop(String value) async {
     await _box.putAll({
       _keyVisualizerBackdropStyle: value,
       _keyVisualizerArtworkGradient: true,
+      _keyVisualizerPlainBackdrop: false,
     });
     notifyListeners();
   }
