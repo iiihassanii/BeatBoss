@@ -104,7 +104,10 @@ class MediaCard extends StatelessWidget {
         context.select<SettingsService, AppUiStyle>((s) => s.uiStyle);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardRadiusValue = switch (uiStyle) {
-      AppUiStyle.beatboss => 12.0,
+      AppUiStyle.nightGlow ||
+      AppUiStyle.outlinePop ||
+      AppUiStyle.beatboss =>
+        12.0,
       AppUiStyle.aurora || AppUiStyle.liquid => 16.0,
       AppUiStyle.mornye => MornyeTheme.radiusCover,
       AppUiStyle.monolith => 0.0,

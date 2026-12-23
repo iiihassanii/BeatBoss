@@ -174,6 +174,8 @@ class AppStrings {
   // Appearance Subpage
   String get uiThemeMonolith => 'NullBeat Monolith';
   String get uiThemeLiquid => 'Liquid Glass';
+  String get uiThemeNightGlow => 'Night Glow';
+  String get uiThemeOutlinePop => 'Outline Pop';
   String get themeAndColors => _t('themeAndColors');
   String get darkMode => _t('darkMode');
   String get darkModeSub => _t('darkModeSub');

@@ -72,6 +72,8 @@ class SettingsScreen extends StatelessWidget {
       AppUiStyle.mornye => strings.uiThemeMornye,
       AppUiStyle.monolith => strings.uiThemeMonolith,
       AppUiStyle.liquid => strings.uiThemeLiquid,
+      AppUiStyle.nightGlow => strings.uiThemeNightGlow,
+      AppUiStyle.outlinePop => strings.uiThemeOutlinePop,
     };
 
     Widget row(IconData icon, Color color, String title, String subtitle,
@@ -1239,6 +1241,8 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
                   AppUiStyle.mornye => s.uiThemeMornye,
                   AppUiStyle.monolith => s.uiThemeMonolith,
                   AppUiStyle.liquid => s.uiThemeLiquid,
+                  AppUiStyle.nightGlow => s.uiThemeNightGlow,
+                  AppUiStyle.outlinePop => s.uiThemeOutlinePop,
                 },
                 value: settings.uiStyle,
                 dropdownColor: isDark ? const Color(0xFF282828) : Colors.white,
@@ -1248,6 +1252,8 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
                   s.uiThemeMornye,
                   s.uiThemeMonolith,
                   s.uiThemeLiquid,
+                  s.uiThemeNightGlow,
+                  s.uiThemeOutlinePop,
                 ],
                 items: [
                   DropdownMenuItem(
@@ -1270,6 +1276,12 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
                     value: AppUiStyle.liquid,
                     child: Text(s.uiThemeLiquid),
                   ),
+                  DropdownMenuItem(
+                      value: AppUiStyle.nightGlow,
+                      child: Text(s.uiThemeNightGlow)),
+                  DropdownMenuItem(
+                      value: AppUiStyle.outlinePop,
+                      child: Text(s.uiThemeOutlinePop)),
                 ],
                 onChanged: (style) {
                   if (style != null) {
@@ -3428,7 +3440,10 @@ class _SettingsSection extends StatelessWidget {
     final radius = switch (uiStyle) {
       AppUiStyle.aurora => 24.0,
       AppUiStyle.mornye => 12.0,
-      AppUiStyle.beatboss => 16.0,
+      AppUiStyle.nightGlow ||
+      AppUiStyle.outlinePop ||
+      AppUiStyle.beatboss =>
+        16.0,
       AppUiStyle.monolith => 0.0,
       AppUiStyle.liquid => 16.0,
     };

@@ -40,6 +40,8 @@ import 'styles/aurora_players.dart';
 import 'styles/liquid_players.dart';
 import 'styles/monolith_players.dart';
 import 'styles/mornye_players.dart';
+import 'styles/reference_controls.dart';
+import '../../core/theme/reference_theme.dart';
 import 'visualizer_screen.dart';
 import '../settings/settings_screen.dart' show HrirSettingsPage;
 import 'widgets/artwork_swipe_deck.dart';
@@ -172,6 +174,16 @@ class _PlayerBarState extends State<PlayerBar> {
         widget.avoidBottomInset ? MediaQuery.of(context).viewPadding.bottom : 0.0;
     final uiStyle = context.select<SettingsService, AppUiStyle>((s) => s.uiStyle);
     final barHeight = (isMobile ? 60.0 : 72.0) + bottomInset;
+    if (isMobile && uiStyle == AppUiStyle.outlinePop) {
+      return SafeArea(
+        top: false,
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(14, 4, 18, bottomInset + 4),
+          child: _MobilePlayerBar(track: track, player: player, isDark: isDark),
+        ),
+      );
+    }
 
     if (uiStyle == AppUiStyle.aurora) {
       return Padding(
@@ -918,6 +930,72 @@ class _MobilePlayerBar extends StatelessWidget {
       (p) => (isPlaying: p.isPlaying, isBuffering: p.isBuffering),
     );
     final textColor = isDark ? Colors.white : Colors.black;
+
+    if (context.select<SettingsService, AppUiStyle>((s) => s.uiStyle) ==
+        AppUiStyle.outlinePop) {
+      final podcastForward =
+          context.read<SettingsService>().podcastForwardSeconds;
+      return DecoratedBox(
+        decoration: ReferenceTheme.outline(radius: 30, depth: 3),
+        child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(30),
+              onTap: () => _showExpandedPlayer(context),
+              child: Padding(
+                  padding: const EdgeInsets.fromLTRB(7, 4, 7, 4),
+                  child: Row(children: [
+                    SizedBox.square(
+                        dimension: 43,
+                        child: ReferenceCover(
+                            url: track.displayImage, radius: 23)),
+                    const SizedBox(width: 9),
+                    Expanded(
+                        child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                          Text(track.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: ReferenceTheme.ink,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800)),
+                          Text(track.artist,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: Color(0xFF59505C), fontSize: 11)),
+                        ])),
+                    IconButton(
+                        color: ReferenceTheme.ink,
+                        tooltip: player.isPlaying ? 'Pause' : 'Play',
+                        onPressed: player.togglePlayPause,
+                        icon: player.isBuffering
+                            ? const SizedBox.square(
+                                dimension: 18,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2))
+                            : Icon(player.isPlaying
+                                ? Icons.pause_rounded
+                                : Icons.play_arrow_rounded)),
+                    IconButton(
+                        color: ReferenceTheme.ink,
+                        tooltip: player.isPodcastPlaying
+                            ? 'Forward ${podcastForward}s'
+                            : 'Next',
+                        onPressed: player.isPodcastPlaying
+                            ? () => player
+                                .skipForward(Duration(seconds: podcastForward))
+                            : player.nextTrack,
+                        icon: Icon(player.isPodcastPlaying
+                            ? _podcastForwardIcon(podcastForward)
+                            : Icons.skip_next_rounded)),
+                  ])),
+            )),
+      );
+    }
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1801,6 +1879,7 @@ PopupMenuItem(
                                       context: context,
                                       isScrollControlled: true,
                                       backgroundColor: Colors.transparent,
+                                      useSafeArea: settings.uiStyle.hasReferenceLyrics,
                                       builder: (_) => const LyricsScreen());
                                 },
                               ),

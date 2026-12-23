@@ -119,7 +119,7 @@ class SearchScreenState extends State<SearchScreen> {
                     icon: Icon(switch (settings.uiStyle) {
                       AppUiStyle.aurora => Broken.arrow_left_2,
                       AppUiStyle.mornye || AppUiStyle.liquid => CupertinoIcons.back,
-                      AppUiStyle.beatboss || AppUiStyle.monolith => Icons.arrow_back,
+                      AppUiStyle.nightGlow || AppUiStyle.outlinePop || AppUiStyle.beatboss || AppUiStyle.monolith => Icons.arrow_back,
                     }),
                     color: isDark ? Colors.white : Colors.black,
                     onPressed: () => widget.onNavigate?.call(0),
@@ -251,7 +251,7 @@ class SearchScreenState extends State<SearchScreen> {
                           AppUiStyle.monolith => 0.0,
                           AppUiStyle.aurora => 24.0,
                           AppUiStyle.liquid => 16.0,
-                          AppUiStyle.mornye || AppUiStyle.beatboss => 12.0,
+                          AppUiStyle.mornye || AppUiStyle.nightGlow || AppUiStyle.outlinePop || AppUiStyle.beatboss => 12.0,
                         },
                       ),
                       borderSide: settings.uiStyle == AppUiStyle.monolith
@@ -265,7 +265,7 @@ class SearchScreenState extends State<SearchScreen> {
               prefixIcon: Icon(switch (settings.uiStyle) {
                 AppUiStyle.aurora => Broken.search_normal_1,
                 AppUiStyle.mornye || AppUiStyle.liquid => CupertinoIcons.search,
-                AppUiStyle.beatboss || AppUiStyle.monolith => Icons.search,
+                AppUiStyle.nightGlow || AppUiStyle.outlinePop || AppUiStyle.beatboss || AppUiStyle.monolith => Icons.search,
               }),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
@@ -1178,7 +1178,7 @@ class AddonAlbumCard extends StatelessWidget {
       AppUiStyle.aurora => 16.0,
       AppUiStyle.mornye => 10.0,
       AppUiStyle.monolith => 0.0,
-      AppUiStyle.liquid || AppUiStyle.beatboss => 12.0,
+      AppUiStyle.liquid || AppUiStyle.nightGlow || AppUiStyle.outlinePop || AppUiStyle.beatboss => 12.0,
     };
 
     final artwork = Container(

@@ -366,7 +366,11 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
             AppUiStyle.aurora => 24.0,
             AppUiStyle.mornye => 10.0,
             AppUiStyle.monolith => 0.0,
-            AppUiStyle.liquid || AppUiStyle.beatboss => 16.0,
+            AppUiStyle.liquid ||
+            AppUiStyle.nightGlow ||
+            AppUiStyle.outlinePop ||
+            AppUiStyle.beatboss =>
+              16.0,
           };
     return Stack(
       fit: StackFit.expand,
@@ -415,6 +419,8 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
                                 AppUiStyle.mornye ||
                                 AppUiStyle.liquid =>
                                   CupertinoIcons.back,
+                                AppUiStyle.nightGlow ||
+                                AppUiStyle.outlinePop ||
                                 AppUiStyle.beatboss ||
                                 AppUiStyle.monolith =>
                                   Icons.arrow_back,
@@ -484,6 +490,8 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
                                       AppUiStyle.mornye ||
                                       AppUiStyle.liquid =>
                                         CupertinoIcons.plus_square,
+                                      AppUiStyle.nightGlow ||
+                                      AppUiStyle.outlinePop ||
                                       AppUiStyle.beatboss ||
                                       AppUiStyle.monolith =>
                                         Icons.library_add_rounded,
@@ -506,6 +514,8 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
                                       AppUiStyle.mornye ||
                                       AppUiStyle.liquid =>
                                         CupertinoIcons.arrow_down_circle,
+                                      AppUiStyle.nightGlow ||
+                                      AppUiStyle.outlinePop ||
                                       AppUiStyle.beatboss ||
                                       AppUiStyle.monolith =>
                                         Icons.download_rounded,
@@ -651,7 +661,10 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
                                           AppUiStyle.liquid =>
                                             14,
                                           AppUiStyle.monolith => 0,
-                                          AppUiStyle.beatboss => 30,
+                                          AppUiStyle.nightGlow ||
+                                          AppUiStyle.outlinePop ||
+                                          AppUiStyle.beatboss =>
+                                            30,
                                         },
                                       ),
                                     ),
@@ -662,6 +675,8 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
                                     AppUiStyle.mornye ||
                                     AppUiStyle.liquid =>
                                       CupertinoIcons.play_fill,
+                                    AppUiStyle.nightGlow ||
+                                    AppUiStyle.outlinePop ||
                                     AppUiStyle.beatboss ||
                                     AppUiStyle.monolith =>
                                       Icons.play_arrow,

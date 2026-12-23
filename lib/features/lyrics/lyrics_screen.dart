@@ -3,10 +3,17 @@ import 'dart:ui' as ui;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:silky_scroll/silky_scroll.dart';
 
 import '../../core/models/models.dart';
+import '../../core/theme/reference_theme.dart';
+import '../../core/l10n/app_strings.dart';
+import '../../core/services/local_library_service.dart';
+import '../player/styles/reference_controls.dart';
+import '../queue/queue_screen.dart';
+import '../settings/settings_screen.dart' show HrirSettingsPage;
 import '../../core/services/addon_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/aurora_icons.dart';
@@ -21,6 +28,8 @@ import '../shared/marquee_text.dart';
 import '../shared/universal_image.dart';
 import 'lyrics_card_sheet.dart';
 
+part 'reference_lyrics_player.dart';
+
 /// Lyrics Screen - album-themed draggable lyrics card for mobile fullscreen.
 class LyricsScreen extends StatelessWidget {
   const LyricsScreen({super.key});
@@ -28,6 +37,9 @@ class LyricsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
+    if (settings.uiStyle.hasReferenceLyrics) {
+      return const ReferenceLyricsPlayer();
+    }
     final player = context.watch<AudioPlayerService>();
     final track = player.currentTrack;
     final isDark = settings.isDarkMode;
@@ -49,7 +61,10 @@ class LyricsScreen extends StatelessWidget {
               AppUiStyle.mornye => 32.0,
               AppUiStyle.liquid => LiquidGlassTheme.radiusLarge,
               AppUiStyle.monolith => 0.0,
-              AppUiStyle.beatboss => 24.0,
+              AppUiStyle.nightGlow ||
+              AppUiStyle.outlinePop ||
+              AppUiStyle.beatboss =>
+                24.0,
             };
             final topPad = MediaQuery.viewPaddingOf(context).top;
             final karaokeGlass =
@@ -96,6 +111,8 @@ class LyricsScreen extends StatelessWidget {
                                   AppUiStyle.liquid =>
                                     12.0,
                                   AppUiStyle.mornye ||
+                                  AppUiStyle.nightGlow ||
+                                  AppUiStyle.outlinePop ||
                                   AppUiStyle.beatboss =>
                                     10.0,
                                 },
@@ -119,6 +136,8 @@ class LyricsScreen extends StatelessWidget {
                                   AppUiStyle.liquid =>
                                     12.0,
                                   AppUiStyle.mornye ||
+                                  AppUiStyle.nightGlow ||
+                                  AppUiStyle.outlinePop ||
                                   AppUiStyle.beatboss =>
                                     10.0,
                                 },
@@ -277,11 +296,17 @@ class LyricsList extends StatefulWidget {
   final bool isDark;
   final bool showHeader;
   final VoidCallback? onClose;
+  final bool showQuickTools;
+  final bool referenceLayout;
+  final bool compactReferenceLayout;
 
   const LyricsList({
     this.scrollController,
     required this.isDark,
     this.showHeader = true,
+    this.showQuickTools = true,
+    this.referenceLayout = false,
+    this.compactReferenceLayout = false,
     this.onClose,
     super.key,
   });
@@ -378,7 +403,7 @@ class _LyricsListState extends State<LyricsList> {
     Track? track,
   ) {
     _activeScrollController = controller;
-    return CustomScrollView(
+    final scrollView = CustomScrollView(
       controller: controller,
       physics: physics,
       slivers: [
@@ -476,7 +501,12 @@ class _LyricsListState extends State<LyricsList> {
                     isActive: isActive,
                     isPlaying: player.isPlaying,
                     isDark: widget.isDark,
-                    baseSize: lyricPrefs.fontSize,
+                    baseSize: lyricPrefs.fontSize +
+                        (widget.referenceLayout
+                            ? (widget.compactReferenceLayout ? 3 : 7)
+                            : 0),
+                    referenceLayout: widget.referenceLayout,
+                    compactReferenceLayout: widget.compactReferenceLayout,
                     dimOpacity: lyricPrefs.dimOpacity,
                     centered: lyricPrefs.centered,
                     wordSyncEnabled: lyricPrefs.karaoke || lyricPrefs.wordSync,
@@ -521,6 +551,22 @@ class _LyricsListState extends State<LyricsList> {
         const SliverToBoxAdapter(child: SizedBox(height: 120)),
       ],
     );
+    if (!widget.referenceLayout) return scrollView;
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (bounds) => const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Colors.transparent,
+          Colors.white,
+          Colors.white,
+          Colors.transparent
+        ],
+        stops: [0, .07, .86, 1],
+      ).createShader(bounds),
+      child: scrollView,
+    );
   }
 
   @override
@@ -539,7 +585,9 @@ class _LyricsListState extends State<LyricsList> {
       (s) => (
         fontSize: s.lyricsFontSize,
         dimOpacity: s.lyricsDimOpacity,
-        centered: s.lyricsCentered,
+        centered: widget.referenceLayout
+            ? s.referenceLyricsCentered
+            : s.lyricsCentered,
         wordSync: s.wordSyncedLyrics,
         dualScript: s.lyricsDualScript,
         karaoke: s.karaokeLyrics,
@@ -609,18 +657,19 @@ class _LyricsListState extends State<LyricsList> {
         Column(
           children: [
             // Quick lyrics header
-            _LyricsQuickBar(
-              isDark: widget.isDark,
-              onClose: widget.onClose,
-              scriptLoading: _scriptLoading,
-              onShareCard: (track != null && player.lyrics.isNotEmpty)
-                  ? () => openCardEditor(
-                        _selectedCardIndices.isNotEmpty
-                            ? _selectedCardIndices.toList()
-                            : null,
-                      )
-                  : null,
-            ),
+            if (widget.showQuickTools)
+              _LyricsQuickBar(
+                isDark: widget.isDark,
+                onClose: widget.onClose,
+                scriptLoading: _scriptLoading,
+                onShareCard: (track != null && player.lyrics.isNotEmpty)
+                    ? () => openCardEditor(
+                          _selectedCardIndices.isNotEmpty
+                              ? _selectedCardIndices.toList()
+                              : null,
+                        )
+                    : null,
+              ),
             Expanded(
               child: NotificationListener<UserScrollNotification>(
                 onNotification: (notification) {
@@ -726,7 +775,11 @@ class _LyricsListState extends State<LyricsList> {
 
     // Fallback when target row hasn't been laid out yet in SliverList.
     final baseSize = context.read<SettingsService>().lyricsFontSize;
-    final approxLineHeight = 28.0 + (baseSize + (karaoke ? 5 : 2)) * 1.4;
+    final approxLineHeight = widget.referenceLayout
+        ? (widget.compactReferenceLayout
+            ? 16.0 + (baseSize + 5) * 1.18
+            : 18.0 + (baseSize + 9) * 1.23)
+        : 28.0 + (baseSize + (karaoke ? 5 : 2)) * 1.4;
     final headerHeight = widget.showHeader ? 90.0 : 0.0;
     final viewportHeight = scrollCtrl.position.viewportDimension;
     var target =
@@ -750,6 +803,8 @@ class _LyricRow extends StatefulWidget {
   final String? displayText;
   final List<String>? displayWords;
   final bool isActive;
+  final bool referenceLayout;
+  final bool compactReferenceLayout;
   final bool isPlaying;
   final bool isDark;
   final double baseSize;
@@ -769,6 +824,8 @@ class _LyricRow extends StatefulWidget {
     this.displayText,
     this.displayWords,
     required this.isActive,
+    required this.referenceLayout,
+    required this.compactReferenceLayout,
     required this.isPlaying,
     required this.isDark,
     required this.baseSize,
@@ -877,13 +934,19 @@ class _LyricRowState extends State<_LyricRow>
   Widget build(BuildContext context) {
     final uiStyle =
         context.select<SettingsService, AppUiStyle>((s) => s.uiStyle);
-    final baseColor = widget.isDark ? Colors.white : Colors.black;
+    final outline = widget.referenceLayout && uiStyle == AppUiStyle.outlinePop;
+    final glow = widget.referenceLayout && uiStyle == AppUiStyle.nightGlow;
+    final baseColor = outline
+        ? ReferenceTheme.ink
+        : widget.isDark
+            ? Colors.white
+            : Colors.black;
     final timed = widget.lyric.hasTimestamp;
     final karaoke = timed && widget.karaoke;
     final activeKaraoke = karaoke && widget.isActive;
     final noMotion = MediaQuery.disableAnimationsOf(context) ||
         MediaQuery.accessibleNavigationOf(context);
-    final activeColor = activeKaraoke
+    final activeColor = activeKaraoke && !widget.referenceLayout
         ? (widget.isDark
             ? Color.lerp(
                 Theme.of(context).colorScheme.primary, Colors.white, 0.35)!
@@ -896,9 +959,15 @@ class _LyricRowState extends State<_LyricRow>
             ? 1.0
             : (_hovered
                 ? (widget.dimOpacity + 0.30).clamp(0.42, 0.85)
-                : (karaoke
-                    ? widget.dimOpacity.clamp(.38, .7)
-                    : widget.dimOpacity));
+                : (widget.referenceLayout
+                    ? widget.dimOpacity.clamp(.47, .8)
+                    : (karaoke
+                        ? widget.dimOpacity.clamp(.38, .7)
+                        : widget.dimOpacity)));
+
+    final textAlign = widget.centered
+        ? TextAlign.center
+        : (widget.referenceLayout ? TextAlign.start : TextAlign.left);
 
     // Keep layout fontSize constant across active/inactive states so lines never
     // suddenly wrap from 1 line to 2 lines; use paint-only AnimatedScale instead.
@@ -912,8 +981,23 @@ class _LyricRowState extends State<_LyricRow>
           : (uiStyle == AppUiStyle.aurora ? 'LexendDeca' : null),
       color: activeColor.withValues(alpha: targetAlpha),
       fontSize: layoutFontSize,
-      fontWeight: widget.isActive ? FontWeight.bold : FontWeight.w600,
-      height: uiStyle == AppUiStyle.mornye ? 1.25 : 1.4,
+      fontWeight: widget.referenceLayout
+          ? FontWeight.w800
+          : widget.isActive
+              ? FontWeight.bold
+              : FontWeight.w600,
+      height: widget.referenceLayout
+          ? (widget.compactReferenceLayout ? 1.18 : 1.23)
+          : uiStyle == AppUiStyle.mornye
+              ? 1.25
+              : 1.4,
+      shadows: glow && widget.isActive
+          ? [
+              Shadow(
+                  color: ReferenceTheme.mint.withValues(alpha: .65),
+                  blurRadius: 18)
+            ]
+          : null,
     );
 
     final hasOverride =
@@ -933,7 +1017,7 @@ class _LyricRowState extends State<_LyricRow>
               line: widget.lyric,
               displayWords: widget.displayWords,
               position: _smoothPosition,
-              textAlign: widget.centered ? TextAlign.center : TextAlign.left,
+              textAlign: textAlign,
               style: textStyle,
               activeColor: activeColor,
               dimmedColor:
@@ -943,7 +1027,7 @@ class _LyricRowState extends State<_LyricRow>
               duration:
                   noMotion ? Duration.zero : const Duration(milliseconds: 220),
               curve: Curves.easeOutCubic,
-              textAlign: widget.centered ? TextAlign.center : TextAlign.left,
+              textAlign: textAlign,
               style: textStyle,
               child: Text(widget.displayText ?? widget.lyric.text),
             );
@@ -962,7 +1046,7 @@ class _LyricRowState extends State<_LyricRow>
               line: widget.lyric,
               displayWords: null,
               position: _smoothPosition,
-              textAlign: widget.centered ? TextAlign.center : TextAlign.left,
+              textAlign: textAlign,
               style: origStyle,
               activeColor: baseColor.withValues(alpha: 0.74),
               dimmedColor: baseColor.withValues(alpha: 0.30),
@@ -971,7 +1055,7 @@ class _LyricRowState extends State<_LyricRow>
               duration:
                   noMotion ? Duration.zero : const Duration(milliseconds: 220),
               curve: Curves.easeOutCubic,
-              textAlign: widget.centered ? TextAlign.center : TextAlign.left,
+              textAlign: textAlign,
               style: origStyle,
               child: Text(widget.lyric.text),
             );
@@ -1003,6 +1087,50 @@ class _LyricRowState extends State<_LyricRow>
       );
     }
 
+    if (widget.referenceLayout) {
+      final sticker = outline && (widget.isActive || widget.isSelected);
+      return MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: GestureDetector(
+          onTap: widget.onTap,
+          onLongPress: widget.onLongPress,
+          behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+                horizontal: 9, vertical: widget.compactReferenceLayout ? 3 : 4),
+            child: Align(
+              alignment: widget.centered
+                  ? Alignment.center
+                  : AlignmentDirectional.centerStart,
+              child: DecoratedBox(
+                decoration: sticker
+                    ? ReferenceTheme.outline(
+                        color: widget.isSelected
+                            ? Colors.white
+                            : ReferenceTheme.lime,
+                        radius: 12,
+                        depth: 3,
+                      )
+                    : BoxDecoration(
+                        color: widget.isSelected
+                            ? ReferenceTheme.nightPanel
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: widget.compactReferenceLayout ? 4 : 5),
+                  child: lineContent,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     if (activeKaraoke && uiStyle == AppUiStyle.liquid && !widget.isSelected) {
       lineContent = Stack(
         children: [

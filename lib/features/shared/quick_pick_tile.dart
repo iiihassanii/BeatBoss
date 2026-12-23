@@ -40,7 +40,10 @@ class QuickPickTile extends StatelessWidget {
       AppUiStyle.aurora || AppUiStyle.liquid => 14.0,
       AppUiStyle.mornye => 10.0,
       AppUiStyle.monolith => 0.0,
-      AppUiStyle.beatboss => 8.0,
+      AppUiStyle.nightGlow ||
+      AppUiStyle.outlinePop ||
+      AppUiStyle.beatboss =>
+        8.0,
     };
 
     final rowContent = SizedBox(
@@ -101,6 +104,8 @@ class QuickPickTile extends StatelessWidget {
               color: MonolithTheme.border(isDark),
               width: 1,
             ),
+          AppUiStyle.nightGlow ||
+          AppUiStyle.outlinePop ||
           AppUiStyle.beatboss ||
           AppUiStyle.aurora ||
           AppUiStyle.liquid =>

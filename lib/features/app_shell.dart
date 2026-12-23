@@ -16,6 +16,8 @@ import '../core/theme/app_theme.dart';
 import '../core/theme/aurora_icons.dart';
 import '../core/theme/monolith_theme.dart';
 import '../core/theme/mornye_theme.dart';
+import '../core/theme/reference_theme.dart';
+import 'player/styles/reference_controls.dart';
 import '../core/theme/liquid_theme.dart';
 import '../core/utils/app_toast.dart';
 import '../core/services/audio_player_service.dart';
@@ -187,8 +189,10 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
     final isDark = settings.isDarkMode;
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isMobile = screenWidth < _mobileBreakpoint;
+    final size = MediaQuery.sizeOf(context);
+    final isMobile = size.width < _mobileBreakpoint ||
+        (settings.uiStyle == AppUiStyle.outlinePop &&
+         ReferenceTheme.usesPhoneDock(Theme.of(context).platform, size));
 
     return Focus(
       focusNode: _appFocusNode,
@@ -239,7 +243,11 @@ class _AppShellState extends State<AppShell> {
           },
           child: Scaffold(
             extendBody: isMobile && settings.uiStyle == AppUiStyle.liquid,
-            backgroundColor: AppTheme.shellBackground(isDark, settings.uiStyle),
+            backgroundColor: isMobile &&
+                    settings.uiStyle == AppUiStyle.outlinePop &&
+                    _selectedIndex == 1
+                ? ReferenceTheme.lavender
+                : AppTheme.shellBackground(isDark, settings.uiStyle),
             body: Stack(
               children: [
                 Column(
@@ -585,44 +593,76 @@ class _AppShellState extends State<AppShell> {
     final homeIcon = switch (uiStyle) {
       AppUiStyle.aurora => Broken.home_2,
       AppUiStyle.mornye || AppUiStyle.liquid => CupertinoIcons.house,
-      AppUiStyle.beatboss || AppUiStyle.monolith => Icons.home_outlined,
+      AppUiStyle.nightGlow ||
+      AppUiStyle.outlinePop ||
+      AppUiStyle.beatboss ||
+      AppUiStyle.monolith =>
+        Icons.home_outlined,
     };
     final homeActive = switch (uiStyle) {
       AppUiStyle.aurora => Broken.home_2,
       AppUiStyle.mornye || AppUiStyle.liquid => CupertinoIcons.house_fill,
-      AppUiStyle.beatboss || AppUiStyle.monolith => Icons.home_rounded,
+      AppUiStyle.nightGlow ||
+      AppUiStyle.outlinePop ||
+      AppUiStyle.beatboss ||
+      AppUiStyle.monolith =>
+        Icons.home_rounded,
     };
     final searchIcon = switch (uiStyle) {
       AppUiStyle.aurora => Broken.search_normal_1,
       AppUiStyle.mornye || AppUiStyle.liquid => CupertinoIcons.search,
-      AppUiStyle.beatboss || AppUiStyle.monolith => Icons.search_rounded,
+      AppUiStyle.nightGlow ||
+      AppUiStyle.outlinePop ||
+      AppUiStyle.beatboss ||
+      AppUiStyle.monolith =>
+        Icons.search_rounded,
     };
     final libIcon = switch (uiStyle) {
       AppUiStyle.aurora => Broken.music_library_2,
       AppUiStyle.mornye || AppUiStyle.liquid => CupertinoIcons.music_albums,
-      AppUiStyle.beatboss || AppUiStyle.monolith => Icons.library_music_outlined,
+      AppUiStyle.nightGlow ||
+      AppUiStyle.outlinePop ||
+      AppUiStyle.beatboss ||
+      AppUiStyle.monolith =>
+        Icons.library_music_outlined,
     };
     final libActive = switch (uiStyle) {
       AppUiStyle.aurora => Broken.music_library_2,
       AppUiStyle.mornye ||
       AppUiStyle.liquid =>
         CupertinoIcons.music_albums_fill,
-      AppUiStyle.beatboss || AppUiStyle.monolith => Icons.library_music_rounded,
+      AppUiStyle.nightGlow ||
+      AppUiStyle.outlinePop ||
+      AppUiStyle.beatboss ||
+      AppUiStyle.monolith =>
+        Icons.library_music_rounded,
     };
     final addIcon = switch (uiStyle) {
       AppUiStyle.aurora => Broken.add_square,
       AppUiStyle.mornye || AppUiStyle.liquid => CupertinoIcons.plus_square,
-      AppUiStyle.beatboss || AppUiStyle.monolith => Icons.add_box_outlined,
+      AppUiStyle.nightGlow ||
+      AppUiStyle.outlinePop ||
+      AppUiStyle.beatboss ||
+      AppUiStyle.monolith =>
+        Icons.add_box_outlined,
     };
     final settingsIcon = switch (uiStyle) {
       AppUiStyle.aurora => Broken.setting_2,
       AppUiStyle.mornye || AppUiStyle.liquid => CupertinoIcons.gear_alt,
-      AppUiStyle.beatboss || AppUiStyle.monolith => Icons.settings_outlined,
+      AppUiStyle.nightGlow ||
+      AppUiStyle.outlinePop ||
+      AppUiStyle.beatboss ||
+      AppUiStyle.monolith =>
+        Icons.settings_outlined,
     };
     final settingsActive = switch (uiStyle) {
       AppUiStyle.aurora => Broken.setting_2,
       AppUiStyle.mornye || AppUiStyle.liquid => CupertinoIcons.gear_alt_fill,
-      AppUiStyle.beatboss || AppUiStyle.monolith => Icons.settings_rounded,
+      AppUiStyle.nightGlow ||
+      AppUiStyle.outlinePop ||
+      AppUiStyle.beatboss ||
+      AppUiStyle.monolith =>
+        Icons.settings_rounded,
     };
 
     return [
@@ -647,9 +687,15 @@ class _AppShellState extends State<AppShell> {
     final navRadius = switch (uiStyle) {
       AppUiStyle.aurora || AppUiStyle.liquid => 14.0,
       AppUiStyle.monolith => 0.0,
-      AppUiStyle.beatboss || AppUiStyle.mornye => 10.0,
+      AppUiStyle.nightGlow ||
+      AppUiStyle.outlinePop ||
+      AppUiStyle.beatboss ||
+      AppUiStyle.mornye =>
+        10.0,
     };
     final selectedBg = switch (uiStyle) {
+      AppUiStyle.nightGlow ||
+      AppUiStyle.outlinePop ||
       AppUiStyle.beatboss =>
         AppTheme.primaryGreen.withValues(alpha: isDark ? 0.16 : 0.12),
       AppUiStyle.aurora =>
@@ -834,6 +880,17 @@ class _AppShellState extends State<AppShell> {
     }
     if (uiStyle == AppUiStyle.liquid) {
       return _buildLiquidBottomBar(isDark, activeIndex, bottomInset);
+    }
+    if (uiStyle == AppUiStyle.outlinePop) {
+      final s = AppStrings.of(context);
+      return OutlineBottomNav(
+          activeIndex: activeIndex,
+          onTap: _onNavTap,
+          labels: [s.home, s.library, s.settings, s.search],
+          bottomInset: bottomInset,
+          background: activeIndex == 1
+              ? ReferenceTheme.lavender
+              : AppTheme.shellBackground(isDark, uiStyle));
     }
     final navBg = isDark
         ? AppTheme.darkBackground.withOpacity(0.9)

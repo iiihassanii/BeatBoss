@@ -103,7 +103,10 @@ class TrackListTile extends StatelessWidget {
       AppUiStyle.aurora || AppUiStyle.liquid => 16.0,
       AppUiStyle.mornye => 12.0,
       AppUiStyle.monolith => 0.0,
-      AppUiStyle.beatboss => uiSettings.cardRadius,
+      AppUiStyle.nightGlow ||
+      AppUiStyle.outlinePop ||
+      AppUiStyle.beatboss =>
+        uiSettings.cardRadius,
     };
     final r = Radius.circular(effectiveRadius);
     final tileRadius = isCompact

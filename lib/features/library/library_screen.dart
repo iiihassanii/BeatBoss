@@ -4,6 +4,7 @@ import '../../core/utils/platform_helper.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:provider/provider.dart';
 
@@ -13,6 +14,8 @@ import '../../core/theme/aurora_theme.dart';
 import '../../core/theme/liquid_theme.dart';
 import '../../core/theme/monolith_theme.dart';
 import '../../core/theme/mornye_theme.dart';
+import '../../core/theme/reference_theme.dart';
+import 'outline_library_art.dart';
 import '../../core/services/addon_service.dart';
 import '../../core/services/local_folder_service.dart';
 import '../../core/services/local_library_service.dart';
@@ -385,6 +388,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
       return ia.compareTo(ib);
     });
 
+    if (settings.uiStyle == AppUiStyle.outlinePop && !_reorderingHub) {
+      return _buildOutlineHub(items, topPad, s);
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -487,6 +494,156 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
   }
 
+  Widget _buildOutlineHub(
+      List<_LibrarySectionItem> items, double topPad, AppStrings s) {
+    const ink = ReferenceTheme.ink;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark
+            .copyWith(systemNavigationBarColor: ReferenceTheme.lavender),
+        child: ColoredBox(
+          color: ReferenceTheme.lavender,
+          child: CustomPaint(
+            painter: const OutlineDots(),
+            child: SafeArea(
+                top: false,
+                bottom: false,
+                child: LayoutBuilder(builder: (context, box) {
+                  final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+                  final columns = scale > 1.35 || box.maxWidth < 310
+                      ? 1
+                      : box.maxWidth >= 740
+                          ? 3
+                          : 2;
+                  return CustomScrollView(
+                    slivers: [
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(16, topPad + 12, 20, 10),
+                        sliver: SliverToBoxAdapter(
+                            child: Column(
+                          children: [
+                            Container(
+                              decoration: ReferenceTheme.outline(
+                                  color: ink, radius: 20),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(18),
+                                child: const OutlineLibraryArt(),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Row(children: [
+                              Expanded(
+                                  child: Text(s.library,
+                                      style: const TextStyle(
+                                          color: ink,
+                                          fontSize: 30,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: -.8))),
+                              Container(
+                                decoration: ReferenceTheme.outline(
+                                    radius: 14, depth: 3),
+                                child: Material(
+                                    type: MaterialType.transparency,
+                                    child: IconButton(
+                                      tooltip: 'Reorder',
+                                      onPressed: () =>
+                                          setState(() => _reorderingHub = true),
+                                      icon: const Icon(Icons.reorder_rounded,
+                                          color: ink),
+                                    )),
+                              ),
+                            ]),
+                          ],
+                        )),
+                      ),
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 20, 20),
+                        sliver: SliverGrid.builder(
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: columns,
+                            mainAxisExtent: (77 * scale).clamp(77.0, 160.0),
+                            crossAxisSpacing: 10,
+                            mainAxisSpacing: 11,
+                          ),
+                          itemCount: items.length,
+                          itemBuilder: (context, index) {
+                            final item = items[index];
+                            return Container(
+                              decoration:
+                                  ReferenceTheme.outline(radius: 15, depth: 3),
+                              child: Material(
+                                  type: MaterialType.transparency,
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(15),
+                                    onTap: () => _openSection(item.id),
+                                    child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 7, vertical: 5),
+                                        child: Row(children: [
+                                          Container(
+                                            width: columns == 1 ||
+                                                    box.maxWidth >= 360
+                                                ? 42
+                                                : 36,
+                                            height: columns == 1 ||
+                                                    box.maxWidth >= 360
+                                                ? 42
+                                                : 36,
+                                            decoration: ReferenceTheme.outline(
+                                              color: [
+                                                ReferenceTheme.lime,
+                                                ReferenceTheme.ice,
+                                                ReferenceTheme.blush,
+                                                ReferenceTheme.lavender
+                                              ][index % 4],
+                                              radius: 9,
+                                              depth: 0,
+                                            ),
+                                            child: Icon(item.icon,
+                                                color: ink, size: 21),
+                                          ),
+                                          const SizedBox(width: 7),
+                                          Expanded(
+                                              child: Column(
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.center,
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                Text(item.title,
+                                                    maxLines: 2,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                        color: ink,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        fontSize: 13,
+                                                        height: 1.1)),
+                                                const SizedBox(height: 3),
+                                                Text(item.subtitle,
+                                                    maxLines: 2,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                        color:
+                                                            Color(0xFF59505C),
+                                                        fontSize: 11,
+                                                        height: 1.1)),
+                                              ])),
+                                        ])),
+                                  )),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  );
+                })),
+          ),
+        ));
+  }
+
   Widget _buildLibraryMenuTile(
     _LibrarySectionItem item,
     int index,
@@ -583,13 +740,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
       AppUiStyle.monolith => 0.0,
       AppUiStyle.mornye => 14.0,
       AppUiStyle.aurora => 16.0,
-      AppUiStyle.beatboss || AppUiStyle.liquid => 14.0,
+      AppUiStyle.nightGlow ||
+      AppUiStyle.outlinePop ||
+      AppUiStyle.beatboss ||
+      AppUiStyle.liquid =>
+        14.0,
     };
 
     final bg = switch (style) {
       AppUiStyle.monolith => MonolithTheme.surfaceRaised(isDark),
       AppUiStyle.mornye => MornyeTheme.cardBackground(isDark),
       AppUiStyle.aurora => AuroraTheme.cardBackground(isDark, scheme.primary),
+      AppUiStyle.nightGlow ||
+      AppUiStyle.outlinePop ||
       AppUiStyle.beatboss ||
       AppUiStyle.liquid =>
         AppTheme.cardBackground(isDark, style),
@@ -601,7 +764,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
         Border.all(color: MornyeTheme.hairlineBorder(isDark), width: 0.6),
       AppUiStyle.aurora =>
         Border.all(color: scheme.primary.withValues(alpha: 0.14)),
-      AppUiStyle.beatboss || AppUiStyle.liquid => Border.all(
+      AppUiStyle.nightGlow ||
+      AppUiStyle.outlinePop ||
+      AppUiStyle.beatboss ||
+      AppUiStyle.liquid =>
+        Border.all(
           color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.06),
         ),
     };

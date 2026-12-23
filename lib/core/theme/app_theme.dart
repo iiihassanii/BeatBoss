@@ -6,9 +6,23 @@ import 'aurora_theme.dart';
 import 'liquid_theme.dart';
 import 'monolith_theme.dart';
 import 'mornye_theme.dart';
+import 'reference_theme.dart';
 
 /// App-wide UI layout & visual theme preset.
-enum AppUiStyle { beatboss, aurora, mornye, monolith, liquid }
+enum AppUiStyle {
+  beatboss,
+  aurora,
+  mornye,
+  monolith,
+  liquid,
+  nightGlow,
+  outlinePop
+}
+
+extension ReferenceUiStyle on AppUiStyle {
+  bool get hasReferenceLyrics =>
+      this == AppUiStyle.nightGlow || this == AppUiStyle.outlinePop;
+}
 
 AppUiStyle uiStyleFromString(String? raw) {
   return AppUiStyle.values.firstWhere(
@@ -38,6 +52,9 @@ class AppTheme {
 
   static Color shellBackground(bool isDark, [AppUiStyle? style]) {
     switch (style ?? uiStyle) {
+      case AppUiStyle.nightGlow:
+        return isDark ? ReferenceTheme.night : lightBackground;
+      case AppUiStyle.outlinePop:
       case AppUiStyle.beatboss:
         return isDark ? darkBackground : lightBackground;
       case AppUiStyle.aurora:
@@ -53,6 +70,8 @@ class AppTheme {
 
   static Color sidebarBackground(bool isDark, [AppUiStyle? style]) {
     switch (style ?? uiStyle) {
+      case AppUiStyle.nightGlow:
+      case AppUiStyle.outlinePop:
       case AppUiStyle.beatboss:
         return isDark ? darkSidebar : lightSidebar;
       case AppUiStyle.aurora:
@@ -68,6 +87,8 @@ class AppTheme {
 
   static Color cardBackground(bool isDark, [AppUiStyle? style]) {
     switch (style ?? uiStyle) {
+      case AppUiStyle.nightGlow:
+      case AppUiStyle.outlinePop:
       case AppUiStyle.beatboss:
         return isDark ? darkCard : lightCard;
       case AppUiStyle.aurora:

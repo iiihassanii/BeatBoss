@@ -503,6 +503,11 @@ class SettingsService extends ChangeNotifier {
   bool get lyricsCentered =>
       (_box.get(_keyLyricsCentered, defaultValue: true) as bool?) ?? true;
 
+  /// Use the reference layouts' leading alignment unless the user explicitly
+  /// chose a lyric alignment. The default for all existing themes is unchanged.
+  bool get referenceLyricsCentered =>
+      (_box.get(_keyLyricsCentered) as bool?) ?? false;
+
   Future<void> setLyricsCentered(bool value) async {
     await _box.put(_keyLyricsCentered, value);
     notifyListeners();
