@@ -67,6 +67,31 @@ Open any screenshot to see it at full size. These stills use demo media and incl
   <a href=".github/assets/beatboss-before-after/09-BeatBoss-Custom-Futures.jpg"><img src=".github/assets/beatboss-before-after/09-BeatBoss-Custom-Futures.jpg" alt="09: custom futures settings" width="31%" /></a>
 </p>
 
+### December 2026 iOS update: Reflect and Visualizer
+
+- **Reflect:** The Player Design preview and portrait Now Playing use the same artwork blur and fade in Light and Dark. The Current and Classic Square previews also follow the active appearance.
+- **Visualizer:** `None` is the first background option. It removes the background effect while music and the center orb keep going.
+
+These screenshots are Flutter app renders using demo artwork and track data, not captures from an iPhone. [Source used for the iOS build on `reflect-ios-intel`](https://github.com/iiihassanii/BeatBoss/commit/37170d05573edc51c577731f189ee4108358ca51), not merged into `main`.
+
+#### Reflect: preview (left) and Now Playing (right)
+
+<p>
+  <a href=".github/assets/Reflect-Light-Preview.png"><img src=".github/assets/Reflect-Light-Preview.png" alt="Light: Reflect preview" width="30%" /></a>
+  <a href=".github/assets/Reflect-Light-Now-Playing.png"><img src=".github/assets/Reflect-Light-Now-Playing.png" alt="Light: Reflect Now Playing" width="30%" /></a>
+</p>
+<p>
+  <a href=".github/assets/Reflect-Dark-Preview.png"><img src=".github/assets/Reflect-Dark-Preview.png" alt="Dark: Reflect preview" width="30%" /></a>
+  <a href=".github/assets/Reflect-Dark-Now-Playing.png"><img src=".github/assets/Reflect-Dark-Now-Playing.png" alt="Dark: Reflect Now Playing" width="30%" /></a>
+</p>
+
+#### Visualizer: background menu (left) and None in use (right)
+
+<p>
+  <a href=".github/assets/Visualizer-Background-Menu.png"><img src=".github/assets/Visualizer-Background-Menu.png" alt="Visualizer background menu with None first" width="30%" /></a>
+  <a href=".github/assets/Visualizer-None.png"><img src=".github/assets/Visualizer-None.png" alt="Visualizer orb with no background effect" width="30%" /></a>
+</p>
+
 ### UI Themes & Phase Transition
 
 https://github.com/user-attachments/assets/eaf6833e-41cd-47c8-9acd-74677dd622fb
