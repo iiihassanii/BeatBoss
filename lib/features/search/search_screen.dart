@@ -37,7 +37,21 @@ class SearchScreenState extends State<SearchScreen> {
 
   AddonSearchResult? _results;
   bool _isLoading = false;
-  String? _error;
+  bool _failed = false;
+  bool _private = false;
+  int _generation = 0;
+
+  void _invalidate() {
+    _generation++;
+    _results = null;
+    _isLoading = false;
+    _failed = false;
+  }
+
+  void _clearQuery() {
+    _searchController.clear();
+    setState(_invalidate);
+  }
   String _searchFilter = 'all';
 
   @override
@@ -52,26 +66,32 @@ class SearchScreenState extends State<SearchScreen> {
   }
 
   Future<void> _search(String query) async {
-    if (query.isEmpty) return;
-
-    context.read<HistoryService>().addSearch(query);
+    query = query.trim();
+    if (query.isEmpty) {
+      _clearQuery();
+      return;
+    }
+    final request = ++_generation;
+    if (!_private) context.read<HistoryService>().addSearch(query);
 
     setState(() {
       _isLoading = true;
-      _error = null;
+      _failed = false;
     });
 
     try {
       final addonService = context.read<AddonService>();
       final results = await addonService.search(query);
+      if (!mounted || request != _generation) return;
 
       setState(() {
         _results = results;
         _isLoading = false;
       });
-    } catch (e) {
+    } catch (_) {
+      if (!mounted || request != _generation) return;
       setState(() {
-        _error = e.toString();
+        _failed = true;
         _isLoading = false;
       });
     }
@@ -209,8 +229,28 @@ class SearchScreenState extends State<SearchScreen> {
 
           const SizedBox(height: 12),
           
-          if (addonService.activeAddon != null)
-            _buildAddonSelector(context, addonService, isDark),
+          Row(children: [
+            if (addonService.activeAddon != null)
+              Flexible(child: _buildAddonSelector(context, addonService, isDark))
+            else
+              const Spacer(),
+            IconButton(
+              key: const Key('private-search'),
+              tooltip: Localizations.localeOf(context).languageCode == 'ar'
+                  ? 'عدم حفظ البحث محليًا. يستلم المصدر عبارة البحث.'
+                  : 'Skip local history. The provider still receives searches.',
+              isSelected: _private,
+              icon: const Icon(Icons.history),
+              selectedIcon: const Icon(Icons.history_toggle_off),
+              onPressed: () {
+                _searchController.clear();
+                setState(() {
+                  _private = !_private;
+                  _invalidate();
+                });
+              },
+            ),
+          ]),
 
           const SizedBox(height: 12),
 
@@ -221,12 +261,9 @@ class SearchScreenState extends State<SearchScreen> {
               focusNode: _focusNode,
               autofocus: true,
               placeholder: AppStrings.of(context).searchHint,
-              onChanged: (value) => setState(() {}),
+              onChanged: (_) => setState(_invalidate),
               onSubmitted: _search,
-              onCancel: () {
-                _searchController.clear();
-                setState(() => _results = null);
-              },
+              onCancel: _clearQuery,
             )
           else
             TextField(
@@ -272,17 +309,12 @@ class SearchScreenState extends State<SearchScreen> {
                       icon: Icon(settings.uiStyle == AppUiStyle.mornye
                           ? CupertinoIcons.clear_circled_solid
                           : Icons.clear),
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() {
-                          _results = null;
-                        });
-                      },
+                      onPressed: _clearQuery,
                     )
                   : null,
             ),
             onSubmitted: _search,
-            onChanged: (value) => setState(() {}),
+            onChanged: (_) => setState(_invalidate),
           ),
 
           const SizedBox(height: 20),
@@ -314,11 +346,15 @@ class SearchScreenState extends State<SearchScreen> {
               Icon(CupertinoIcons.cube_box,
                   size: 15, color: isDark ? Colors.white70 : Colors.black87),
               const SizedBox(width: 6),
-              Text(
-                AppStrings.of(context).searchingVia(active.name),
-                style: TextStyle(
-                  fontSize: 12,
-                  color: isDark ? Colors.white70 : Colors.black87,
+              Flexible(
+                child: Text(
+                  AppStrings.of(context).searchingVia(active.name),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isDark ? Colors.white70 : Colors.black87,
+                  ),
                 ),
               ),
               const SizedBox(width: 4),
@@ -369,11 +405,18 @@ class SearchScreenState extends State<SearchScreen> {
               Icon(Icons.extension, size: 16, color: isDark ? Colors.white70 : Colors.black87),
               const SizedBox(width: 8),
             ],
-            Text(
-              AppStrings.of(context).searchingVia(active.name),
-              style: TextStyle(fontSize: 12, color: isDark ? Colors.white70 : Colors.black87),
-            ),
-            const SizedBox(width: 4),
+            Flexible(
+                child: Text(
+                  AppStrings.of(context).searchingVia(active.name),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isDark ? Colors.white70 : Colors.black87,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
             Icon(Icons.arrow_drop_down, size: 18, color: isDark ? Colors.white70 : Colors.black87),
           ],
         ),
@@ -473,15 +516,21 @@ class SearchScreenState extends State<SearchScreen> {
       );
     }
 
-    if (_error != null) {
+    if (_failed) {
       return Center(
-        child: Text('Error: $_error', style: TextStyle(color: isDark ? Colors.white54 : Colors.black45)),
+        child: TextButton.icon(
+          onPressed: () => _search(_searchController.text),
+          icon: const Icon(Icons.refresh),
+          label: Text(Localizations.localeOf(context).languageCode == 'ar'
+              ? 'تعذّر البحث. حاول مرة أخرى'
+              : 'Search failed. Try again'),
+        ),
       );
     }
 
     if (_results == null) {
       final history = context.watch<HistoryService>();
-      final recents = history.recentSearches;
+      final recents = _private ? const <String>[] : history.recentSearches;
 
       if (recents.isEmpty) {
         return Center(

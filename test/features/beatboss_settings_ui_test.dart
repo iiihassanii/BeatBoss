@@ -27,6 +27,7 @@ import 'package:beatboss/features/player/widgets/mini_player_vinyl.dart';
 import 'package:beatboss/features/player/widgets/now_playing_cover_reveal.dart';
 import 'package:beatboss/features/settings/settings_screen.dart';
 import 'package:beatboss/features/settings/appearance_gallery.dart';
+import 'package:beatboss/features/search/search_screen.dart';
 import 'package:beatboss/features/settings/lyrics_appearance_page.dart';
 import 'package:beatboss/features/settings/player_design_settings.dart';
 import 'package:beatboss/features/settings/settings_track_preview.dart';
@@ -423,6 +424,34 @@ void main() {
     expect(
         find.text('Could not change the app icon. Try again.'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('private search skips history and clears text on exit',
+      (tester) async {
+    await tester.runAsync(() => settings.setUiStyle(AppUiStyle.beatboss));
+    await phone(tester, const SearchScreen(), size: const Size(430, 932));
+    final toggle = find.byKey(const Key('private-search'));
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'private song');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(history.recentSearches, isEmpty);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.text('private song'), findsNothing);
+  });
+
+  testWidgets('settings search matches Arabic and opens the lyric editor',
+      (tester) async {
+    await phone(tester, const SettingsScreen());
+    await tester.tap(find.byKey(const Key('settings-search')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'كَلِمات');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lyrics'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LyricsAppearancePage), findsOneWidget);
   });
 
   testWidgets('theme gallery does not persist a draft', (tester) async {

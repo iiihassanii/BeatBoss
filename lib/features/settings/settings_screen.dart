@@ -69,6 +69,12 @@ class SettingsScreen extends StatelessWidget {
         defaultTargetPlatform == TargetPlatform.android;
     final scheme = Theme.of(context).colorScheme;
     final styleLabel = styleName(strings, settings.uiStyle);
+    final searchButton = IconButton(
+      key: const Key('settings-search'),
+      tooltip: strings.search,
+      icon: const Icon(Icons.search_rounded),
+      onPressed: () => _pushSettingsPage(context, const _SettingsSearch()),
+    );
 
     Widget row(IconData icon, Color color, String title, String subtitle,
             Widget page) =>
@@ -138,17 +144,23 @@ class SettingsScreen extends StatelessWidget {
                                         fontSize: 13,
                                         color: scheme.onSurfaceVariant)),
                               ])),
+                          searchButton,
                         ]),
                       ),
                     )
                   else
                     Padding(
                       padding: const EdgeInsets.only(bottom: 20),
-                      child: Text(strings.settings,
-                          style: TextStyle(
-                              fontSize: 31,
-                              fontWeight: FontWeight.w800,
-                              color: scheme.onSurface)),
+                      child: Row(children: [
+                        Expanded(
+                          child: Text(strings.settings,
+                              style: TextStyle(
+                                  fontSize: 31,
+                                  fontWeight: FontWeight.w800,
+                                  color: scheme.onSurface)),
+                        ),
+                        searchButton,
+                      ]),
                     ),
                   _SettingsSection(
                     title: 'Personalize',
@@ -436,6 +448,95 @@ class _AppIconsSettingsPage extends StatelessWidget {
                   context.watch<SettingsService>().uiStyle == AppUiStyle.liquid)
         ],
       );
+}
+
+class _SettingsSearch extends StatefulWidget {
+  const _SettingsSearch();
+
+  @override
+  State<_SettingsSearch> createState() => _SettingsSearchState();
+}
+
+class _SettingsSearchState extends State<_SettingsSearch> {
+  String query = '';
+
+  String normalize(String value) => value
+      .toLowerCase()
+      .replaceAll(RegExp(r'[أإآ]'), 'ا')
+      .replaceAll(RegExp(r'[ً-ْـ]'), '')
+      .replaceAll('ة', 'ه')
+      .trim();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final style = context.select<SettingsService, AppUiStyle>((v) => v.uiStyle);
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    final global = arabic ? 'عام' : 'Global';
+    final current = styleName(s, style);
+    final themes = AppUiStyle.values.map((v) => styleName(s, v)).join(' ');
+    final words = normalize(query).split(RegExp(r'\s+'));
+    final entries = <(String, String, String, Widget)>[
+      (s.uiTheme, global, 'themes ثيمات مظهر $themes', const AppearanceGallery()),
+      (s.themeAndColors, current, 'accent colors لون ألوان', const _ColorThemeSettingsPage()),
+      (s.lyrics, current, 'lyrics karaoke كلمات كاريوكي', const LyricsAppearancePage()),
+      (s.seekbarStyle, current, 'seekbar موجة شريط التقدم',
+          const _AppearanceSettingsPage(advanced: true)),
+      (s.appFont, global, 'font خط خطوط', const _AppearanceSettingsPage(fontsOnly: true)),
+      (s.playbackSection, global, 'playback crossfade sleep صوت تشغيل مؤقت',
+          const _GeneralSettingsPage()),
+      (s.downloadsAndStorage, global, 'offline downloads تنزيل تحميل تخزين',
+          const _StorageSettingsPage()),
+      (arabic ? 'النسخ الاحتياطي والاستعادة' : 'Backup & Restore',
+          global, 'backup restore نسخة استعادة', const _BackupRestoreSettingsPage()),
+      (s.integrationsAndRecs, global, 'recommendations توصيات',
+          const _IntegrationsSettingsPage()),
+      (s.addonsAndSources, global, 'addons sources إضافات مصادر', const AddonsScreen()),
+      (s.about, global, 'version update إصدار تحديث', const _AboutSettingsPage()),
+    ];
+    final matches = entries.where((entry) {
+      final text = normalize('${entry.$1} ${entry.$3}');
+      return words.every(text.contains);
+    }).toList();
+    return Scaffold(
+      appBar: AppBar(title: Text(s.settings)),
+      body: SafeArea(
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: TextField(
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: s.search,
+                prefixIcon: const Icon(Icons.search_rounded),
+              ),
+              onChanged: (value) => setState(() => query = value),
+            ),
+          ),
+          Expanded(
+            child: matches.isEmpty
+                ? Center(child: Text(s.noResultsFound))
+                : ListView.builder(
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    itemCount: matches.length,
+                    itemBuilder: (context, index) {
+                      final entry = matches[index];
+                      return ListTile(
+                        title: Text(entry.$1),
+                        subtitle: Text(entry.$2),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          FocusScope.of(context).unfocus();
+                          _pushSettingsPage(context, entry.$4);
+                        },
+                      );
+                    },
+                  ),
+          ),
+        ]),
+      ),
+    );
+  }
 }
 
 class _AdvancedSettingsPage extends StatelessWidget {
