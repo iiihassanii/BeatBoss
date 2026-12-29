@@ -798,6 +798,73 @@ class _LyricsListState extends State<LyricsList> {
   }
 }
 
+/// Synthetic lines use the production lyric renderer without a playback clock.
+class LyricsSample extends StatefulWidget {
+  const LyricsSample({
+    super.key,
+    required this.size,
+    required this.opacity,
+    required this.centered,
+    required this.karaoke,
+  });
+
+  final double size;
+  final double opacity;
+  final bool centered;
+  final bool karaoke;
+
+  @override
+  State<LyricsSample> createState() => _LyricsSampleState();
+}
+
+class _LyricsSampleState extends State<LyricsSample> {
+  int active = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = context.select<SettingsService, AppUiStyle>((s) => s.uiStyle);
+    final reference = style.hasReferenceLyrics;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final lines = rtl
+        ? const ['نمشي على ضو القمر', 'والليل يغنّي معانا']
+        : const ['Under a silver sky', 'We hum our way home'];
+    return ColoredBox(
+      color: style == AppUiStyle.outlinePop
+          ? const Color(0xFFFFF7E7)
+          : dark ? Colors.black : Colors.white,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < lines.length; i++)
+            Semantics(
+              button: true,
+              selected: i == active,
+              child: _LyricRow(
+                lyric: LyricLine(
+                  timestamp: Duration(seconds: i + 1),
+                  text: lines[i],
+                ),
+                isActive: i == active,
+                referenceLayout: reference,
+                compactReferenceLayout: reference,
+                isPlaying: false,
+                isDark: dark,
+                baseSize: widget.size + (reference ? 3 : 0),
+                dimOpacity: widget.opacity,
+                centered: widget.centered,
+                wordSyncEnabled: false,
+                karaoke: widget.karaoke,
+                effectivePosition: Duration.zero,
+                onTap: () => setState(() => active = i),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _LyricRow extends StatefulWidget {
   final LyricLine lyric;
   final String? displayText;
@@ -965,9 +1032,7 @@ class _LyricRowState extends State<_LyricRow>
                         ? widget.dimOpacity.clamp(.38, .7)
                         : widget.dimOpacity)));
 
-    final textAlign = widget.centered
-        ? TextAlign.center
-        : (widget.referenceLayout ? TextAlign.start : TextAlign.left);
+    final textAlign = widget.centered ? TextAlign.center : TextAlign.start;
 
     // Keep layout fontSize constant across active/inactive states so lines never
     // suddenly wrap from 1 line to 2 lines; use paint-only AnimatedScale instead.
@@ -1220,7 +1285,7 @@ class _LyricRowState extends State<_LyricRow>
           child: AnimatedScale(
             scale: widget.isActive ? (karaoke ? 1.045 : 1.05) : 1.0,
             alignment:
-                widget.centered ? Alignment.center : Alignment.centerLeft,
+                widget.centered ? Alignment.center : AlignmentDirectional.centerStart,
             duration:
                 noMotion ? Duration.zero : const Duration(milliseconds: 220),
             curve: Curves.easeOutCubic,

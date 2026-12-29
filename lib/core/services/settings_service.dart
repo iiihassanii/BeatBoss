@@ -439,6 +439,23 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> applyLyricsAppearance({
+    required AppUiStyle style,
+    required double size,
+    required double opacity,
+    required bool centered,
+    required bool karaoke,
+  }) async {
+    if (uiStyle != style) throw StateError('Theme changed during preview');
+    await _box.putAll({
+      _keyLyricsFontSize: size.clamp(14.0, 30.0),
+      _keyLyricsDimOpacity: opacity.clamp(0.10, 0.55),
+      _keyLyricsCentered: centered,
+      _keyKaraokeLyrics: karaoke,
+    });
+    notifyListeners();
+  }
+
   double get lyricsFontSize =>
       ((_box.get(_keyLyricsFontSize, defaultValue: 20.0) as num?)?.toDouble() ??
               20.0)

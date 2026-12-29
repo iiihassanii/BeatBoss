@@ -26,6 +26,7 @@ import 'package:beatboss/features/player/widgets/artwork_swipe_deck.dart';
 import 'package:beatboss/features/player/widgets/mini_player_vinyl.dart';
 import 'package:beatboss/features/player/widgets/now_playing_cover_reveal.dart';
 import 'package:beatboss/features/settings/settings_screen.dart';
+import 'package:beatboss/features/settings/lyrics_appearance_page.dart';
 import 'package:beatboss/features/settings/player_design_settings.dart';
 import 'package:beatboss/features/settings/settings_track_preview.dart';
 import 'package:beatboss/features/settings/vinyl_design_preview.dart';
@@ -421,6 +422,24 @@ void main() {
     expect(
         find.text('Could not change the app icon. Try again.'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('lyrics preview edits a draft without seeking or saving',
+      (tester) async {
+    await phone(tester, const LyricsAppearancePage(),
+        size: const Size(320, 640));
+    final size = find.byKey(const Key('lyrics-size'));
+    await tester.drag(size, const Offset(120, 0));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Slider>(size).value, greaterThan(20));
+    expect(settings.lyricsFontSize, 20);
+    await tester.tap(find.text('We hum our way home'));
+    await tester.pumpAndSettle();
+    expect(player.positionNotifier.value, const Duration(seconds: 102));
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Slider>(size).value, 20);
+    expect(settings.lyricsDimOpacity, .22);
   });
 
   test('each style keeps a separate visualizer and card shape', () async {

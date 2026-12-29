@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import '../shared/beatboss_motion.dart';
+import 'lyrics_appearance_page.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -1752,50 +1753,13 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
                 ),
               ),
               ListTile(
-                leading: const Icon(Icons.text_fields_rounded),
-                title: Text(s.lyricsTextSize),
+                leading: const Icon(Icons.lyrics_outlined),
+                title: Text(s.lyrics),
                 subtitle: Text(
-                    '${settings.lyricsFontSize.round()} pt / ${(settings.lyricsFontSize + 8).round()} pt'),
-                trailing: SizedBox(
-                  width: 150,
-                  child: Slider(
-                    value: settings.lyricsFontSize,
-                    min: 14,
-                    max: 28,
-                    divisions: 7,
-                    activeColor: AppTheme.primaryGreen,
-                    onChanged: (v) => settings.setLyricsFontSize(v),
-                  ),
-                ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.format_align_center_rounded),
-                title: Text(s.centerAlignLyrics),
-                subtitle: Text(settings.lyricsCentered
-                    ? s.centeredKaraoke
-                    : s.leftAlignedLyrics),
-                trailing: _ThemedSwitch(
-                  value: settings.lyricsCentered,
-                  onChanged: (v) => settings.setLyricsCentered(v),
-                  activeThumbColor: AppTheme.primaryGreen,
-                ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.contrast_outlined),
-                title: Text(s.inactiveLyricsBrightness),
-                subtitle: Text(
-                    '${(settings.lyricsDimOpacity * 100).round()}% opacity for non-active lines'),
-                trailing: SizedBox(
-                  width: 150,
-                  child: Slider(
-                    value: settings.lyricsDimOpacity,
-                    min: 0.10,
-                    max: 0.55,
-                    divisions: 9,
-                    activeColor: AppTheme.primaryGreen,
-                    onChanged: (v) => settings.setLyricsDimOpacity(v),
-                  ),
-                ),
+                    '${s.lyricsTextSize} · ${settings.lyricsFontSize.round()} pt'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () =>
+                    _pushSettingsPage(context, const LyricsAppearancePage()),
               ),
               ListTile(
                 leading: const Icon(Icons.translate_rounded),
