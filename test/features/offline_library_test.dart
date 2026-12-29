@@ -13,6 +13,7 @@ import 'package:beatboss/core/utils/hive/hive_provider.dart';
 import 'package:beatboss/features/downloads/downloads_screen.dart';
 import 'package:beatboss/features/home/widgets/home_playlists.dart';
 import 'package:beatboss/features/shared/batch_download_dialog.dart';
+import 'package:beatboss/features/shared/quick_pick_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -120,7 +121,7 @@ void main() {
           key: imageKey,
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
-            theme: AppTheme.buildDarkTheme(uiStyle: AppUiStyle.liquid),
+            theme: AppTheme.buildDarkTheme(uiStyle: settings.uiStyle),
             home: Scaffold(
               appBar: AppBar(
                   title:
@@ -203,6 +204,35 @@ void main() {
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
   });
+
+  for (final style in AppUiStyle.values) {
+    testWidgets('Home offline and quick picks render in ${style.name}',
+        (tester) async {
+      await installPhoneSize(tester);
+      await tester.runAsync(() async {
+        await settings.setUiStyle(style);
+        await save(one);
+        await save(three);
+        await settings.saveDownloadedPlaylist(group);
+      });
+      await tester.pumpWidget(app(const SingleChildScrollView(
+        padding: EdgeInsets.symmetric(horizontal: 20),
+        child: Column(children: [
+          QuickPickGrid(tiles: [
+            QuickPickTile(title: 'First light', playing: true),
+            QuickPickTile(title: 'آخر الليل'),
+          ]),
+          HomeOfflineSection(),
+        ]),
+      )));
+      await tester.pumpAndSettle();
+      expect(find.text(group.name), findsOneWidget);
+      expect(find.text(three.title), findsOneWidget);
+      expect(find.text(one.title), findsNothing);
+      expect(find.text('آخر الليل'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('Home offline separates saved groups from single tracks',
       (tester) async {

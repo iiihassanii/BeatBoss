@@ -124,7 +124,13 @@ class _HomeScreenState extends State<HomeScreen>
                   delegate: SliverChildListDelegate([
                     const HomeHeader(),
                     const SizedBox(height: 24),
+                    if (uiStyle == AppUiStyle.nightGlow && recent.isNotEmpty) ...[
+                      RecentlyPlayedSection(recent: recent),
+                      _gap,
+                    ],
                     QuickPicksSection(controller: c, recent: recent),
+                    if (uiStyle == AppUiStyle.outlinePop)
+                      const HomeOfflineSection(),
                     const HomePlaylistsSection(),
                     if (c.sourceEnabled) ...[
                       _gap,
@@ -143,15 +149,18 @@ class _HomeScreenState extends State<HomeScreen>
                         _gap,
                       ],
                     ],
-                    RecentlyPlayedSection(recent: recent),
-                    if (recent.isNotEmpty) _gap,
+                    if (uiStyle != AppUiStyle.nightGlow && recent.isNotEmpty) ...[
+                      RecentlyPlayedSection(recent: recent),
+                      _gap,
+                    ],
                     AddonCatalogSection(controller: c),
                     if (c.sourceEnabled && !loggedOut)
                       ChartsSection(controller: c),
                     TagSections(controller: c),
                     if (!c.hasAnyContent && recent.isEmpty && !c.loading)
                       _EmptyState(sourceEnabled: c.sourceEnabled),
-                    const HomeOfflineSection(),
+                    if (uiStyle != AppUiStyle.outlinePop)
+                      const HomeOfflineSection(),
                   ]),
                 ),
               ),

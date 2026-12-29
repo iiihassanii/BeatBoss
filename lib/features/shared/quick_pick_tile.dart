@@ -5,6 +5,7 @@ import '../../core/services/settings_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/liquid_theme.dart';
 import '../../core/theme/monolith_theme.dart';
+import '../../core/theme/reference_theme.dart';
 import 'media_card.dart';
 
 /// Number of quick-pick columns for a given screen width.
@@ -36,6 +37,80 @@ class QuickPickTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final uiStyle = context.select<SettingsService, AppUiStyle>((s) => s.uiStyle);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    if (uiStyle == AppUiStyle.nightGlow || uiStyle == AppUiStyle.outlinePop) {
+      final pop = uiStyle == AppUiStyle.outlinePop;
+      final highContrast = MediaQuery.highContrastOf(context);
+      final accent = AppTheme.primaryGreen;
+      final panel = isDark ? ReferenceTheme.nightPanel : const Color(0xFFE4F0E7);
+      final fill = pop
+          ? (playing ? ReferenceTheme.lime : ReferenceTheme.ice)
+          : panel;
+      final ink = pop || !isDark ? ReferenceTheme.ink : Colors.white;
+      final radius = BorderRadius.circular(pop ? 14 : 32);
+      final cover = CoverArt(
+        imageUrl: imageUrl,
+        seed: title,
+        cacheWidth: 150,
+        iconSize: 22,
+      );
+      return Semantics(
+        button: true,
+        selected: playing,
+        child: DecoratedBox(
+          decoration: pop
+              ? ReferenceTheme.outline(color: fill, radius: 14, depth: 3)
+              : BoxDecoration(
+                  color: fill,
+                  borderRadius: radius,
+                  border: Border.all(
+                    color: highContrast
+                        ? ink
+                        : playing ? accent : ink.withValues(alpha: .12),
+                    width: playing ? 2 : 1,
+                  ),
+                  boxShadow: playing && !highContrast
+                      ? [BoxShadow(color: accent.withValues(alpha: .28), blurRadius: 12)]
+                      : null,
+                ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: radius,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(7, 7, 12, 7),
+                child: Row(
+                  children: [
+                    SizedBox.square(
+                      dimension: 42,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(pop ? 8 : 21),
+                        child: cover,
+                      ),
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: ink,
+                          fontSize: 13,
+                          fontWeight: pop ? FontWeight.w800 : FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (playing)
+                      Icon(Icons.graphic_eq_rounded, size: 18, color: ink),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final radius = switch (uiStyle) {
       AppUiStyle.aurora || AppUiStyle.liquid => 14.0,
       AppUiStyle.mornye => 10.0,
@@ -132,7 +207,10 @@ class QuickPickGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
-      final columns = quickPickColumns(MediaQuery.of(context).size.width);
+      final columns = constraints.maxWidth < 320 ||
+              MediaQuery.textScalerOf(context).scale(13) > 19
+          ? 1
+          : quickPickColumns(constraints.maxWidth);
       final tileWidth =
           (constraints.maxWidth - spacing * (columns - 1)) / columns;
       return Wrap(
