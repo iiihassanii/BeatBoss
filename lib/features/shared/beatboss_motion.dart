@@ -1,5 +1,33 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_theme.dart';
+
+/// One timing policy for theme transitions, queue sheets and touch feedback.
+class MotionScope extends InheritedWidget {
+  const MotionScope({super.key, required this.style, required super.child});
+
+  final AppUiStyle style;
+
+  static double tempo(AppUiStyle style) => switch (style) {
+        AppUiStyle.beatboss => 1.0,
+        AppUiStyle.aurora => 1.16,
+        AppUiStyle.mornye => 1.08,
+        AppUiStyle.monolith => .72,
+        AppUiStyle.liquid => 1.0,
+        AppUiStyle.nightGlow => 1.12,
+        AppUiStyle.outlinePop => .88,
+      };
+
+  static Duration resolve(BuildContext context, Duration base) {
+    if (BeatBossMotion.reduce(context)) return Duration.zero;
+    final scope = context.dependOnInheritedWidgetOfExactType<MotionScope>();
+    return scope == null ? base : base * tempo(scope.style);
+  }
+
+  @override
+  bool updateShouldNotify(MotionScope oldWidget) => oldWidget.style != style;
+}
+
 abstract final class BeatBossMotion {
   static const cover = Duration(milliseconds: 320);
   static const tab = Duration(milliseconds: 180);
@@ -19,7 +47,10 @@ abstract final class BeatBossMotion {
 
   static AnimationStyle queueStyle(BuildContext context) => reduce(context)
       ? AnimationStyle.noAnimation
-      : const AnimationStyle(duration: queueEnter, reverseDuration: queueExit);
+      : AnimationStyle(
+          duration: MotionScope.resolve(context, queueEnter),
+          reverseDuration: MotionScope.resolve(context, queueExit),
+        );
 }
 
 /// Visual press feedback only: the wrapped control owns actions, focus, hit
@@ -54,9 +85,8 @@ class _MotionPressState extends State<MotionPress> {
       onPointerCancel: (event) => _release(event.pointer),
       child: TweenAnimationBuilder<double>(
         tween: Tween<double>(end: down ? 1.0 : 0.0),
-        duration: reduce
-            ? Duration.zero
-            : (down ? BeatBossMotion.press : BeatBossMotion.release),
+        duration: MotionScope.resolve(
+            context, down ? BeatBossMotion.press : BeatBossMotion.release),
         curve: BeatBossMotion.settle,
         child: widget.child,
         builder: (_, amount, child) => Opacity(

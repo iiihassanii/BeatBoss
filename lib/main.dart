@@ -41,6 +41,7 @@ import 'core/recommendations/ytmusic_recommendation_provider.dart';
 import 'features/app_shell.dart';
 import 'features/player/mini_player_view.dart';
 import 'features/shared/theme_phase_transition.dart';
+import 'features/shared/beatboss_motion.dart';
 import 'features/shared/windows_title_bar.dart';
 
 import 'core/services/history_service.dart';
@@ -373,13 +374,16 @@ class BeatBossApp extends StatelessWidget {
         uiStyle: settings.uiStyle,
       ),
       themeMode: themeMode,
+      themeAnimationDuration: BeatBossMotion.reduce(context)
+          ? Duration.zero
+          : kThemeAnimationDuration * MotionScope.tempo(settings.uiStyle),
       builder: (context, child) {
         final media = MediaQuery.of(context);
         final combinedScale =
             (media.textScaler.scale(1.0) * settings.fontScale).clamp(0.7, 2.0);
         final isDark = settings.isDarkMode;
         final scaffoldBg = AppTheme.shellBackground(isDark, settings.uiStyle);
-        return AnnotatedRegion<SystemUiOverlayStyle>(
+        final surface = AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,
             statusBarIconBrightness:
@@ -432,6 +436,7 @@ class BeatBossApp extends StatelessWidget {
             ),
           ),
         );
+        return MotionScope(style: settings.uiStyle, child: surface);
       },
       scrollBehavior: const _SmoothScrollBehavior(),
       home: const AppShell(),

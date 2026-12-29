@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:beatboss/core/theme/app_theme.dart';
 import 'package:beatboss/features/app_shell.dart' show SlideIndexedStack;
 import 'package:beatboss/features/shared/beatboss_motion.dart';
 import 'package:flutter/material.dart';
@@ -185,6 +186,30 @@ void main() {
     expect(fade('Night Signals'), 1);
     expect(find.byKey(const ValueKey<Object>('New entry')), findsNothing);
   });
+  testWidgets('theme motion obeys system reduction for every style', (t) async {
+    for (final reduced in [false, true]) {
+      for (final style in AppUiStyle.values) {
+        await pump(
+          t,
+          MotionScope(
+            style: style,
+            child: Builder(builder: (context) {
+              final duration = BeatBossMotion.queueStyle(context).duration;
+              expect(
+                duration,
+                reduced
+                    ? Duration.zero
+                    : BeatBossMotion.queueEnter * MotionScope.tempo(style),
+              );
+              return const SizedBox.shrink();
+            }),
+          ),
+          reduced: reduced,
+        );
+      }
+    }
+  });
+
   testWidgets(
       'queue uses the native draggable route with specified durations and reduced motion',
       (t) async {

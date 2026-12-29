@@ -1285,7 +1285,10 @@ class _LyricRowState extends State<_LyricRow>
           child: AnimatedScale(
             scale: widget.isActive ? (karaoke ? 1.045 : 1.05) : 1.0,
             alignment:
-                widget.centered ? Alignment.center : AlignmentDirectional.centerStart,
+                widget.centered
+                    ? Alignment.center
+                    : AlignmentDirectional.centerStart.resolve(
+                        Directionality.of(context)),
             duration:
                 noMotion ? Duration.zero : const Duration(milliseconds: 220),
             curve: Curves.easeOutCubic,

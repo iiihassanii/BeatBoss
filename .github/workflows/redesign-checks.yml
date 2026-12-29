@@ -28,7 +28,8 @@ jobs:
         run: >-
           flutter test --reporter expanded
           test/widget_test.dart
+          test/features/beatboss_motion_test.dart
           test/features/beatboss_settings_ui_test.dart
           test/features/offline_library_test.dart
-          --name "theme smoke|appearance follows|lyrics preview edits|each style keeps|Home offline|groups offline"
+          --name "theme motion obeys|theme smoke|appearance follows|lyrics preview edits|each style keeps|Home offline|groups offline"
       - run: flutter test --reporter expanded

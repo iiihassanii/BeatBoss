@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/services/settings_service.dart';
 import '../../core/theme/app_theme.dart';
+import 'beatboss_motion.dart';
 
 enum PhaseWipeDirection {
   leftToRight('L → R'),
@@ -164,6 +165,14 @@ class ThemePhaseTransitionHostState extends State<ThemePhaseTransitionHost>
     }
 
     if (!mounted) return;
+
+    if (BeatBossMotion.reduce(context)) {
+      await settings.setUiStyle(targetStyle);
+      if (toggleDarkMode == true) {
+        await settings.setTheme(targetDark ? 'dark' : 'light');
+      }
+      return;
+    }
 
     // 1. Capture the current frame BEFORE changing theme
     ui.Image? captured;
