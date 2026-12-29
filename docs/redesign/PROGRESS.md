@@ -51,3 +51,5 @@ Compared the four complete files at 69c7a42 with ee46748. All four were byte-for
 ### P01-01 — T16 fixtures
 
 Added regression cases for a 350 × 62 Liquid mini bar (Play, Next, then transparent top padding), timer sheet (15 minutes), and track menu (Play Next). They use the production controls, a fake player, and an iOS platform override. Check the Redesign checks workflow for actual results. [Native baseline](https://github.com/iiihassanii/BeatBoss/actions/runs/52619916973) is separately tracked. No physical device result.
+
+- [First T16 run](https://github.com/iiihassanii/BeatBoss/actions/runs/52620214864) passed the timer and track menu cases. The mini-bar case opened the modal but reported a 26 px controls column and timed out. The fixture had a portrait layout constraint and a landscape test view. Pin both view and surface to 390 × 844 at 1× and sample after the transition rather than waiting for continuous artwork to settle. No production control was changed.

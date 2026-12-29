@@ -707,6 +707,10 @@ void main() {
 
   testWidgets('T16 Liquid pill routes whitespace and transport taps separately',
       (tester) async {
+    // The modal reads MediaQuery from the view, not just the test surface.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
     player.currentTrack = song;
     player.updateTransport(playing: false);
     await phone(
@@ -732,11 +736,15 @@ void main() {
 
     final bounds = tester.getRect(bar);
     await tester.tapAt(bounds.topCenter + const Offset(0, 2));
-    await tester.pumpAndSettle();
+    // The backdrop can keep animating after the cover reveal has finished.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
     expect(find.byType(PlayerSwipeDismissWrapper), findsOneWidget);
     expect(player.playPresses, 1);
     expect(player.nextPresses, 1);
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('T16 Liquid timer has Material and dispatches the selected preset',
