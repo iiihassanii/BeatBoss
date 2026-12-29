@@ -5,7 +5,7 @@ import 'universal_image.dart';
 import '../../core/services/settings_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/liquid_theme.dart';
-import '../../core/theme/mornye_theme.dart';
+import 'cover_frame.dart';
 
 /// A pair of colours picked from [seed], so the same title always gets the
 /// same placeholder.
@@ -102,18 +102,9 @@ class MediaCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final uiStyle =
         context.select<SettingsService, AppUiStyle>((s) => s.uiStyle);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardRadiusValue = switch (uiStyle) {
-      AppUiStyle.nightGlow ||
-      AppUiStyle.outlinePop ||
-      AppUiStyle.beatboss =>
-        12.0,
-      AppUiStyle.aurora || AppUiStyle.liquid => 16.0,
-      AppUiStyle.mornye => MornyeTheme.radiusCover,
-      AppUiStyle.monolith => 0.0,
-    };
-    final radius = BorderRadius.circular(circle ? width : cardRadiusValue);
-
+    final preference =
+        context.select<SettingsService, double>((s) => s.cardRadius);
+    final cardRadius = CoverFrame.radius(uiStyle, preference);
     final cardContent = Column(
           crossAxisAlignment:
               circle ? CrossAxisAlignment.center : CrossAxisAlignment.start,
@@ -123,47 +114,18 @@ class MediaCard extends StatelessWidget {
               child: Stack(
                 children: [
                   Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: radius,
-                        border: uiStyle == AppUiStyle.mornye
-                            ? Border.all(
-                                color: MornyeTheme.hairlineBorder(isDark),
-                                width: 0.6,
-                              )
-                            : uiStyle == AppUiStyle.liquid
-                                ? Border.all(
-                                    color: LiquidGlassTheme.hairlineBorder(
-                                        isDark),
-                                    width: 0.6,
-                                  )
-                                : null,
-                        boxShadow: uiStyle == AppUiStyle.aurora
-                            ? [
-                                BoxShadow(
-                                  color: scheme.primary.withValues(alpha: 0.18),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 5),
-                                ),
-                              ]
-                            : [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.2),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: radius,
-                        child: CoverArt(imageUrl: imageUrl, seed: title),
-                      ),
+                    child: CoverFrame(
+                      style: uiStyle,
+                      preference: preference,
+                      circle: circle,
+                      child: CoverArt(imageUrl: imageUrl, seed: title),
                     ),
                   ),
                   if (menu != null)
-                    Positioned(
+                    Positioned.directional(
+                        textDirection: Directionality.of(context),
                         top: 5,
-                        right: 5,
+                        end: 5,
                         child:
                             Material(color: Colors.transparent, child: menu)),
                 ],
@@ -199,14 +161,14 @@ class MediaCard extends StatelessWidget {
           onSecondaryTapUp: onSecondaryTapUp,
           child: uiStyle == AppUiStyle.liquid && !circle
               ? LiquidGlassTheme.glassSurface(
-                  radius: 16.0,
+                  radius: cardRadius,
                   padding: const EdgeInsets.all(8),
                   child: Material(
                     type: MaterialType.transparency,
                     child: InkWell(
                       onTap: onTap,
                       onLongPress: onLongPress,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(cardRadius),
                       child: cardContent,
                     ),
                   ),
@@ -214,7 +176,7 @@ class MediaCard extends StatelessWidget {
               : InkWell(
                   onTap: onTap,
                   onLongPress: onLongPress,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(cardRadius),
                   child: cardContent,
                 ),
         ),

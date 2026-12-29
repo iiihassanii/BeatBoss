@@ -16,6 +16,9 @@ class _ShelfSettings extends SettingsService {
 
   @override
   String get localeCode => 'en';
+
+  @override
+  double get cardRadius => 12;
 }
 
 Future<void> pumpAt(WidgetTester tester, Size size, Widget child) async {

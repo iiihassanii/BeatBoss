@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/services/settings_service.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/theme/monolith_theme.dart';
+import 'cover_frame.dart';
 import 'media_card.dart';
 
 /// A "made for you" card: a 2x2 collage of covers, the title over the art and
@@ -40,10 +40,10 @@ class MixCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final uiStyle =
         context.select<SettingsService, AppUiStyle>((s) => s.uiStyle);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final preference =
+        context.select<SettingsService, double>((s) => s.cardRadius);
+    final cardRadius = CoverFrame.radius(uiStyle, preference);
     final isMonolith = uiStyle == AppUiStyle.monolith;
-    final cardRadius = isMonolith ? 0.0 : 14.0;
-
     return SizedBox(
       width: width,
       child: InkWell(
@@ -54,15 +54,9 @@ class MixCard extends StatelessWidget {
           children: [
             AspectRatio(
               aspectRatio: 1,
-              child: Container(
-                decoration: isMonolith
-                    ? BoxDecoration(
-                        border: Border.all(
-                            color: MonolithTheme.border(isDark), width: 1),
-                      )
-                    : null,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(cardRadius),
+              child: CoverFrame(
+                style: uiStyle,
+                preference: preference,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -99,9 +93,10 @@ class MixCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Positioned(
-                      left: 10,
-                      right: 54,
+                    Positioned.directional(
+                      textDirection: Directionality.of(context),
+                      start: 10,
+                      end: onPlay == null ? 10 : 58,
                       bottom: 10,
                       child: Text(
                         title,
@@ -116,8 +111,9 @@ class MixCard extends StatelessWidget {
                       ),
                     ),
                     if (onPlay != null)
-                      Positioned(
-                        right: 8,
+                      Positioned.directional(
+                        textDirection: Directionality.of(context),
+                        end: 8,
                         bottom: 8,
                         child: Material(
                           color: scheme.primary,
@@ -131,7 +127,7 @@ class MixCard extends StatelessWidget {
                                 : const CircleBorder(),
                             onTap: onPlay,
                             child: Padding(
-                              padding: const EdgeInsets.all(8),
+                              padding: const EdgeInsets.all(10),
                               child: Icon(Icons.play_arrow_rounded,
                                   size: 24,
                                   color: scheme.onPrimary,
@@ -143,7 +139,6 @@ class MixCard extends StatelessWidget {
                   ],
                 ),
               ),
-            ),
             ),
             if (subtitle != null) ...[
               const SizedBox(height: 8),

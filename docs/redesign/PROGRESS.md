@@ -9,7 +9,7 @@ Development branch: redesign/ios-integration. Base: reflect-ios-intel at 5380b57
 | P02 | Appearance snapshots in 5601976, 1540f8a | Interrupted import, restore, download ownership |
 | P03 | Theme-aware transitions and color injection | Shared layout and typography policy |
 | P04 | Real QuickPickTile and lyric rows in settings | Remaining preview controls and goldens |
-| P05 | Seven gallery entries, Night Glow and Outline Pop Home changes | Check all seven across routes, overlays and text scales |
+| P05 | Gallery, Home layouts, shared artwork frames, menus, sheets and contrast | Check all seven across routes, overlays and text scales |
 | P06 | Not started | Six new visual identities |
 | P07 | Existing player design, vinyl and seekbar persistence | Eight designs, control editing and gestures |
 | P08 | Home ordering, downloads, quick picks | Six configurable layouts and navigation |
@@ -20,7 +20,7 @@ Development branch: redesign/ios-integration. Base: reflect-ios-intel at 5380b57
 | P13 | Queue sheet motion, resume patch | Queue layouts, snapshots and audio pipeline |
 | P14 | Shared collection / standalone projection | Separate ownership records, retry and deletion scenarios |
 | P15 | Arabic / English settings lookup | Provider and backup controls |
-| P16 | System motion reduction and RTL scale origin | VoiceOver, localization and hardware feedback |
+| P16 | System motion reduction and RTL scale origin and directional artwork controls | VoiceOver, localization and hardware feedback |
 | P17 | Not started | Native integration review and hardware validation |
 | P18 | Not started | Performance captures, diagnostics and energy measurement |
 | P19 | Linux analysis, focused and full Flutter suites | Resolve failures and verify iOS and Android targets |

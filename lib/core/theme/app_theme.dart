@@ -54,8 +54,9 @@ class AppTheme {
       [AppUiStyle? style, Color? accent]) {
     switch (style ?? uiStyle) {
       case AppUiStyle.nightGlow:
-        return isDark ? ReferenceTheme.night : lightBackground;
+        return isDark ? ReferenceTheme.night : const Color(0xFFF1F7F2);
       case AppUiStyle.outlinePop:
+        return isDark ? const Color(0xFF211D2C) : const Color(0xFFFFF7E7);
       case AppUiStyle.beatboss:
         return isDark ? darkBackground : lightBackground;
       case AppUiStyle.aurora:
@@ -72,7 +73,9 @@ class AppTheme {
   static Color sidebarBackground(bool isDark, [AppUiStyle? style]) {
     switch (style ?? uiStyle) {
       case AppUiStyle.nightGlow:
+        return isDark ? const Color(0xFF19241D) : const Color(0xFFE2EEE5);
       case AppUiStyle.outlinePop:
+        return isDark ? const Color(0xFF332D45) : const Color(0xFFE7DDFD);
       case AppUiStyle.beatboss:
         return isDark ? darkSidebar : lightSidebar;
       case AppUiStyle.aurora:
@@ -90,7 +93,9 @@ class AppTheme {
       [AppUiStyle? style, Color? accent]) {
     switch (style ?? uiStyle) {
       case AppUiStyle.nightGlow:
+        return isDark ? ReferenceTheme.nightPanel : const Color(0xFFE5F0E7);
       case AppUiStyle.outlinePop:
+        return isDark ? const Color(0xFF39324B) : const Color(0xFFFFFCF6);
       case AppUiStyle.beatboss:
         return isDark ? darkCard : lightCard;
       case AppUiStyle.aurora:
@@ -128,9 +133,111 @@ class AppTheme {
   static const Color lightCard =
       Color(0xFFFFFFFF); // Keep cards white for contrast, background is darker
 
+  // Respect the native shapes supplied by the four dedicated theme builders.
+  // For any surface they leave unset, use the same palette as their cards.
+  static ThemeData _surfaceTheme(ThemeData base, AppUiStyle style) {
+    final dark = base.brightness == Brightness.dark;
+    final colors = base.colorScheme;
+    final panel = cardBackground(dark, style, colors.primary);
+    final pop = style == AppUiStyle.outlinePop;
+    final glow = style == AppUiStyle.nightGlow;
+    final radius = switch (style) {
+      AppUiStyle.monolith => 0.0,
+      AppUiStyle.beatboss => 12.0,
+      AppUiStyle.outlinePop => 16.0,
+      AppUiStyle.aurora => 20.0,
+      AppUiStyle.mornye => 18.0,
+      AppUiStyle.liquid => 22.0,
+      AppUiStyle.nightGlow => 24.0,
+    };
+    final edge = pop
+        ? BorderSide(
+            color: dark ? ReferenceTheme.lavender : ReferenceTheme.ink,
+            width: 2,
+          )
+        : glow
+            ? BorderSide(color: colors.onSurface.withValues(alpha: .14))
+            : BorderSide.none;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radius),
+      side: edge,
+    );
+    final sheet = base.bottomSheetTheme;
+    final menu = base.popupMenuTheme;
+    final dialog = base.dialogTheme;
+    final ink = colors.primary.computeLuminance() > .179
+        ? Colors.black
+        : Colors.white;
+    ButtonStyle? readable(ButtonStyle? style) {
+      if (style?.backgroundColor?.resolve({}) != colors.primary) return style;
+      return style?.copyWith(
+        foregroundColor: WidgetStateProperty.resolveWith<Color?>((states) =>
+            states.contains(WidgetState.disabled)
+                ? style?.foregroundColor?.resolve(states)
+                : ink),
+      );
+    }
+
+    final snack = base.snackBarTheme;
+    return base.copyWith(
+      colorScheme: colors.copyWith(
+        onPrimary: ink,
+        surfaceContainerHighest: pop || glow ? panel : null,
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: readable(base.elevatedButtonTheme.style),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: readable(base.filledButtonTheme.style),
+      ),
+      cardTheme: pop || glow
+          ? base.cardTheme.copyWith(shape: shape, color: panel)
+          : base.cardTheme,
+      bottomSheetTheme: sheet.copyWith(
+        backgroundColor: sheet.backgroundColor ?? panel,
+        modalBackgroundColor: sheet.modalBackgroundColor ?? sheet.backgroundColor ?? panel,
+        surfaceTintColor: sheet.surfaceTintColor ?? Colors.transparent,
+        shape: sheet.shape ?? RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(radius)),
+          side: edge,
+        ),
+      ),
+      popupMenuTheme: menu.copyWith(
+        color: menu.color ?? panel,
+        shape: menu.shape ?? shape,
+        surfaceTintColor: menu.surfaceTintColor ?? Colors.transparent,
+      ),
+      dialogTheme: dialog.copyWith(
+        backgroundColor: pop || glow ? panel : dialog.backgroundColor ?? panel,
+        shape: pop || glow ? shape : dialog.shape ?? shape,
+        surfaceTintColor: dialog.surfaceTintColor ?? Colors.transparent,
+      ),
+      snackBarTheme: snack.backgroundColor == colors.primary
+          ? snack.copyWith(
+              contentTextStyle: (snack.contentTextStyle ?? const TextStyle())
+                  .copyWith(color: ink),
+            )
+          : snack,
+    );
+  }
+
   static ThemeData get darkTheme => buildDarkTheme();
 
   static ThemeData buildDarkTheme({
+    String? fontFamily,
+    AppUiStyle uiStyle = AppUiStyle.beatboss,
+    Color? accent,
+  }) =>
+      _surfaceTheme(
+        _buildDarkTheme(
+          fontFamily: fontFamily,
+          uiStyle: uiStyle,
+          accent: accent,
+        ),
+        uiStyle,
+      );
+
+  static ThemeData _buildDarkTheme({
     String? fontFamily,
     AppUiStyle uiStyle = AppUiStyle.beatboss,
     Color? accent,
@@ -281,6 +388,20 @@ class AppTheme {
   static ThemeData get lightTheme => buildLightTheme();
 
   static ThemeData buildLightTheme({
+    String? fontFamily,
+    AppUiStyle uiStyle = AppUiStyle.beatboss,
+    Color? accent,
+  }) =>
+      _surfaceTheme(
+        _buildLightTheme(
+          fontFamily: fontFamily,
+          uiStyle: uiStyle,
+          accent: accent,
+        ),
+        uiStyle,
+      );
+
+  static ThemeData _buildLightTheme({
     String? fontFamily,
     AppUiStyle uiStyle = AppUiStyle.beatboss,
     Color? accent,

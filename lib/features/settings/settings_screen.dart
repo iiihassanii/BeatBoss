@@ -1,5 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import '../shared/beatboss_motion.dart';
+import '../shared/cover_frame.dart';
+import '../shared/media_card.dart' show CoverArt;
 import 'lyrics_appearance_page.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
@@ -1191,6 +1193,73 @@ class _AccentThemeDetailPageState extends State<_AccentThemeDetailPage> {
 
 // ========== APPEARANCE SUBPAGE ==========
 
+class _CoverChoices extends StatefulWidget {
+  const _CoverChoices({required this.style, required this.selected});
+
+  final AppUiStyle style;
+  final double selected;
+
+  @override
+  State<_CoverChoices> createState() => _CoverChoicesState();
+}
+
+class _CoverChoicesState extends State<_CoverChoices> {
+  late double choice = widget.selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    return AlertDialog(
+      scrollable: true,
+      title: Text(s.cardCornerRadius),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final option in [(4.0, s.sharp), (12.0, s.defaultLabel), (20.0, s.soft)])
+            Semantics(
+              selected: choice == option.$1,
+              button: true,
+              child: InkWell(
+                key: ValueKey('cover-choice-${option.$1}'),
+                onTap: () => setState(() => choice = option.$1),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Row(children: [
+                    SizedBox.square(
+                      dimension: 60,
+                      child: CoverFrame(
+                        style: widget.style,
+                        preference: option.$1,
+                        child: const CoverArt(
+                          seed: 'Midnight', imageUrl: null, iconSize: 28,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(option.$2)),
+                    Icon(choice == option.$1
+                        ? Icons.check_circle
+                        : Icons.radio_button_unchecked),
+                  ]),
+                ),
+              ),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(s.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, choice),
+          child: Text(s.apply),
+        ),
+      ],
+    );
+  }
+}
+
 class _AppearanceSettingsPage extends StatefulWidget {
   const _AppearanceSettingsPage(
       {this.advanced = false, this.fontsOnly = false});
@@ -1780,23 +1849,32 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
                 ),
               ),
               ListTile(
-                leading: const Icon(Icons.crop_square_rounded),
                 title: Text(s.cardCornerRadius),
                 subtitle: Text(s.cardCornerRadiusSub),
-                trailing: DropdownButton<double>(
-                  value: const [4.0, 12.0, 20.0].contains(settings.cardRadius)
-                      ? settings.cardRadius
-                      : 12.0,
-                  underline: const SizedBox.shrink(),
-                  items: [
-                    DropdownMenuItem(value: 4.0, child: Text(s.sharp)),
-                    DropdownMenuItem(value: 12.0, child: Text(s.defaultLabel)),
-                    DropdownMenuItem(value: 20.0, child: Text(s.soft)),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) settings.setCardRadius(v);
-                  },
+                leading: SizedBox.square(
+                  dimension: 44,
+                  child: CoverFrame(
+                    style: settings.uiStyle,
+                    preference: settings.cardRadius,
+                    child: const CoverArt(
+                      seed: 'Midnight', imageUrl: null, iconSize: 22,
+                    ),
+                  ),
                 ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () async {
+                  final style = settings.uiStyle;
+                  final choice = await showDialog<double>(
+                    context: context,
+                    builder: (_) => _CoverChoices(
+                      style: style,
+                      selected: settings.cardRadius,
+                    ),
+                  );
+                  if (mounted && choice != null && settings.uiStyle == style) {
+                    await settings.setCardRadius(choice);
+                  }
+                },
               ),
               ListTile(
                 leading: const Icon(Icons.lyrics_outlined),
