@@ -1669,14 +1669,15 @@ class _LyricsCardSheetState extends State<LyricsCardSheet> {
                     ),
                   ),
                 ),
-                Row(
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     const Text(
                       'Lyrics Card',
                       style:
                           TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
                     ),
-                    const Spacer(),
                     if (_isVideoMode &&
                         ((_wordSync && _hasAnyWordSync) ||
                             (_lineMoving && _hasSyncedTimestamps) ||
@@ -1926,12 +1927,13 @@ class _LyricsCardSheetState extends State<LyricsCardSheet> {
                 const SizedBox(height: 14),
 
                 // Lyrics Selection & Line Count
-                Row(
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     const Text('Lyrics Range',
                         style: TextStyle(
                             fontSize: 12.5, fontWeight: FontWeight.w700)),
-                    const Spacer(),
                     IconButton(
                       tooltip: 'Previous line',
                       visualDensity: VisualDensity.compact,

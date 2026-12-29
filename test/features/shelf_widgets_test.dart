@@ -1,3 +1,6 @@
+import 'package:beatboss/core/services/settings_service.dart';
+import 'package:beatboss/core/theme/app_theme.dart';
+import 'package:provider/provider.dart';
 import 'package:beatboss/features/home/widgets/home_header.dart';
 import 'package:beatboss/features/shared/media_card.dart';
 import 'package:beatboss/features/shared/mix_card.dart';
@@ -7,13 +10,24 @@ import 'package:beatboss/features/shared/shelf_skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+class _ShelfSettings extends SettingsService {
+  @override
+  AppUiStyle get uiStyle => AppUiStyle.beatboss;
+
+  @override
+  String get localeCode => 'en';
+}
+
 Future<void> pumpAt(WidgetTester tester, Size size, Widget child) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(MaterialApp(
+  await tester.pumpWidget(ChangeNotifierProvider<SettingsService>(
+    create: (_) => _ShelfSettings(),
+    child: MaterialApp(
     theme: ThemeData.dark(),
     home: Scaffold(body: SingleChildScrollView(child: child)),
+    ),
   ));
 }
 

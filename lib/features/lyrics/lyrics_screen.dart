@@ -1373,11 +1373,13 @@ class _LyricsQuickBarState extends State<_LyricsQuickBar> {
           ),
           if (settings.karaokeLyrics && player.lyrics.isNotEmpty) ...[
             const SizedBox(width: 8),
-            Text(syncLabel,
-                style: TextStyle(
-                    color: syncColor,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700)),
+            Flexible(
+              child: Text(syncLabel,
+                  style: TextStyle(
+                      color: syncColor,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700)),
+            ),
           ],
           const SizedBox(width: 8),
           Expanded(

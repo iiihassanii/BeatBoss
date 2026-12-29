@@ -1070,6 +1070,8 @@ class _ColorThemeSettingsPage extends StatelessWidget {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
+        contentPadding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
         title: Text(s.customColor),
         content: SingleChildScrollView(
           child: ColorPicker(
@@ -1241,7 +1243,9 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
                   s.appFont,
@@ -1251,7 +1255,6 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
                     color: isDark ? Colors.white : Colors.black,
                   ),
                 ),
-                const Spacer(),
                 TextButton.icon(
                   onPressed: _importingFont
                       ? null

@@ -361,7 +361,13 @@ void main() {
         picker: true);
     await tester.tap(find.text('Appearance').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButton<AppUiStyle>).first);
+    await tester.tap(find.text('UI Theme'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('preview-outlinePop')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     expect(find.text('Night Glow').hitTestable(), findsOneWidget);
     expect(find.text('Outline Pop').hitTestable(), findsOneWidget);

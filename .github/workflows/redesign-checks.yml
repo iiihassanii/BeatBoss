@@ -33,4 +33,18 @@ jobs:
           test/features/beatboss_settings_ui_test.dart
           test/features/offline_library_test.dart
           --name "private search|settings search|theme gallery|theme motion obeys|theme smoke|appearance follows|lyrics preview edits|each style keeps|Home offline|groups offline"
+      - name: Locate the Linux QuickJS bridge from the resolved Flutter plugin
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, urllib.parse
+          packages = json.loads(pathlib.Path('.dart_tool/package_config.json').read_text())['packages']
+          uri = next(p['rootUri'] for p in packages if p['name'] == 'flutter_js')
+          plugin = pathlib.Path(urllib.parse.unquote(urllib.parse.urlparse(uri).path))
+          bridge = plugin / 'linux/shared/libquickjs_c_bridge_plugin.so'
+          if bridge.is_file():
+              with open(os.environ['GITHUB_ENV'], 'a') as out:
+                  print('LD_LIBRARY_PATH=' + str(bridge.parent), file=out)
+          else:
+              print('::warning::Linux bridge missing from flutter_js')
+          PY
       - run: flutter test --reporter expanded

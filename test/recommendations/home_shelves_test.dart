@@ -242,7 +242,7 @@ void main() {
       final shelf = await recs.similarArtistsShelf('Origin');
 
       expect(shelf!.kind, ShelfKind.artists);
-      expect(shelf.title, 'Fans also like Origin');
+      expect(shelf.title, 'Fans who like Origin also like');
       expect(shelf.artists.single.name, 'Sib');
     });
   });

@@ -39,10 +39,18 @@ class _IsrcTrackingAddonService extends AddonService {
       (handled: false, track: null);
 
   @override
-  Future<String?> resolveIsrc(String isrc, {String? addonId}) async {
+  Future<AddonTrack?> resolveIsrcTrack(String isrc, {String? addonId}) async {
     isrcCalls++;
     lastIsrc = isrc;
-    return isrcSupported ? 'track-from-isrc-$isrc' : null;
+    return isrcSupported
+        ? AddonTrack(
+            id: 'track-from-isrc-$isrc',
+            title: 'Track',
+            artist: 'Artist',
+            isrc: isrc,
+            addonId: addonId ?? 'srv',
+          )
+        : null;
   }
 
   @override
