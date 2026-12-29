@@ -247,7 +247,11 @@ void main() {
     expect(find.text('Audio Output Driver'), findsNothing);
     expect(find.text('custom futures'), findsNothing);
     await capture(tester, 'BeatBoss-Settings-Liquid');
-    await tester.ensureVisible(find.text('Advanced settings'));
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Advanced settings')),
+      alignment: .5,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Advanced settings'));
     await tester.pumpAndSettle();
     expect(find.text('Playback & audio'), findsOneWidget);
@@ -554,6 +558,9 @@ void main() {
     Future<void> reveal(String text) async {
       await tester.scrollUntilVisible(find.text(text), 180,
           scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      await Scrollable.ensureVisible(tester.element(find.text(text)),
+          alignment: .5);
       await tester.pumpAndSettle();
     }
 

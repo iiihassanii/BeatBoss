@@ -6,7 +6,12 @@ import 'package:beatboss/core/models/addon_models.dart';
 import 'package:beatboss/core/services/js_plugin_engine.dart';
 import 'package:beatboss/core/services/js_plugin_service.dart';
 import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+// The widget binding returns a synthetic empty HTTP 400. Only the local
+// integration fixture needs a real client for its ephemeral loopback server.
+class _FixtureHttp extends HttpOverrides {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -199,7 +204,10 @@ module.exports = {
 ''';
         final engine = JsPluginEngine(
           pluginId: 'org.archive.music.test',
-          dio: Dio(),
+          dio: Dio()
+            ..httpClientAdapter = IOHttpClientAdapter(
+              createHttpClient: () => _FixtureHttp().createHttpClient(null),
+            ),
           settingsProvider: () => const {},
           storageGet: (k) async => memStorage[k],
           storageSet: (k, v) async => memStorage[k] = v,
