@@ -204,6 +204,30 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('Home offline separates saved groups from single tracks',
+      (tester) async {
+    await installPhoneSize(tester);
+    await tester.runAsync(() async {
+      await save(one);
+      await save(two);
+      await save(three);
+      expect(await settings.saveDownloadedPlaylist(group), isTrue);
+    });
+    await tester.pumpWidget(app(const SingleChildScrollView(
+      child: HomeOfflineSection(),
+    )));
+    await tester.pumpAndSettle();
+    expect(find.text(group.name), findsOneWidget);
+    expect(find.text(one.title), findsNothing);
+    expect(find.text(two.title), findsNothing);
+    await tester.tap(find.text(three.title));
+    expect(player.queued, ['three']);
+    await tester.tap(find.text(group.name));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text(two.title)).dy,
+        lessThan(tester.getTopLeft(find.text(one.title)).dy));
+  });
+
   testWidgets('Home offline stays below Playlists and shows only saved songs',
       (tester) async {
     await installPhoneSize(tester);

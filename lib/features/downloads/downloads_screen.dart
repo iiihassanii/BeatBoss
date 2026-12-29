@@ -29,7 +29,7 @@ class DownloadsScreen extends StatelessWidget {
     ));
   }
 
-  void _openPlaylist(BuildContext context, DownloadedPlaylist playlist) {
+  static void openPlaylist(BuildContext context, DownloadedPlaylist playlist) {
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => Scaffold(
         appBar: AppBar(title: Text(playlist.name)),
@@ -45,23 +45,14 @@ class DownloadsScreen extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final liquid = settings.uiStyle == AppUiStyle.liquid;
     final all = settings.getAvailableDownloadedTracks();
-    final byId = {for (final track in all) track.id: track};
-    List<Track> orderedTracks(DownloadedPlaylist group) => [
-          for (final id in group.trackIds)
-            if (byId[id] case final track?) track,
-        ];
     final selected = playlist;
-    final groups = selected == null
-        ? [
-            for (final group in settings.getDownloadedPlaylists())
-              if (group.trackIds.any(byId.containsKey)) group,
-          ]
-        : const <DownloadedPlaylist>[];
-    final groupedIds = <String>{for (final group in groups) ...group.trackIds};
-    final allForView = selected == null ? all : orderedTracks(selected);
-    final loose = selected != null
-        ? allForView
-        : all.where((track) => !groupedIds.contains(track.id)).toList();
+    final shelf = OfflineShelf(
+      all,
+      selected == null ? settings.getDownloadedPlaylists() : const [],
+    );
+    final groups = shelf.groups;
+    final allForView = selected == null ? all : shelf.orderedTracks(selected);
+    final loose = selected == null ? shelf.singles : allForView;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -119,7 +110,7 @@ class DownloadsScreen extends StatelessWidget {
                       itemCount: groups.length,
                       itemBuilder: (context, index) {
                         final group = groups[index];
-                        final songs = orderedTracks(group);
+                        final songs = shelf.orderedTracks(group);
                         final row = ListTile(
                           leading: Icon(Icons.playlist_play_rounded,
                               color: scheme.primary, size: 27),
@@ -127,7 +118,7 @@ class DownloadsScreen extends StatelessWidget {
                               maxLines: 1, overflow: TextOverflow.ellipsis),
                           subtitle: Text(s.nSongs(songs.length)),
                           trailing: const Icon(Icons.chevron_right_rounded),
-                          onTap: () => _openPlaylist(context, group),
+                          onTap: () => openPlaylist(context, group),
                         );
                         return reveal(
                             ('playlist', group.id),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/l10n/app_strings.dart';
+import '../../../core/models/downloaded_playlist.dart';
 import '../../../core/models/models.dart';
 import '../../../core/services/audio_player_service.dart';
 import '../../../core/services/local_library_service.dart';
@@ -44,16 +45,20 @@ class HomeOfflineSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tracks =
-        context.watch<SettingsService>().getAvailableDownloadedTracks();
-    if (tracks.isEmpty) {
+    final settings = context.watch<SettingsService>();
+    final available = settings.getAvailableDownloadedTracks();
+    final s = AppStrings.of(context);
+    final heading = Localizations.localeOf(context).languageCode == 'ar'
+        ? 'بدون إنترنت'
+        : 'offline';
+    if (available.isEmpty) {
       final scheme = Theme.of(context).colorScheme;
       return Padding(
         padding: const EdgeInsets.only(top: 26),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('offline', style: Theme.of(context).textTheme.titleLarge),
+            Text(heading, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 10),
             Text(AppStrings.of(context).noDownloadsYet,
                 style: TextStyle(color: scheme.onSurfaceVariant)),
@@ -61,28 +66,61 @@ class HomeOfflineSection extends StatelessWidget {
         ),
       );
     }
-    return Padding(
-      padding: const EdgeInsets.only(top: 26),
-      child: ShelfSection(
-        title: 'offline',
-        preserveTitleCase: true,
-        subtitle: AppStrings.of(context).downloadedTracks,
-        onSeeAll: () => DownloadsScreen.openAll(context),
-        height: 205,
-        itemWidth: 150,
-        children: [
-          for (var i = 0; i < tracks.length && i < 16; i++)
-            MediaCard(
-              key: ValueKey('offline-track-${tracks[i].id}'),
-              title: tracks[i].title,
-              subtitle: tracks[i].artist,
-              imageUrl: tracks[i].displayImage,
-              onTap: () => context
-                  .read<AudioPlayerService>()
-                  .playAll(tracks, startIndex: i),
+    final shelf = OfflineShelf(available, settings.getDownloadedPlaylists());
+    final tracks = shelf.singles;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (shelf.groups.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 26),
+            child: ShelfSection(
+              title: heading,
+              preserveTitleCase: true,
+              subtitle: s.playlists,
+              onSeeAll: () => DownloadsScreen.openAll(context),
+              height: 205,
+              itemWidth: 150,
+              children: [
+                for (final group in shelf.groups.take(16))
+                  Builder(builder: (context) {
+                    final songs = shelf.orderedTracks(group);
+                    return MediaCard(
+                      key: ValueKey('offline-group-${group.id}'),
+                      title: group.name,
+                      subtitle: s.nSongs(songs.length),
+                      imageUrl: songs.first.displayImage,
+                      onTap: () => DownloadsScreen.openPlaylist(context, group),
+                    );
+                  }),
+              ],
             ),
-        ],
-      ),
+          ),
+        if (tracks.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 26),
+            child: ShelfSection(
+              title: shelf.groups.isEmpty ? heading : s.downloadedTracks,
+              preserveTitleCase: true,
+              subtitle: shelf.groups.isEmpty ? s.downloadedTracks : null,
+              onSeeAll: () => DownloadsScreen.openAll(context),
+              height: 205,
+              itemWidth: 150,
+              children: [
+                for (var i = 0; i < tracks.length && i < 16; i++)
+                  MediaCard(
+                    key: ValueKey('offline-track-${tracks[i].id}'),
+                    title: tracks[i].title,
+                    subtitle: tracks[i].artist,
+                    imageUrl: tracks[i].displayImage,
+                    onTap: () => context
+                        .read<AudioPlayerService>()
+                        .playAll(tracks, startIndex: i),
+                  ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
