@@ -1,30 +1,28 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:beatboss/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:beatboss/main.dart';
-
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
-
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
-  });
+  for (final style in AppUiStyle.values) {
+    testWidgets('theme smoke: ${style.name} resolves light and dark surfaces',
+        (tester) async {
+      expect(uiStyleFromString(style.name), style);
+      for (final dark in [false, true]) {
+        final theme = dark
+            ? AppTheme.buildDarkTheme(uiStyle: style)
+            : AppTheme.buildLightTheme(uiStyle: style);
+        await tester.pumpWidget(MaterialApp(
+          theme: theme,
+          themeAnimationDuration: Duration.zero,
+          home: Scaffold(
+            backgroundColor: AppTheme.shellBackground(dark, style),
+            body: Card(child: Text(style.name)),
+          ),
+        ));
+        await tester.pumpAndSettle();
+        expect(find.text(style.name), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
 }

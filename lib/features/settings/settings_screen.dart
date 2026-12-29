@@ -27,6 +27,7 @@ import '../../core/services/settings_service.dart';
 import '../../core/services/stream_cache_service.dart';
 import '../../core/services/update_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/monolith_theme.dart';
 import '../../core/theme/aurora_icons.dart';
 import '../../core/theme/liquid_theme.dart';
 import '../../core/theme/mornye_theme.dart';
