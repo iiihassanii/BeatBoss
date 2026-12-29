@@ -26,3 +26,12 @@ Development branch: redesign/ios-integration. Base: reflect-ios-intel at 5380b57
 | P19 | Linux analysis, focused and full Flutter suites | Resolve failures and verify iOS and Android targets |
 
 [Branch checks](https://github.com/iiihassanii/BeatBoss/actions/workflows/redesign-checks.yml). Inspect results at the exact candidate SHA before signing off. No simulator, physical iOS or Android results yet.
+
+## P05-01 / P05-02 review checkpoint
+
+The P01 native gate is open. The UI work is provisional. Do not treat this branch as a validated iOS build. Pending checks include T07, T08, T12 and T16, a simulator build, and physical-device audio. Last pre-pass rollback point is 1f1a4e6.
+
+- 36d4b21 changed surface colors, sheet and menu defaults, cover shapes and touch targets. Open Advanced settings → Display & player → Card corner radius. Select a shape, cancel or apply, then compare the saved songs on Home.
+- [a7972b0 Linux checks](https://github.com/iiihassanii/BeatBoss/actions/runs/52618003303) passed 269 full tests and 24 focused tests. Seven additional fixture runs produced 14 renders of Quick Picks and Home offline at 390 × 780 logical pixels, dark and light. No simulator was used. Review found unavailable glyphs in the headless font setup, a singular label defect and low-contrast accent text.
+- 525d70e addressed those issues. [Recheck](https://github.com/iiihassanii/BeatBoss/actions/runs/52618730798) failed to compile the local review font helper. Converted the getter to a local function. Verify the new run and inspect the offline-home-themes artifact. The fixture substitutes Inter for unavailable system fonts.
+- T02, T03, T06 remain incomplete. Review the complete Home → playlist → player path, all other routes and overlays, narrow phones, large text, RTL, VoiceOver, and playback continuity before sign-off. The fixture does not exercise full navigation.

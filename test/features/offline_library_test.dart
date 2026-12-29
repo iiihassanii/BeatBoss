@@ -118,7 +118,7 @@ void main() {
   }
 
   // Headless Flutter uses a block font in place of system fonts.
-  String? get reviewFamily {
+  String? reviewFamily() {
     if (!Platform.environment.containsKey('BEATBOSS_REVIEW_FONTS')) return null;
     return switch (settings.uiStyle) {
       AppUiStyle.beatboss || AppUiStyle.nightGlow ||
@@ -139,8 +139,8 @@ void main() {
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: dark
-                ? AppTheme.buildDarkTheme(uiStyle: settings.uiStyle, fontFamily: reviewFamily)
-                : AppTheme.buildLightTheme(uiStyle: settings.uiStyle, fontFamily: reviewFamily),
+                ? AppTheme.buildDarkTheme(uiStyle: settings.uiStyle, fontFamily: reviewFamily())
+                : AppTheme.buildLightTheme(uiStyle: settings.uiStyle, fontFamily: reviewFamily()),
             home: Scaffold(
               appBar: AppBar(
                   title:
