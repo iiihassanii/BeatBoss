@@ -28,7 +28,6 @@ import '../../core/services/update_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/aurora_icons.dart';
 import '../../core/theme/liquid_theme.dart';
-import '../../core/theme/monolith_theme.dart';
 import '../../core/theme/mornye_theme.dart';
 import '../player/widgets/sleep_timer_sheet.dart';
 import 'discord_login_screen.dart';
@@ -1286,10 +1285,6 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
                 onChanged: (style) {
                   if (style != null) {
                     settings.setUiStyle(style);
-                    if (style == AppUiStyle.monolith) {
-                      settings.setAccentColor(
-                          MonolithTheme.defaultAccent.toARGB32());
-                    }
                   }
                 },
               ),

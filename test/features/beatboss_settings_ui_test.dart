@@ -423,6 +423,47 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test('appearance follows the style across switches and restart', () async {
+    const blue = 0xFF3185DD;
+    const pink = 0xFFCB537B;
+    final box = Hive.box('beatboss_settings');
+    await box.put('accent_color', blue);
+    await settings.reloadFromStorage();
+    await settings.setPlayerDesign(PlayerDesign.vinyl);
+    await settings.setLyricsFontSize(26);
+    await settings.setLyricsCentered(false);
+    await settings.setSeekbarHeight(5);
+
+    await settings.setUiStyle(AppUiStyle.monolith);
+    expect(settings.accentColorValue, 0xFFE52A20);
+    expect(settings.playerDesign, PlayerDesign.current);
+    expect(settings.lyricsFontSize, 20);
+    expect(settings.lyricsCentered, isTrue);
+    expect(settings.referenceLyricsCentered, isFalse);
+    expect(settings.seekbarHeight, 3.5);
+    await settings.applyAccentTheme(pink, 0.5);
+    await settings.setUiStyle(AppUiStyle.monolith);
+    expect(settings.accentColorValue, pink);
+
+    await settings.setUiStyle(AppUiStyle.liquid);
+    expect(settings.accentColorValue, blue);
+    expect(settings.playerDesign, PlayerDesign.vinyl);
+    expect(settings.lyricsFontSize, 26);
+    expect(settings.lyricsCentered, isFalse);
+    expect(settings.seekbarHeight, 5);
+    expect(settings.liquidDockTint, 0);
+    expect(settings.enableMarquee, isFalse);
+
+    await box.close();
+    final reopened = SettingsService();
+    addTearDown(reopened.dispose);
+    await reopened.init();
+    await reopened.setUiStyle(AppUiStyle.monolith);
+    expect(reopened.accentColorValue, pink);
+    expect(reopened.liquidDockTint, 0.5);
+    expect(AppTheme.primaryGreen, const Color(pink));
+  });
+
   testWidgets('all presets, custom accent and App Font still work',
       (tester) async {
     await phone(tester, const SettingsScreen(), size: const Size(320, 720));

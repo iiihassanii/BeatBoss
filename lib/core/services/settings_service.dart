@@ -12,6 +12,7 @@ import '../models/player_design.dart';
 import '../models/downloaded_playlist.dart';
 import '../models/addon_models.dart';
 import '../theme/app_theme.dart';
+import '../theme/monolith_theme.dart';
 import 'stream_cache/cache_models.dart';
 import 'hrir_service.dart';
 import 'local_folder_service.dart';
@@ -605,9 +606,56 @@ class SettingsService extends ChangeNotifier {
   AppUiStyle get uiStyle => uiStyleFromString(
       _box.get(_keyUiStyle, defaultValue: 'beatboss') as String?);
 
+  String _profileKey(AppUiStyle style) => 'appearance_v1_${style.name}';
+
+  // Keep the active values in their original slots for existing readers and
+  // backups. The first switch captures legacy settings for the outgoing style.
+  Map<String, Object?> _appearanceDefaults(AppUiStyle style) => {
+        _keyAccentColor: style == AppUiStyle.monolith
+            ? MonolithTheme.defaultAccent.toARGB32()
+            : 0xFF1DB954,
+        _keyLiquidDockTint: 0.0,
+        _keyPlayerDesign: PlayerDesign.current.id,
+        _keySeekbarStyle: 'normal',
+        _keySeekbarHeight: 3.5,
+        _keyWavyAmplitude: 3.5,
+        _keyPlayerArtRadius: 16.0,
+        _keyPlayerArtShadow: true,
+        _keyLyricsFontSize: 20.0,
+        // The two lyric layouts use different defaults for unset alignment.
+        _keyLyricsCentered: null,
+        _keyLyricsDimOpacity: 0.22,
+        _keyKaraokeLyrics: true,
+      };
+
   Future<void> setUiStyle(AppUiStyle style) async {
-    await _box.put(_keyUiStyle, style.name);
-    AppTheme.uiStyle = style;
+    final previous = uiStyle;
+    if (style == previous) return;
+    final defaults = _appearanceDefaults(style);
+    final saved = _box.get(_profileKey(style));
+    final outgoing = _appearanceDefaults(previous);
+    outgoing.updateAll((key, fallback) => _box.get(key) ?? fallback);
+    if (saved is Map) {
+      defaults.updateAll((key, fallback) {
+        final value = saved[key];
+        if (fallback is double && value is num && value.isFinite) {
+          return value.toDouble();
+        }
+        if (fallback is int && value is int) return value;
+        if (fallback is String && value is String) return value;
+        if ((fallback == null || fallback is bool) && value is bool) {
+          return value;
+        }
+        return fallback;
+      });
+    }
+    await _box.putAll({
+      _profileKey(previous): outgoing,
+      _keyUiStyle: style.name,
+      ...defaults,
+    });
+    AppTheme.uiStyle = uiStyle;
+    AppTheme.accentColor = Color(accentColorValue);
     notifyListeners();
   }
 
