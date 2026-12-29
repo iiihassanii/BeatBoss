@@ -192,6 +192,7 @@ class AppAudioHandler {
 
   // Autoplay / radio
   Duration? _pendingRestorePosition;
+  String? _pendingRestoreTrackId;
   Duration _restoredDuration = Duration.zero;
   DateTime _lastSessionSaveAt = DateTime.fromMillisecondsSinceEpoch(0);
   Box? _sessionBox;
@@ -261,6 +262,7 @@ class AppAudioHandler {
       _q.replace(tracks, index: idx);
       _broadcastQueue();
       final current = _q.current;
+      _pendingRestoreTrackId = current?.id;
       if (current != null) {
         _currentTrackController.add(
           CurrentTrackEvent(track: current, duration: _restoredDuration),
@@ -1165,6 +1167,9 @@ class AppAudioHandler {
     Track? seed,
   }) async {
     _failureStreak = 0;
+    _pendingRestorePosition = null;
+    _pendingRestoreTrackId = null;
+    _restoredDuration = Duration.zero;
     _queueGeneration++;
     _pendingAutoplay = null;
     _autoplayRetryAfter = null;
@@ -1416,10 +1421,12 @@ class AppAudioHandler {
       if (_userSeeds.length > 5) _userSeeds.removeAt(0);
     }
 
-    final isRestoringThisTrack =
-        _currentSourcePath == null && _pendingRestorePosition != null;
+    final isRestoringThisTrack = _currentSourcePath == null &&
+        _pendingRestorePosition != null &&
+        _pendingRestoreTrackId == track.id;
     if (!isRestoringThisTrack) {
       _pendingRestorePosition = null;
+      _pendingRestoreTrackId = null;
       _restoredDuration = Duration.zero;
     }
     _isSwitchingTrack = true;
@@ -1637,6 +1644,7 @@ class AppAudioHandler {
             );
             final restorePos = _pendingRestorePosition;
             _pendingRestorePosition = null;
+            _pendingRestoreTrackId = null;
             _restoredDuration = Duration.zero;
             if (restorePos != null && restorePos > Duration.zero) {
               try {
@@ -1677,6 +1685,7 @@ class AppAudioHandler {
       );
       final restorePos = _pendingRestorePosition;
       _pendingRestorePosition = null;
+      _pendingRestoreTrackId = null;
       _restoredDuration = Duration.zero;
       if (restorePos != null && restorePos > Duration.zero) {
         try {

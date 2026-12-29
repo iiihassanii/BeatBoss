@@ -44,7 +44,10 @@ Future<void> showSleepTimerSheet(BuildContext context) {
       context: context,
       detents: const {GlassSheetDetent.fitted},
       surfaceStyle: GlassSurfaceStyle.solid,
-      builder: (_) => const _SleepTimerSheetBody(isLiquid: true),
+      builder: (_) => const Material(
+        type: MaterialType.transparency,
+        child: _SleepTimerSheetBody(isLiquid: true),
+      ),
     );
   }
   return showModalBottomSheet<void>(

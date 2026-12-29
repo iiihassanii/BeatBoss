@@ -611,177 +611,180 @@ class TrackListTile extends StatelessWidget {
           color: isDark ? Colors.white : Colors.black87,
           decoration: TextDecoration.none,
         );
-        return SafeArea(
-          top: false,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(sheetCtx).height * 0.76),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(6, 4, 6, 12),
-                    child: Row(
-                      children: [
-                        _buildLeading(track,
-                            size: 46, radius: LiquidGlassTheme.radiusArtwork),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                track.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: textTheme.titleMedium?.copyWith(
-                                  decoration: TextDecoration.none,
-                                  fontWeight: FontWeight.w700,
-                                  color: isDark ? Colors.white : Colors.black,
+        return Material(
+          type: MaterialType.transparency,
+          child: SafeArea(
+            top: false,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(sheetCtx).height * 0.76),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 4, 6, 12),
+                      child: Row(
+                        children: [
+                          _buildLeading(track,
+                              size: 46, radius: LiquidGlassTheme.radiusArtwork),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  track.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.titleMedium?.copyWith(
+                                    decoration: TextDecoration.none,
+                                    fontWeight: FontWeight.w700,
+                                    color: isDark ? Colors.white : Colors.black,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                track.artist,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: textTheme.bodySmall?.copyWith(
-                                  decoration: TextDecoration.none,
-                                  color:
-                                      isDark ? Colors.white70 : Colors.black54,
+                                Text(
+                                  track.artist,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.bodySmall?.copyWith(
+                                    decoration: TextDecoration.none,
+                                    color:
+                                        isDark ? Colors.white70 : Colors.black54,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  LiquidGlassTheme.glassSurface(
-                    radius: LiquidGlassTheme.radiusLarge,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (liquidPlaylistRow)
-                          Consumer<DownloadManagerService>(
-                            builder: (_, downloads, __) {
-                              final id = track.id;
-                              final downloaded = downloads.isDownloaded(id);
-                              final downloading = downloads.isDownloading(id);
-                              final progress = downloading
-                                  ? downloads.getProgress(id)
-                                  : null;
-                              return GlassListTile(
-                                titleStyle: actionText,
-                                leading: Icon(downloaded
-                                    ? CupertinoIcons.check_mark_circled
-                                    : CupertinoIcons.arrow_down_to_line),
-                                title: Text(downloaded
-                                    ? s.downloadedLabel
-                                    : s.downloadLabel),
-                                trailing: downloading
-                                    ? SizedBox.square(
-                                        dimension: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          value: progress == null
-                                              ? null
-                                              : (progress / 100)
-                                                  .clamp(0.0, 1.0),
-                                        ),
-                                      )
-                                    : null,
-                                onTap: downloaded || downloading
-                                    ? null
-                                    : () {
-                                        Navigator.pop(sheetCtx);
-                                        downloadTrackWithFeedback(
-                                            context, track);
-                                      },
-                              );
-                            },
-                          ),
-                        GlassListTile(
-                          titleStyle: actionText,
-                          leading: const Icon(Icons.queue_music),
-                          title: Text(s.addToQueue),
-                          onTap: () {
-                            Navigator.pop(sheetCtx);
-                            _handleMenuAction(
-                                context, TrackMenuAction.addQueue);
-                          },
-                        ),
-                        GlassListTile(
-                          titleStyle: actionText,
-                          leading: const Icon(Icons.playlist_play),
-                          title: Text(s.playNext),
-                          onTap: () {
-                            Navigator.pop(sheetCtx);
-                            _handleMenuAction(
-                                context, TrackMenuAction.playNext);
-                          },
-                        ),
-                        GlassListTile(
-                          titleStyle: actionText,
-                          leading: const Icon(Icons.radio),
-                          title: Text(s.startRadio),
-                          onTap: () {
-                            Navigator.pop(sheetCtx);
-                            _handleMenuAction(
-                                context, TrackMenuAction.startRadio);
-                          },
-                        ),
-                        GlassListTile(
-                          titleStyle: actionText,
-                          leading: const Icon(Icons.library_add),
-                          title: Text(s.addToLibrary),
-                          onTap: () {
-                            Navigator.pop(sheetCtx);
-                            _handleMenuAction(
-                                context, TrackMenuAction.addLibrary);
-                          },
-                        ),
-                        GlassListTile(
-                          titleStyle: actionText,
-                          leading: const Icon(Icons.cast_rounded),
-                          title: Text(s.castLabel),
-                          onTap: () {
-                            Navigator.pop(sheetCtx);
-                            _handleMenuAction(context, TrackMenuAction.cast);
-                          },
-                        ),
-                        GlassListTile(
-                          titleStyle: actionText,
-                          leading: Icon(isFav
-                              ? CupertinoIcons.heart_slash
-                              : CupertinoIcons.heart),
-                          title: Text(isFav ? s.unlikeRemove : s.likeTrack),
-                          onTap: () {
-                            Navigator.pop(sheetCtx);
-                            _handleMenuAction(
-                                context, isFav ? 'unlike' : 'like');
-                          },
-                        ),
-                        if (onRemove != null)
+                    LiquidGlassTheme.glassSurface(
+                      radius: LiquidGlassTheme.radiusLarge,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (liquidPlaylistRow)
+                            Consumer<DownloadManagerService>(
+                              builder: (_, downloads, __) {
+                                final id = track.id;
+                                final downloaded = downloads.isDownloaded(id);
+                                final downloading = downloads.isDownloading(id);
+                                final progress = downloading
+                                    ? downloads.getProgress(id)
+                                    : null;
+                                return GlassListTile(
+                                  titleStyle: actionText,
+                                  leading: Icon(downloaded
+                                      ? CupertinoIcons.check_mark_circled
+                                      : CupertinoIcons.arrow_down_to_line),
+                                  title: Text(downloaded
+                                      ? s.downloadedLabel
+                                      : s.downloadLabel),
+                                  trailing: downloading
+                                      ? SizedBox.square(
+                                          dimension: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            value: progress == null
+                                                ? null
+                                                : (progress / 100)
+                                                    .clamp(0.0, 1.0),
+                                          ),
+                                        )
+                                      : null,
+                                  onTap: downloaded || downloading
+                                      ? null
+                                      : () {
+                                          Navigator.pop(sheetCtx);
+                                          downloadTrackWithFeedback(
+                                              context, track);
+                                        },
+                                );
+                              },
+                            ),
                           GlassListTile(
                             titleStyle: actionText,
-                            leading: const Icon(CupertinoIcons.trash,
-                                color: Colors.red),
-                            title: Text(
-                              removeLabel ?? s.removeFromLibrary,
-                              style: const TextStyle(color: Colors.red),
-                            ),
+                            leading: const Icon(Icons.queue_music),
+                            title: Text(s.addToQueue),
                             onTap: () {
                               Navigator.pop(sheetCtx);
-                              _handleMenuAction(context, 'remove');
+                              _handleMenuAction(
+                                  context, TrackMenuAction.addQueue);
                             },
                           ),
-                      ],
+                          GlassListTile(
+                            titleStyle: actionText,
+                            leading: const Icon(Icons.playlist_play),
+                            title: Text(s.playNext),
+                            onTap: () {
+                              Navigator.pop(sheetCtx);
+                              _handleMenuAction(
+                                  context, TrackMenuAction.playNext);
+                            },
+                          ),
+                          GlassListTile(
+                            titleStyle: actionText,
+                            leading: const Icon(Icons.radio),
+                            title: Text(s.startRadio),
+                            onTap: () {
+                              Navigator.pop(sheetCtx);
+                              _handleMenuAction(
+                                  context, TrackMenuAction.startRadio);
+                            },
+                          ),
+                          GlassListTile(
+                            titleStyle: actionText,
+                            leading: const Icon(Icons.library_add),
+                            title: Text(s.addToLibrary),
+                            onTap: () {
+                              Navigator.pop(sheetCtx);
+                              _handleMenuAction(
+                                  context, TrackMenuAction.addLibrary);
+                            },
+                          ),
+                          GlassListTile(
+                            titleStyle: actionText,
+                            leading: const Icon(Icons.cast_rounded),
+                            title: Text(s.castLabel),
+                            onTap: () {
+                              Navigator.pop(sheetCtx);
+                              _handleMenuAction(context, TrackMenuAction.cast);
+                            },
+                          ),
+                          GlassListTile(
+                            titleStyle: actionText,
+                            leading: Icon(isFav
+                                ? CupertinoIcons.heart_slash
+                                : CupertinoIcons.heart),
+                            title: Text(isFav ? s.unlikeRemove : s.likeTrack),
+                            onTap: () {
+                              Navigator.pop(sheetCtx);
+                              _handleMenuAction(
+                                  context, isFav ? 'unlike' : 'like');
+                            },
+                          ),
+                          if (onRemove != null)
+                            GlassListTile(
+                              titleStyle: actionText,
+                              leading: const Icon(CupertinoIcons.trash,
+                                  color: Colors.red),
+                              title: Text(
+                                removeLabel ?? s.removeFromLibrary,
+                                style: const TextStyle(color: Colors.red),
+                              ),
+                              onTap: () {
+                                Navigator.pop(sheetCtx);
+                                _handleMenuAction(context, 'remove');
+                              },
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

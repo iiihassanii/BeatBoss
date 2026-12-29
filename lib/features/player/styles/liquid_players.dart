@@ -213,6 +213,7 @@ class _LiquidMobileMiniBarState extends State<LiquidMobileMiniBar> {
     );
 
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () => showLiquidExpandedPlayer(context,
           origin: NowPlayingCoverOrigin.capture(_coverKey.currentContext, track.id, 20)),
       child: GlassContainer(
