@@ -423,6 +423,25 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test('each style keeps a separate visualizer and card shape', () async {
+    for (final style in AppUiStyle.values) {
+      await settings.setUiStyle(style);
+      await settings.setCardRadius(4.0 + style.index);
+      await settings.setVisualizerColorStrength(style.index / 10);
+      await settings.setMiniPlayerVinyl(style.index.isEven);
+      await settings.setVisualizerStyle('bars');
+      await settings.setUseParticleOrb(true);
+    }
+    for (final style in AppUiStyle.values.reversed) {
+      await settings.setUiStyle(style);
+      expect(settings.cardRadius, 4.0 + style.index);
+      expect(settings.visualizerColorStrength, style.index / 10);
+      expect(settings.miniPlayerVinyl, style.index.isEven);
+      await settings.setUseParticleOrb(false);
+      expect(settings.visualizerStyle, 'bars');
+    }
+  });
+
   test('appearance follows the style across switches and restart', () async {
     const blue = 0xFF3185DD;
     const pink = 0xFFCB537B;

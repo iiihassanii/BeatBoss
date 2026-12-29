@@ -262,10 +262,10 @@ class SettingsService extends ChangeNotifier {
   Future<void> setVisualizerStyle(String style) async {
     final previous = visualizerStyle;
     if (style == previous) return;
-    if (style == 'particleOrb') {
-      await _box.put(_keyPreviousVisualizerStyle, previous);
-    }
-    await _box.put(_keyVisualizerStyle, style);
+    await _box.putAll({
+      if (style == 'particleOrb') _keyPreviousVisualizerStyle: previous,
+      _keyVisualizerStyle: style,
+    });
     notifyListeners();
   }
 
@@ -615,6 +615,20 @@ class SettingsService extends ChangeNotifier {
             ? MonolithTheme.defaultAccent.toARGB32()
             : 0xFF1DB954,
         _keyLiquidDockTint: 0.0,
+        _keyCardRadius: 12.0,
+        _keyMiniPlayerVinyl: true,
+        _keyPlayerShowBgArt: true,
+        _keyPlayerBgBlur: 50.0,
+        _keyVisualizerStyle: 'particleOrb',
+        _keyPreviousVisualizerStyle: 'bars',
+        _keyVisualizerArtworkGradient: true,
+        _keyVisualizerColorStrength: 0.85,
+        _keyVisualizerBackdropStyle: 'cover',
+        _keyVisualizerPlainBackdrop: false,
+        _keyVisualizerCoverPalette: true,
+        _keyLiquidVoiceOrbCoverPalette: true,
+        'visualizer_background_bend': true,
+        'visualizer_orb_bend': false,
         _keyPlayerDesign: PlayerDesign.current.id,
         _keySeekbarStyle: 'normal',
         _keySeekbarHeight: 3.5,
