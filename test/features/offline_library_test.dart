@@ -71,6 +71,12 @@ void main() {
     if (fonts == null) return;
     for (final (family, name) in [
       ('Google Sans Flex', 'GoogleSansFlex.ttf'),
+      if (Platform.environment.containsKey('BEATBOSS_REVIEW_FONTS')) ...[
+        ('Roboto', 'InterVariable.ttf'),
+        ('Inter', 'InterVariable.ttf'),
+        ('LexendDeca', 'LexendDeca-Regular.ttf'),
+        ('PlexArabic', 'PlexArabic-Regular.ttf'),
+      ],
       ('MaterialIcons', 'MaterialIcons-Regular.otf'),
       ('packages/cupertino_icons/CupertinoIcons', 'CupertinoIcons.ttf'),
     ]) {
@@ -110,7 +116,7 @@ void main() {
     await settings.registerDownload(track.id, file.path, track: track);
   }
 
-  Widget app(Widget content) => MultiProvider(
+  Widget app(Widget content, {bool dark = true}) => MultiProvider(
         providers: [
           ChangeNotifierProvider<SettingsService>.value(value: settings),
           ChangeNotifierProvider.value(value: local),
@@ -121,7 +127,9 @@ void main() {
           key: imageKey,
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
-            theme: AppTheme.buildDarkTheme(uiStyle: settings.uiStyle),
+            theme: dark
+                ? AppTheme.buildDarkTheme(uiStyle: settings.uiStyle)
+                : AppTheme.buildLightTheme(uiStyle: settings.uiStyle),
             home: Scaffold(
               appBar: AppBar(
                   title:
@@ -215,22 +223,29 @@ void main() {
         await save(three);
         await settings.saveDownloadedPlaylist(group);
       });
-      await tester.pumpWidget(app(const SingleChildScrollView(
-        padding: EdgeInsets.symmetric(horizontal: 20),
-        child: Column(children: [
-          QuickPickGrid(tiles: [
-            QuickPickTile(title: 'First light', playing: true),
-            QuickPickTile(title: 'آخر الليل'),
-          ]),
-          HomeOfflineSection(),
-        ]),
-      )));
-      await tester.pumpAndSettle();
-      expect(find.text(group.name), findsOneWidget);
-      expect(find.text(three.title), findsOneWidget);
-      expect(find.text(one.title), findsNothing);
-      expect(find.text('آخر الليل'), findsOneWidget);
-      expect(tester.takeException(), isNull);
+      for (final dark in [true, false]) {
+        await tester.runAsync(() => settings.setTheme(dark ? 'dark' : 'light'));
+        await tester.pumpWidget(app(
+          const SingleChildScrollView(
+            padding: EdgeInsets.symmetric(horizontal: 20),
+            child: Column(children: [
+              QuickPickGrid(tiles: [
+                QuickPickTile(title: 'First light', playing: true),
+                QuickPickTile(title: 'آخر الليل'),
+              ]),
+              HomeOfflineSection(),
+            ]),
+          ),
+          dark: dark,
+        ));
+        await tester.pumpAndSettle();
+        expect(find.text(group.name), findsOneWidget);
+        expect(find.text(three.title), findsOneWidget);
+        expect(find.text(one.title), findsNothing);
+        expect(find.text('آخر الليل'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await capture(tester, 'offline-${style.name}-${dark ? "dark" : "light"}');
+      }
     });
   }
 

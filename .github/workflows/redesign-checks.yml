@@ -48,3 +48,25 @@ jobs:
               print('::warning::Linux bridge missing from flutter_js')
           PY
       - run: flutter test --reporter expanded
+      - name: Render offline Home components for visual review
+        if: success() || failure()
+        env:
+          BEATBOSS_REVIEW_FONTS: '1'
+          BEATBOSS_TEST_FONTS: ${{ runner.temp }}/review-fonts
+          BEATBOSS_TEST_PREVIEWS: ${{ runner.temp }}/review-images
+        run: |
+          mkdir -p "$BEATBOSS_TEST_FONTS" "$BEATBOSS_TEST_PREVIEWS"
+          cp assets/fonts/{GoogleSansFlex,InterVariable,PlexArabic-Regular}.ttf "$BEATBOSS_TEST_FONTS/"
+          cp assets/fonts/LexendDeca/LexendDeca-Regular.ttf "$BEATBOSS_TEST_FONTS/"
+          sdk="$(dirname "$(readlink -f "$(command -v flutter)")")/.."
+          cp "$(find "$sdk/bin/cache" -name 'MaterialIcons-Regular.otf' -print -quit)" "$BEATBOSS_TEST_FONTS/"
+          cp "$(find "${PUB_CACHE:-$HOME/.pub-cache}/hosted" -path '*/cupertino_icons-*/assets/CupertinoIcons.ttf' -print -quit)" "$BEATBOSS_TEST_FONTS/"
+          flutter test --reporter expanded test/features/offline_library_test.dart --name 'Home offline and quick picks'
+          test "$(find "$BEATBOSS_TEST_PREVIEWS" -name '*.png' | wc -l)" -eq 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: offline-home-themes
+          path: ${{ runner.temp }}/review-images/*.png
+          if-no-files-found: error
+          retention-days: 7
