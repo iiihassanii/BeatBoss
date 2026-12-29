@@ -34,6 +34,7 @@ import '../../core/theme/mornye_theme.dart';
 import '../player/widgets/sleep_timer_sheet.dart';
 import 'discord_login_screen.dart';
 import 'accent_theme_previews.dart';
+import 'appearance_gallery.dart';
 import 'app_icon_picker.dart';
 import 'player_design_settings.dart';
 import '../../core/utils/beatboss_haptics.dart';
@@ -67,15 +68,7 @@ class SettingsScreen extends StatelessWidget {
     final mobile = defaultTargetPlatform == TargetPlatform.iOS ||
         defaultTargetPlatform == TargetPlatform.android;
     final scheme = Theme.of(context).colorScheme;
-    final styleLabel = switch (settings.uiStyle) {
-      AppUiStyle.beatboss => strings.uiThemeBeatboss,
-      AppUiStyle.aurora => strings.uiThemeAurora,
-      AppUiStyle.mornye => strings.uiThemeMornye,
-      AppUiStyle.monolith => strings.uiThemeMonolith,
-      AppUiStyle.liquid => strings.uiThemeLiquid,
-      AppUiStyle.nightGlow => strings.uiThemeNightGlow,
-      AppUiStyle.outlinePop => strings.uiThemeOutlinePop,
-    };
+    final styleLabel = styleName(strings, settings.uiStyle);
 
     Widget row(IconData icon, Color color, String title, String subtitle,
             Widget page) =>
@@ -1231,64 +1224,12 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
             title: s.themeAndColors,
             isDark: isDark,
             children: [
-              _buildResponsiveDropdownTile<AppUiStyle>(
-                context: context,
-                isDark: isDark,
-                icon: Icons.dashboard_customize_outlined,
-                title: s.uiTheme,
-                subtitle: switch (settings.uiStyle) {
-                  AppUiStyle.beatboss => s.uiThemeBeatboss,
-                  AppUiStyle.aurora => s.uiThemeAurora,
-                  AppUiStyle.mornye => s.uiThemeMornye,
-                  AppUiStyle.monolith => s.uiThemeMonolith,
-                  AppUiStyle.liquid => s.uiThemeLiquid,
-                  AppUiStyle.nightGlow => s.uiThemeNightGlow,
-                  AppUiStyle.outlinePop => s.uiThemeOutlinePop,
-                },
-                value: settings.uiStyle,
-                dropdownColor: isDark ? const Color(0xFF282828) : Colors.white,
-                selectedLabels: [
-                  s.uiThemeBeatboss,
-                  s.uiThemeAurora,
-                  s.uiThemeMornye,
-                  s.uiThemeMonolith,
-                  s.uiThemeLiquid,
-                  s.uiThemeNightGlow,
-                  s.uiThemeOutlinePop,
-                ],
-                items: [
-                  DropdownMenuItem(
-                    value: AppUiStyle.beatboss,
-                    child: Text(s.uiThemeBeatboss),
-                  ),
-                  DropdownMenuItem(
-                    value: AppUiStyle.aurora,
-                    child: Text(s.uiThemeAurora),
-                  ),
-                  DropdownMenuItem(
-                    value: AppUiStyle.mornye,
-                    child: Text(s.uiThemeMornye),
-                  ),
-                  DropdownMenuItem(
-                    value: AppUiStyle.monolith,
-                    child: Text(s.uiThemeMonolith),
-                  ),
-                  DropdownMenuItem(
-                    value: AppUiStyle.liquid,
-                    child: Text(s.uiThemeLiquid),
-                  ),
-                  DropdownMenuItem(
-                      value: AppUiStyle.nightGlow,
-                      child: Text(s.uiThemeNightGlow)),
-                  DropdownMenuItem(
-                      value: AppUiStyle.outlinePop,
-                      child: Text(s.uiThemeOutlinePop)),
-                ],
-                onChanged: (style) {
-                  if (style != null) {
-                    settings.setUiStyle(style);
-                  }
-                },
+              ListTile(
+                leading: const Icon(Icons.dashboard_customize_outlined),
+                title: Text(s.uiTheme),
+                subtitle: Text(styleName(s, settings.uiStyle)),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _pushSettingsPage(context, const AppearanceGallery()),
               ),
               ListTile(
                 leading: const Icon(Icons.dark_mode_outlined),

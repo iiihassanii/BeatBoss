@@ -20,6 +20,7 @@ class QuickPickTile extends StatelessWidget {
   final String title;
   final String? imageUrl;
   final bool playing;
+  final AppUiStyle? previewStyle;
   final VoidCallback? onTap;
 
   const QuickPickTile({
@@ -27,6 +28,7 @@ class QuickPickTile extends StatelessWidget {
     required this.title,
     this.imageUrl,
     this.playing = false,
+    this.previewStyle,
     this.onTap,
   });
 
@@ -35,12 +37,13 @@ class QuickPickTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final uiStyle = context.select<SettingsService, AppUiStyle>((s) => s.uiStyle);
+    final uiStyle = previewStyle ??
+        context.select<SettingsService, AppUiStyle>((s) => s.uiStyle);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     if (uiStyle == AppUiStyle.nightGlow || uiStyle == AppUiStyle.outlinePop) {
       final pop = uiStyle == AppUiStyle.outlinePop;
       final highContrast = MediaQuery.highContrastOf(context);
-      final accent = AppTheme.primaryGreen;
+      final accent = scheme.primary;
       final panel = isDark ? ReferenceTheme.nightPanel : const Color(0xFFE4F0E7);
       final fill = pop
           ? (playing ? ReferenceTheme.lime : ReferenceTheme.ice)

@@ -659,6 +659,13 @@ class SettingsService extends ChangeNotifier {
         _keyKaraokeLyrics: true,
       };
 
+  int accentForStyle(AppUiStyle style) {
+    if (style == uiStyle) return accentColorValue;
+    final saved = _box.get(_profileKey(style));
+    final value = saved is Map ? saved[_keyAccentColor] : null;
+    return value is int ? value : _appearanceDefaults(style)[_keyAccentColor] as int;
+  }
+
   Future<void> setUiStyle(AppUiStyle style) async {
     final previous = uiStyle;
     if (style == previous) return;

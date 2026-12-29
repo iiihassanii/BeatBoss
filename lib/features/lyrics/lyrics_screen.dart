@@ -828,7 +828,7 @@ class _LyricsSampleState extends State<LyricsSample> {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final lines = rtl
         ? const ['نمشي على ضو القمر', 'والليل يغنّي معانا']
-        : const ['Under a silver sky', 'We hum our way home'];
+        : const ['Silver sky', 'Take me home'];
     return ColoredBox(
       color: style == AppUiStyle.outlinePop
           ? const Color(0xFFFFF7E7)

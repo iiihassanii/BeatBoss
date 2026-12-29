@@ -50,7 +50,8 @@ class AppTheme {
   static Color get primaryGreen => accentColor;
   static AppUiStyle uiStyle = AppUiStyle.beatboss;
 
-  static Color shellBackground(bool isDark, [AppUiStyle? style]) {
+  static Color shellBackground(bool isDark,
+      [AppUiStyle? style, Color? accent]) {
     switch (style ?? uiStyle) {
       case AppUiStyle.nightGlow:
         return isDark ? ReferenceTheme.night : lightBackground;
@@ -58,7 +59,7 @@ class AppTheme {
       case AppUiStyle.beatboss:
         return isDark ? darkBackground : lightBackground;
       case AppUiStyle.aurora:
-        return AuroraTheme.scaffoldBackground(isDark, accentColor);
+        return AuroraTheme.scaffoldBackground(isDark, accent ?? accentColor);
       case AppUiStyle.mornye:
         return MornyeTheme.scaffoldBackground(isDark);
       case AppUiStyle.monolith:
@@ -85,14 +86,15 @@ class AppTheme {
     }
   }
 
-  static Color cardBackground(bool isDark, [AppUiStyle? style]) {
+  static Color cardBackground(bool isDark,
+      [AppUiStyle? style, Color? accent]) {
     switch (style ?? uiStyle) {
       case AppUiStyle.nightGlow:
       case AppUiStyle.outlinePop:
       case AppUiStyle.beatboss:
         return isDark ? darkCard : lightCard;
       case AppUiStyle.aurora:
-        return AuroraTheme.cardBackground(isDark, accentColor);
+        return AuroraTheme.cardBackground(isDark, accent ?? accentColor);
       case AppUiStyle.mornye:
         return MornyeTheme.cardBackground(isDark);
       case AppUiStyle.monolith:
@@ -131,66 +133,68 @@ class AppTheme {
   static ThemeData buildDarkTheme({
     String? fontFamily,
     AppUiStyle uiStyle = AppUiStyle.beatboss,
+    Color? accent,
   }) {
+    final resolvedAccent = accent ?? primaryGreen;
     if (uiStyle == AppUiStyle.aurora) {
       return _withFluidTransitions(AuroraTheme.buildTheme(
         isDark: true,
-        accent: primaryGreen,
+        accent: resolvedAccent,
         fontFamily: fontFamily,
       ));
     }
     if (uiStyle == AppUiStyle.mornye) {
       return _withFluidTransitions(MornyeTheme.buildTheme(
         isDark: true,
-        accent: primaryGreen,
+        accent: resolvedAccent,
         fontFamily: fontFamily,
       ));
     }
     if (uiStyle == AppUiStyle.monolith) {
       return _withFluidTransitions(MonolithTheme.buildTheme(
         isDark: true,
-        accent: primaryGreen,
+        accent: resolvedAccent,
         fontFamily: fontFamily,
       ));
     }
     if (uiStyle == AppUiStyle.liquid) {
       return _withFluidTransitions(LiquidGlassTheme.buildTheme(
         isDark: true,
-        accent: primaryGreen,
+        accent: resolvedAccent,
         fontFamily: fontFamily,
       ));
     }
     final family = (fontFamily != null && fontFamily.trim().isNotEmpty)
         ? fontFamily.trim()
         : null;
-    final scaffoldBg = shellBackground(true, uiStyle);
-    final cardBg = cardBackground(true, uiStyle);
+    final scaffoldBg = shellBackground(true, uiStyle, resolvedAccent);
+    final cardBg = cardBackground(true, uiStyle, resolvedAccent);
     final cardShapeRadius = uiStyle == AppUiStyle.aurora ? 16.0 : 12.0;
     final dialogRadius = uiStyle == AppUiStyle.beatboss ? 15.0 : 24.0;
     final colorScheme = uiStyle == AppUiStyle.aurora
         ? ColorScheme.fromSeed(
-            seedColor: primaryGreen,
+            seedColor: resolvedAccent,
             brightness: Brightness.dark,
             dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
           )
         : ColorScheme.dark(
-            primary: primaryGreen,
-            secondary: primaryGreen,
+            primary: resolvedAccent,
+            secondary: resolvedAccent,
             surface: cardBg,
           );
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
       fontFamily: family,
-      primaryColor: primaryGreen,
+      primaryColor: resolvedAccent,
       scaffoldBackgroundColor: scaffoldBg,
       colorScheme: colorScheme,
       appBarTheme: AppBarTheme(
         backgroundColor: scaffoldBg,
         elevation: 0,
         centerTitle: false,
-        iconTheme: IconThemeData(color: primaryGreen),
-        actionsIconTheme: IconThemeData(color: primaryGreen),
+        iconTheme: IconThemeData(color: resolvedAccent),
+        actionsIconTheme: IconThemeData(color: resolvedAccent),
         systemOverlayStyle: SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
           statusBarIconBrightness: Brightness.light,
@@ -225,10 +229,10 @@ class AppTheme {
         bodySmall: TextStyle(color: Colors.white30),
       ),
       sliderTheme: SliderThemeData(
-        activeTrackColor: primaryGreen,
+        activeTrackColor: resolvedAccent,
         inactiveTrackColor: Colors.white12,
-        thumbColor: primaryGreen,
-        overlayColor: primaryGreen.withValues(alpha: 0.16),
+        thumbColor: resolvedAccent,
+        overlayColor: resolvedAccent.withValues(alpha: 0.16),
         trackShape: const RoundedRectSliderTrackShape(),
         thumbShape: RoundSliderThumbShape(
           enabledThumbRadius: uiStyle == AppUiStyle.aurora ? 7.0 : 5.5,
@@ -240,7 +244,7 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: primaryGreen,
+          backgroundColor: resolvedAccent,
           foregroundColor: Colors.black,
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -255,7 +259,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
-          borderSide: BorderSide(color: primaryGreen),
+          borderSide: BorderSide(color: resolvedAccent),
         ),
         hintStyle: const TextStyle(color: Colors.white30),
       ),
@@ -265,7 +269,7 @@ class AppTheme {
             borderRadius: BorderRadius.circular(dialogRadius)),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: primaryGreen,
+        backgroundColor: resolvedAccent,
         contentTextStyle: TextStyle(color: Colors.black, fontFamily: family),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         behavior: SnackBarBehavior.floating,
@@ -279,58 +283,60 @@ class AppTheme {
   static ThemeData buildLightTheme({
     String? fontFamily,
     AppUiStyle uiStyle = AppUiStyle.beatboss,
+    Color? accent,
   }) {
+    final resolvedAccent = accent ?? primaryGreen;
     if (uiStyle == AppUiStyle.aurora) {
       return _withFluidTransitions(AuroraTheme.buildTheme(
         isDark: false,
-        accent: primaryGreen,
+        accent: resolvedAccent,
         fontFamily: fontFamily,
       ));
     }
     if (uiStyle == AppUiStyle.mornye) {
       return _withFluidTransitions(MornyeTheme.buildTheme(
         isDark: false,
-        accent: primaryGreen,
+        accent: resolvedAccent,
         fontFamily: fontFamily,
       ));
     }
     if (uiStyle == AppUiStyle.monolith) {
       return _withFluidTransitions(MonolithTheme.buildTheme(
         isDark: false,
-        accent: primaryGreen,
+        accent: resolvedAccent,
         fontFamily: fontFamily,
       ));
     }
     if (uiStyle == AppUiStyle.liquid) {
       return _withFluidTransitions(LiquidGlassTheme.buildTheme(
         isDark: false,
-        accent: primaryGreen,
+        accent: resolvedAccent,
         fontFamily: fontFamily,
       ));
     }
     final family = (fontFamily != null && fontFamily.trim().isNotEmpty)
         ? fontFamily.trim()
         : null;
-    final scaffoldBg = shellBackground(false, uiStyle);
-    final cardBg = cardBackground(false, uiStyle);
+    final scaffoldBg = shellBackground(false, uiStyle, resolvedAccent);
+    final cardBg = cardBackground(false, uiStyle, resolvedAccent);
     final cardShapeRadius = uiStyle == AppUiStyle.aurora ? 16.0 : 12.0;
     final dialogRadius = uiStyle == AppUiStyle.beatboss ? 15.0 : 24.0;
     final colorScheme = uiStyle == AppUiStyle.aurora
         ? ColorScheme.fromSeed(
-            seedColor: primaryGreen,
+            seedColor: resolvedAccent,
             brightness: Brightness.light,
             dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
           )
         : ColorScheme.light(
-            primary: primaryGreen,
-            secondary: primaryGreen,
+            primary: resolvedAccent,
+            secondary: resolvedAccent,
             surface: cardBg,
           );
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
       fontFamily: family,
-      primaryColor: primaryGreen,
+      primaryColor: resolvedAccent,
       scaffoldBackgroundColor: scaffoldBg,
       colorScheme: colorScheme,
       appBarTheme: AppBarTheme(
@@ -343,8 +349,8 @@ class AppTheme {
           fontWeight: FontWeight.bold,
           fontFamily: family,
         ),
-        iconTheme: IconThemeData(color: primaryGreen),
-        actionsIconTheme: IconThemeData(color: primaryGreen),
+        iconTheme: IconThemeData(color: resolvedAccent),
+        actionsIconTheme: IconThemeData(color: resolvedAccent),
         systemOverlayStyle: SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
           statusBarIconBrightness: Brightness.dark,
@@ -374,10 +380,10 @@ class AppTheme {
         bodySmall: TextStyle(color: Colors.black54), // Darker for readability
       ),
       sliderTheme: SliderThemeData(
-        activeTrackColor: primaryGreen,
+        activeTrackColor: resolvedAccent,
         inactiveTrackColor: Colors.black12,
-        thumbColor: primaryGreen,
-        overlayColor: primaryGreen.withValues(alpha: 0.16),
+        thumbColor: resolvedAccent,
+        overlayColor: resolvedAccent.withValues(alpha: 0.16),
         trackShape: const RoundedRectSliderTrackShape(),
         thumbShape: RoundSliderThumbShape(
           enabledThumbRadius: uiStyle == AppUiStyle.aurora ? 7.0 : 5.5,
@@ -389,7 +395,7 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: primaryGreen,
+          backgroundColor: resolvedAccent,
           foregroundColor: Colors.black,
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -404,7 +410,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
-          borderSide: BorderSide(color: primaryGreen),
+          borderSide: BorderSide(color: resolvedAccent),
         ),
         hintStyle: const TextStyle(color: Colors.black38),
       ),
@@ -414,7 +420,7 @@ class AppTheme {
             borderRadius: BorderRadius.circular(dialogRadius)),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: primaryGreen,
+        backgroundColor: resolvedAccent,
         contentTextStyle: TextStyle(color: Colors.black, fontFamily: family),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         behavior: SnackBarBehavior.floating,

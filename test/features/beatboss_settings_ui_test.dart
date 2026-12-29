@@ -26,6 +26,7 @@ import 'package:beatboss/features/player/widgets/artwork_swipe_deck.dart';
 import 'package:beatboss/features/player/widgets/mini_player_vinyl.dart';
 import 'package:beatboss/features/player/widgets/now_playing_cover_reveal.dart';
 import 'package:beatboss/features/settings/settings_screen.dart';
+import 'package:beatboss/features/settings/appearance_gallery.dart';
 import 'package:beatboss/features/settings/lyrics_appearance_page.dart';
 import 'package:beatboss/features/settings/player_design_settings.dart';
 import 'package:beatboss/features/settings/settings_track_preview.dart';
@@ -424,16 +425,30 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('theme gallery does not persist a draft', (tester) async {
+    await phone(tester, const AppearanceGallery());
+    await tester.tap(find.byKey(const ValueKey('preview-beatboss')));
+    await tester.pumpAndSettle();
+    expect(settings.uiStyle, AppUiStyle.liquid);
+    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+        isNotNull);
+  });
+
   testWidgets('lyrics preview edits a draft without seeking or saving',
       (tester) async {
     await phone(tester, const LyricsAppearancePage(),
         size: const Size(320, 640));
-    final size = find.byKey(const Key('lyrics-size'));
+    final size = find.byKey(const Key('lyrics-size'), skipOffstage: false);
+    await tester.ensureVisible(size);
+    await tester.pumpAndSettle();
     await tester.drag(size, const Offset(120, 0));
     await tester.pumpAndSettle();
     expect(tester.widget<Slider>(size).value, greaterThan(20));
     expect(settings.lyricsFontSize, 20);
-    await tester.tap(find.text('We hum our way home'));
+    final line = find.text('Take me home', skipOffstage: false);
+    await tester.ensureVisible(line);
+    await tester.pumpAndSettle();
+    await tester.tap(line);
     await tester.pumpAndSettle();
     expect(player.positionNotifier.value, const Duration(seconds: 102));
     await tester.tap(find.text('Reset'));
