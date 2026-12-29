@@ -47,3 +47,7 @@ The P01 native gate is open. The UI work is provisional. Do not treat this branc
 ## P01 preliminary source checks
 
 Compared the four complete files at 69c7a42 with ee46748. All four were byte-for-byte equivalent as GitHub text. Liquid uses opaque tap handling, both glass sheets insert Material, and the audio handler checks pending track ID and clears the pending pair on explicit queue changes. This verifies presence only. T07/T08/T12/T16 remain open. The gapless change stays deferred until the existing fixes are verified. Next independent check is a debug simulator build with no signing or release steps.
+
+### P01-01 — T16 fixtures
+
+Added regression cases for a 350 × 62 Liquid mini bar (Play, Next, then transparent top padding), timer sheet (15 minutes), and track menu (Play Next). They use the production controls, a fake player, and an iOS platform override. Check the Redesign checks workflow for actual results. [Native baseline](https://github.com/iiihassanii/BeatBoss/actions/runs/52619916973) is separately tracked. No physical device result.

@@ -18,6 +18,7 @@ import 'package:beatboss/core/theme/liquid_theme.dart';
 import 'package:beatboss/core/utils/beatboss_haptics.dart';
 import 'package:beatboss/core/utils/hive/hive_provider.dart';
 import 'package:beatboss/features/player/styles/liquid_players.dart';
+import 'package:beatboss/features/player/widgets/sleep_timer_sheet.dart';
 import 'package:beatboss/features/player/visualizer_screen.dart';
 import 'package:beatboss/features/player/widgets/actual_shader_backdrop.dart';
 import 'package:beatboss/features/player/widgets/particle_orb_visualizer.dart';
@@ -78,6 +79,16 @@ class _Player extends ChangeNotifier implements AudioPlayerService {
   LoopMode get loopMode => LoopMode.off;
   @override
   Track? get radioSeed => null;
+  Duration? timerRequest;
+  @override
+  Duration? get sleepTimerRemaining => timerRequest;
+  @override
+  bool get sleepAfterCurrentTrack => false;
+  @override
+  bool get isSleepTimerActive => timerRequest != null;
+  @override
+  void startSleepTimer(Duration duration) => timerRequest = duration;
+
   int playPresses = 0;
   int nextPresses = 0;
   int previousPresses = 0;
@@ -691,6 +702,81 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('poster')), findsNothing);
     expect(find.byKey(target), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('T16 Liquid pill routes whitespace and transport taps separately',
+      (tester) async {
+    player.currentTrack = song;
+    player.updateTransport(playing: false);
+    await phone(
+      tester,
+      Center(
+        child: SizedBox(
+          width: 350,
+          height: 62,
+          child: LiquidMobileMiniBar(track: song, player: player, isDark: true),
+        ),
+      ),
+    );
+    final bar = find.byType(LiquidMobileMiniBar);
+    await tester.tap(find.byIcon(CupertinoIcons.play_fill));
+    await tester.pumpAndSettle();
+    expect(player.playPresses, 1);
+    expect(player.nextPresses, 0);
+    expect(find.byType(PlayerSwipeDismissWrapper), findsNothing);
+    await tester.tap(find.byIcon(CupertinoIcons.forward_fill));
+    await tester.pumpAndSettle();
+    expect(player.nextPresses, 1);
+    expect(find.byType(PlayerSwipeDismissWrapper), findsNothing);
+
+    final bounds = tester.getRect(bar);
+    await tester.tapAt(bounds.topCenter + const Offset(0, 2));
+    await tester.pumpAndSettle();
+    expect(find.byType(PlayerSwipeDismissWrapper), findsOneWidget);
+    expect(player.playPresses, 1);
+    expect(player.nextPresses, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('T16 Liquid timer has Material and dispatches the selected preset',
+      (tester) async {
+    await phone(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => showSleepTimerSheet(context),
+          child: const Text('Open timer'),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open timer'));
+    await tester.pumpAndSettle();
+    final preset = find.text('15 minutes');
+    expect(preset, findsOneWidget);
+    expect(find.ancestor(of: preset, matching: find.byWidgetPredicate(
+      (w) => w is Material && w.type == MaterialType.transparency,
+    )), findsWidgets);
+    await tester.tap(preset);
+    await tester.pumpAndSettle();
+    expect(player.timerRequest, const Duration(minutes: 15));
+    expect(preset, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('T16 Liquid track actions render inside transparent Material',
+      (tester) async {
+    await phone(tester, Align(
+      alignment: Alignment.topCenter,
+      child: TrackListTile(track: song, tracks: [song], index: 0),
+    ));
+    await tester.tap(find.byIcon(CupertinoIcons.ellipsis));
+    await tester.pumpAndSettle();
+    final action = find.byIcon(Icons.playlist_play);
+    expect(action, findsOneWidget);
+    expect(find.ancestor(of: action, matching: find.byWidgetPredicate(
+      (w) => w is Material && w.type == MaterialType.transparency,
+    )), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
