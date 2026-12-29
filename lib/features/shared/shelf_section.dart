@@ -57,6 +57,12 @@ class ShelfSection extends StatelessWidget {
           ? null
           : TextButton(
               onPressed: onSeeAll,
+              style: TextButton.styleFrom(
+                foregroundColor: AppTheme.labelAccent(
+                  Theme.of(context).colorScheme.primary,
+                  Theme.of(context).scaffoldBackgroundColor,
+                ),
+              ),
               child: Text(AppStrings.of(context).seeAll),
             ),
       builder: (context, controller) => ListView.separated(

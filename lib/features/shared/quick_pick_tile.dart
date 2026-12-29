@@ -99,6 +99,7 @@ class QuickPickTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: ink,
+                          fontFamilyFallback: const ['PlexArabic'],
                           fontSize: 13,
                           fontWeight: pop ? FontWeight.w800 : FontWeight.w600,
                         ),
@@ -144,7 +145,10 @@ class QuickPickTile extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: playing ? scheme.primary : scheme.onSurface,
+                fontFamilyFallback: const ['PlexArabic'],
+                color: playing
+                    ? AppTheme.labelAccent(scheme.primary, scheme.surfaceContainerHighest)
+                    : scheme.onSurface,
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
               ),

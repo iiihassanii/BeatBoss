@@ -48,6 +48,19 @@ class AppTheme {
       theme.copyWith(pageTransitionsTheme: _fluidPageTransitions);
   static Color accentColor = const Color(0xFF1DB954);
   static Color get primaryGreen => accentColor;
+
+  /// Retain the chosen hue while keeping small accent labels readable.
+  static Color labelAccent(Color accent, Color surface) {
+    final bg = surface.computeLuminance();
+    final target = bg > .179 ? Colors.black : Colors.white;
+    for (var step = 0; step <= 10; step++) {
+      final candidate = Color.lerp(accent, target, step / 10)!;
+      final fg = Color.alphaBlend(candidate, surface).computeLuminance();
+      final ratio = fg > bg ? (fg + .05) / (bg + .05) : (bg + .05) / (fg + .05);
+      if (ratio >= 4.5) return candidate;
+    }
+    return target;
+  }
   static AppUiStyle uiStyle = AppUiStyle.beatboss;
 
   static Color shellBackground(bool isDark,
@@ -173,7 +186,7 @@ class AppTheme {
       return style?.copyWith(
         foregroundColor: WidgetStateProperty.resolveWith<Color?>((states) =>
             states.contains(WidgetState.disabled)
-                ? style?.foregroundColor?.resolve(states)
+                ? style.foregroundColor?.resolve(states)
                 : ink),
       );
     }

@@ -4,6 +4,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('accent labels keep contrast on both light and dark panels', () {
+    for (final bg in [Colors.white, Colors.black, const Color(0xFFF1F7F2)]) {
+      for (final accent in [Colors.white, Colors.black, const Color(0xFF1DB954)]) {
+        final fg = AppTheme.labelAccent(accent, bg).computeLuminance();
+        final surface = bg.computeLuminance();
+        final ratio = fg > surface
+            ? (fg + .05) / (surface + .05)
+            : (surface + .05) / (fg + .05);
+        expect(ratio, greaterThanOrEqualTo(4.5));
+      }
+    }
+  });
+
   for (final style in AppUiStyle.values) {
     testWidgets('theme smoke: ${style.name} resolves light and dark surfaces',
         (tester) async {

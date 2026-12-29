@@ -74,6 +74,7 @@ void main() {
       if (Platform.environment.containsKey('BEATBOSS_REVIEW_FONTS')) ...[
         ('Roboto', 'InterVariable.ttf'),
         ('Inter', 'InterVariable.ttf'),
+        ('SpaceMono', 'SpaceMono-Regular.ttf'),
         ('LexendDeca', 'LexendDeca-Regular.ttf'),
         ('PlexArabic', 'PlexArabic-Regular.ttf'),
       ],
@@ -116,6 +117,16 @@ void main() {
     await settings.registerDownload(track.id, file.path, track: track);
   }
 
+  // Headless Flutter uses a block font in place of system fonts.
+  String? get reviewFamily {
+    if (!Platform.environment.containsKey('BEATBOSS_REVIEW_FONTS')) return null;
+    return switch (settings.uiStyle) {
+      AppUiStyle.beatboss || AppUiStyle.nightGlow ||
+      AppUiStyle.outlinePop || AppUiStyle.mornye => 'Inter',
+      _ => null,
+    };
+  }
+
   Widget app(Widget content, {bool dark = true}) => MultiProvider(
         providers: [
           ChangeNotifierProvider<SettingsService>.value(value: settings),
@@ -128,8 +139,8 @@ void main() {
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: dark
-                ? AppTheme.buildDarkTheme(uiStyle: settings.uiStyle)
-                : AppTheme.buildLightTheme(uiStyle: settings.uiStyle),
+                ? AppTheme.buildDarkTheme(uiStyle: settings.uiStyle, fontFamily: reviewFamily)
+                : AppTheme.buildLightTheme(uiStyle: settings.uiStyle, fontFamily: reviewFamily),
             home: Scaffold(
               appBar: AppBar(
                   title:
@@ -240,6 +251,7 @@ void main() {
         ));
         await tester.pumpAndSettle();
         expect(find.text(group.name), findsOneWidget);
+        expect(find.text('1 song'), findsOneWidget);
         expect(find.text(three.title), findsOneWidget);
         expect(find.text(one.title), findsNothing);
         expect(find.text('آخر الليل'), findsOneWidget);

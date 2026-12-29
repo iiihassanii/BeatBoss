@@ -411,7 +411,19 @@ class AppStrings {
   String get renameLabel => _t('renameLabel');
   String get localPlaylistLabel => _t('localPlaylistLabel');
   String get cloudPlaylistLabel => _t('cloudPlaylistLabel');
-  String nSongs(int n) => _t('nSongs').replaceAll('{n}', '$n');
+  String nSongs(int n) {
+    if (n == 1) {
+      return switch (code) {
+        'es' => '1 canción',
+        'de' => '1 Song',
+        'fr' => '1 titre',
+        'pl' => '1 utwór',
+        'en' => '1 song',
+        _ => _t('nSongs').replaceAll('{n}', '1'),
+      };
+    }
+    return _t('nSongs').replaceAll('{n}', '$n');
+  }
   String get importCsvOrUrl => _t('importCsvOrUrl');
   String get importJsonBackup => _t('importJsonBackup');
   String get exportAllCsv => _t('exportAllCsv');
