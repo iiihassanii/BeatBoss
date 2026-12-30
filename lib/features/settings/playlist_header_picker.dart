@@ -1,0 +1,111 @@
+import 'package:flutter/material.dart';
+
+import '../../core/services/settings_service.dart';
+import '../shared/collection_hero.dart';
+
+typedef HeaderPreview = Widget Function(CollectionTreatment choice);
+
+class PlaylistHeaderPicker extends StatefulWidget {
+  const PlaylistHeaderPicker({
+    super.key,
+    required this.current,
+    required this.preview,
+  });
+
+  final CollectionTreatment? current;
+  final HeaderPreview preview;
+
+  static Future<void> edit(BuildContext context, SettingsService settings,
+      HeaderPreview preview) async {
+    final style = settings.uiStyle;
+    final initial = settings.playlistHeader;
+    final direction = Directionality.of(context);
+    var changed = false;
+    void guard() {
+      if (settings.uiStyle != style || settings.playlistHeader != initial) {
+        changed = true;
+      }
+    }
+
+    settings.addListener(guard);
+    try {
+      final result = await showModalBottomSheet<String>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (_) => Directionality(
+          textDirection: direction,
+          child: PlaylistHeaderPicker(current: initial, preview: preview),
+        ),
+      );
+      if (result == null || changed || !context.mounted) return;
+      await settings.setPlaylistHeader(CollectionTreatment.read(result));
+    } finally {
+      settings.removeListener(guard);
+    }
+  }
+
+  @override
+  State<PlaylistHeaderPicker> createState() => _PlaylistHeaderPickerState();
+}
+
+class _PlaylistHeaderPickerState extends State<PlaylistHeaderPicker> {
+  late CollectionTreatment draft = widget.current ?? CollectionTreatment.amoled;
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return SafeArea(
+      top: false,
+      child: FractionallySizedBox(
+        heightFactor: .92,
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 8, 4),
+            child: Row(children: [
+              Expanded(child: Text(rtl ? 'ترويسة قائمة التشغيل' : 'Playlist header',
+                  style: Theme.of(context).textTheme.titleLarge)),
+              const CloseButton(),
+            ]),
+          ),
+          Expanded(child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            children: [
+              Text(rtl ? 'يُحفظ لهذا الثيم فقط' : 'Applies to this theme only'),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, children: [
+                for (final option in CollectionTreatment.values)
+                  ChoiceChip(
+                    label: Text(option.label),
+                    selected: draft == option,
+                    onSelected: (_) => setState(() => draft = option),
+                  ),
+              ]),
+              const SizedBox(height: 12),
+              Semantics(
+                liveRegion: true,
+                label: rtl ? 'معاينة ${draft.label}' : 'Preview ${draft.label}',
+                child: ExcludeSemantics(child: IgnorePointer(child: widget.preview(draft))),
+              ),
+              const SizedBox(height: 12),
+            ],
+          )),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Wrap(spacing: 12, alignment: WrapAlignment.center, children: [
+              if (widget.current != null)
+                TextButton(
+                  onPressed: () => Navigator.pop(context, 'default'),
+                  child: Text(rtl ? 'استعادة الافتراضي' : 'Restore default'),
+                ),
+              FilledButton(
+                onPressed: draft == widget.current ? null : () => Navigator.pop(context, draft.id),
+                child: Text(rtl ? 'تطبيق' : 'Apply'),
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
