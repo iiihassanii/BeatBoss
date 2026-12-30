@@ -590,7 +590,7 @@ class AudioPlayerService with ChangeNotifier {
         final embedded =
             await LocalFolderService.instance.readEmbeddedLyrics(localPath);
         if (embedded != null && embedded.trim().isNotEmpty) {
-          final parsed = _parseLrc(embedded);
+          final parsed = parseLyrics(embedded);
           if (parsed.isNotEmpty) {
             _lyrics = parsed;
           } else {
@@ -620,7 +620,7 @@ class AudioPlayerService with ChangeNotifier {
       );
 
       if (lrcText != null) {
-        _lyrics = _parseLrc(lrcText);
+        _lyrics = parseLyrics(lrcText);
       } else {
         _lyrics = [
           LyricLine(timestamp: Duration.zero, text: 'Lyrics not available.')
@@ -638,65 +638,75 @@ class AudioPlayerService with ChangeNotifier {
     notifyListeners();
   }
 
-  List<LyricLine> _parseLrc(String lrcText) {
-    final List<LyricLine> result = [];
-    final pattern = RegExp(r'\[(\d+):(\d+\.?\d*)\](.*)');
-    final wordPattern = RegExp(r'<(\d+):(\d+\.?\d*)>([^<]*)');
+  /// Parse embedded, sidecar and provider lyrics without playback state.
+  /// Repeated line tags reuse word timings relative to the first occurrence.
+  static List<LyricLine> parseLyrics(String lrcText) {
+    final result = <LyricLine>[];
+    final lines = lrcText
+        .replaceAll('\r\n', '\n')
+        .replaceAll('\r', '\n')
+        .split('\n');
+    final stamp = RegExp(r'\[(\d+):(\d+\.?\d*)\]\s*');
+    final wordStamp = RegExp(r'<(\d+):(\d+\.?\d*)>([^<]*)');
 
-    for (final line in lrcText.split('\n')) {
-      final match = pattern.firstMatch(line);
-      if (match != null) {
-        final minutes = int.parse(match.group(1)!);
-        final seconds = double.parse(match.group(2)!);
-        final rawBody = match.group(3) ?? '';
+    Duration? time(Match match) {
+      final minutes = int.tryParse(match.group(1)!);
+      final seconds = double.tryParse(match.group(2)!);
+      if (minutes == null || minutes > 999999 ||
+          seconds == null || !seconds.isFinite || seconds > 60) {
+        return null;
+      }
+      return Duration(minutes: minutes, milliseconds: (seconds * 1000).round());
+    }
 
-        final timestamp = Duration(
-          minutes: minutes,
-          milliseconds: (seconds * 1000).round(),
-        );
-
-        final wordMatches = wordPattern.allMatches(rawBody).toList();
-        if (wordMatches.isNotEmpty) {
-          final parsedWords = <_ParsedWord>[];
-          final textBuf = StringBuffer();
-          for (final wm in wordMatches) {
-            final wMin = int.parse(wm.group(1)!);
-            final wSec = double.parse(wm.group(2)!);
-            final wText = wm.group(3) ?? '';
-            if (wText.isEmpty) continue;
-            final wStart = Duration(
-              minutes: wMin,
-              milliseconds: (wSec * 1000).round(),
-            );
-            parsedWords.add(_ParsedWord(start: wStart, text: wText));
-            textBuf.write(wText);
-          }
-
-          final words = <LyricWord>[];
-          for (int i = 0; i < parsedWords.length; i++) {
-            final start = parsedWords[i].start;
-            final nextStart =
-                (i + 1 < parsedWords.length) ? parsedWords[i + 1].start : null;
-            Duration? end = nextStart;
-            if (end != null && end - start > const Duration(milliseconds: 900)) {
+    for (final line in lines) {
+      Match? tag = stamp.firstMatch(line);
+      final times = <Duration>{};
+      var cursor = 0;
+      while (tag != null) {
+        final start = time(tag);
+        if (start != null) times.add(start);
+        cursor = tag.end;
+        tag = stamp.matchAsPrefix(line, cursor);
+      }
+      if (times.isEmpty) continue;
+      final raw = line.substring(cursor);
+      final sequence = <_ParsedWord>[];
+      for (final match in wordStamp.allMatches(raw)) {
+        final start = time(match);
+        final text = match.group(3)!;
+        if (start == null || text.isEmpty) continue;
+        sequence.add(_ParsedWord(start: start, text: text));
+      }
+      final text = sequence.isEmpty
+          ? raw.trim()
+          : sequence.map((word) => word.text).join().trim();
+      for (final timestamp in times) {
+        final delta = timestamp - times.first;
+        final words = <LyricWord>[];
+        // Keep only line sync if a malformed provider response would
+        // multiply a large word list across thousands of copies.
+        final wordCount = times.length * sequence.length <= 100000
+            ? sequence.length
+            : 0;
+        for (var index = 0; index < wordCount; index++) {
+          final word = sequence[index];
+          final start = word.start + delta;
+          Duration? end;
+          if (index + 1 < sequence.length) {
+            end = sequence[index + 1].start + delta;
+            if (end - start > const Duration(milliseconds: 900)) {
               end = start + const Duration(milliseconds: 900);
             }
-            words.add(LyricWord(
-              start: start,
-              end: end,
-              text: parsedWords[i].text,
-            ));
           }
-
-          result.add(LyricLine(
-            timestamp: timestamp,
-            hasTimestamp: true,
-            text: textBuf.toString().trim(),
-            words: words,
-          ));
-        } else {
-          result.add(LyricLine(timestamp: timestamp, hasTimestamp: true, text: rawBody.trim()));
+          words.add(LyricWord(start: start, end: end, text: word.text));
         }
+        result.add(LyricLine(
+          timestamp: timestamp,
+          hasTimestamp: true,
+          text: text,
+          words: words,
+        ));
       }
     }
     result.sort((a, b) => a.timestamp.compareTo(b.timestamp));
@@ -730,7 +740,7 @@ class AudioPlayerService with ChangeNotifier {
     }
 
     if (result.isEmpty && lrcText.trim().isNotEmpty) {
-      for (final line in lrcText.split('\n')) {
+      for (final line in lines) {
         final trimmed = line.trim();
         if (trimmed.isNotEmpty) {
           result.add(LyricLine(timestamp: Duration.zero, text: trimmed));
