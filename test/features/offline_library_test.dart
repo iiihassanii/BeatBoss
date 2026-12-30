@@ -14,6 +14,9 @@ import 'package:beatboss/features/downloads/downloads_screen.dart';
 import 'package:beatboss/features/home/widgets/home_playlists.dart';
 import 'package:beatboss/features/shared/batch_download_dialog.dart';
 import 'package:beatboss/features/shared/quick_pick_tile.dart';
+import 'package:beatboss/features/shared/cover_frame.dart';
+import 'package:beatboss/features/shared/media_card.dart';
+import 'package:beatboss/features/settings/cover_choices.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -237,6 +240,80 @@ void main() {
   });
 
   for (final style in AppUiStyle.values) {
+    testWidgets('T04 cover draft and saved card in ${style.storageId}',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.runAsync(() => settings.setUiStyle(style));
+
+      Future<void> press(String key) async {
+        final target = find.byKey(ValueKey(key));
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      double radius(String key) {
+        final frame = tester.widget<CoverFrame>(find.descendant(
+          of: find.byKey(ValueKey(key)),
+          matching: find.byType(CoverFrame),
+        ));
+        expect(frame.style, style);
+        return CoverFrame.radius(frame.style, frame.preference);
+      }
+
+      for (final mode in ['dark', 'light', 'rtl']) {
+        final rtl = mode == 'rtl';
+        final dark = mode != 'light';
+        tester.view.physicalSize = rtl ? const Size(320, 640) : const Size(390, 780);
+        await tester.runAsync(() async {
+          await settings.setTheme(dark ? 'dark' : 'light');
+          await settings.setCardRadius(4);
+        });
+        await tester.pumpWidget(app(
+          Builder(builder: (context) => Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const MediaCard(
+                key: ValueKey('live-cover'),
+                title: 'After midnight',
+                subtitle: 'BeatBoss',
+              ),
+              TextButton(
+                key: const ValueKey('open-cover'),
+                onPressed: () => CoverChoices.edit(context, settings),
+                child: const Text('Edit'),
+              ),
+            ]),
+          )),
+          dark: dark,
+          rtlLarge: rtl,
+        ));
+        await tester.pumpAndSettle();
+        await press('open-cover');
+        await press('cover-reset');
+        expect(radius('cover-draft'), style.defaultCoverRadius);
+        if (rtl) expect(find.text('آخر الليل'), findsOneWidget);
+        expect(settings.cardRadius, 4);
+        await capture(tester, 'cover-${style.storageId}-$mode');
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        expect(radius('live-cover'), 4);
+        await press('open-cover');
+        await press('cover-choice-20.0');
+        final draft = radius('cover-draft');
+        expect(draft, 20);
+        expect(settings.cardRadius, 4);
+        await press('cover-apply');
+        await tester.runAsync(() => Hive.box('beatboss_settings').flush());
+        await tester.pumpAndSettle();
+        expect(radius('live-cover'), draft);
+        expect(player.queued, isNull);
+        expect(tester.takeException(), isNull);
+      }
+    });
+
     for (final rtlLarge in [false, true]) {
       final variant = rtlLarge ? 'rtl-large' : 'offline';
       testWidgets('Home offline and quick picks render in ${style.name} $variant',

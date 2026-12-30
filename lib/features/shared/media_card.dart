@@ -76,6 +76,9 @@ class MediaCard extends StatelessWidget {
   final String title;
   final String? subtitle;
   final bool circle;
+
+  /// Unsaved settings draft. Live cards use the active theme preference.
+  final double? previewRadius;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final GestureTapUpCallback? onSecondaryTapUp;
@@ -89,6 +92,7 @@ class MediaCard extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.circle = false,
+    this.previewRadius,
     this.onTap,
     this.onLongPress,
     this.onSecondaryTapUp,
@@ -102,7 +106,7 @@ class MediaCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final uiStyle =
         context.select<SettingsService, AppUiStyle>((s) => s.uiStyle);
-    final preference =
+    final preference = previewRadius ??
         context.select<SettingsService, double>((s) => s.cardRadius);
     final cardRadius = CoverFrame.radius(uiStyle, preference);
     final cardContent = Column(

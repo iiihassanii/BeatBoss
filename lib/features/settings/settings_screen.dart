@@ -37,6 +37,7 @@ import '../player/widgets/sleep_timer_sheet.dart';
 import 'discord_login_screen.dart';
 import 'accent_theme_previews.dart';
 import 'appearance_gallery.dart';
+import 'cover_choices.dart';
 import 'app_icon_picker.dart';
 import 'player_design_settings.dart';
 import '../../core/utils/beatboss_haptics.dart';
@@ -1193,73 +1194,6 @@ class _AccentThemeDetailPageState extends State<_AccentThemeDetailPage> {
 
 // ========== APPEARANCE SUBPAGE ==========
 
-class _CoverChoices extends StatefulWidget {
-  const _CoverChoices({required this.style, required this.selected});
-
-  final AppUiStyle style;
-  final double selected;
-
-  @override
-  State<_CoverChoices> createState() => _CoverChoicesState();
-}
-
-class _CoverChoicesState extends State<_CoverChoices> {
-  late double choice = widget.selected;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = AppStrings.of(context);
-    return AlertDialog(
-      scrollable: true,
-      title: Text(s.cardCornerRadius),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final option in [(4.0, s.sharp), (12.0, s.defaultLabel), (20.0, s.soft)])
-            Semantics(
-              selected: choice == option.$1,
-              button: true,
-              child: InkWell(
-                key: ValueKey('cover-choice-${option.$1}'),
-                onTap: () => setState(() => choice = option.$1),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Row(children: [
-                    SizedBox.square(
-                      dimension: 60,
-                      child: CoverFrame(
-                        style: widget.style,
-                        preference: option.$1,
-                        child: const CoverArt(
-                          seed: 'Midnight', imageUrl: null, iconSize: 28,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(child: Text(option.$2)),
-                    Icon(choice == option.$1
-                        ? Icons.check_circle
-                        : Icons.radio_button_unchecked),
-                  ]),
-                ),
-              ),
-            ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(s.cancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, choice),
-          child: Text(s.apply),
-        ),
-      ],
-    );
-  }
-}
-
 class _AppearanceSettingsPage extends StatefulWidget {
   const _AppearanceSettingsPage(
       {this.advanced = false, this.fontsOnly = false});
@@ -1862,19 +1796,7 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
                   ),
                 ),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () async {
-                  final style = settings.uiStyle;
-                  final choice = await showDialog<double>(
-                    context: context,
-                    builder: (_) => _CoverChoices(
-                      style: style,
-                      selected: settings.cardRadius,
-                    ),
-                  );
-                  if (mounted && choice != null && settings.uiStyle == style) {
-                    await settings.setCardRadius(choice);
-                  }
-                },
+                onTap: () => CoverChoices.edit(context, settings),
               ),
               ListTile(
                 leading: const Icon(Icons.lyrics_outlined),

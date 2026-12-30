@@ -103,3 +103,9 @@ Owner requested P02 in parallel with pending P01 checks. P01 is still partial. E
 ### P03-01 — stable style identities
 
 Parallel P03/P04 work authorized while platform checks remain open. Keep the seven stored names unchanged, define explicit storage IDs, and resolve default accent and cover geometry on AppUiStyle. Preserve unknown outgoing appearance fields. Verify T02 with a real Hive close and reopen and reverse-order style switches. Rollback point 31574f2.
+
+- [29e8ce1](https://github.com/iiihassanii/BeatBoss/actions/runs/52684227479) passed 50 focused, 296 full and 14 render cases. T02 confirmed seven stable IDs, cover defaults, independent overrides after closing and reopening Hive, preservation of an unknown nested profile field, and unchanged global volume. Native playback continuity and other layout tokens remain open.
+
+### P04-01 / P04-02 / P04-03 — cover radius
+
+Advanced settings → Display & player → Card Corner Radius. The card_radius draft uses the actual MediaCard and CoverFrame with an inert synthetic sample. Reset selects the style default without saving. Cancel discards changes and Apply stores only if the original style is still active. Exercise seven styles with both appearances and a small RTL fixture. Compare the draft and applied radius and assert that playback is untouched. Pre-preview point 29e8ce1.

@@ -35,7 +35,7 @@ jobs:
           test/features/beatboss_motion_test.dart
           test/features/beatboss_settings_ui_test.dart
           test/features/offline_library_test.dart
-          --name "T01 |T02 |T15 |T07 |T12 |T16 Liquid|private search|settings search|theme gallery|theme motion obeys|theme smoke|appearance follows|lyrics preview edits|each style keeps|Home offline|groups offline"
+          --name "T01 |T02 |T04 |T15 |T07 |T12 |T16 Liquid|private search|settings search|theme gallery|theme motion obeys|theme smoke|appearance follows|lyrics preview edits|each style keeps|Home offline|groups offline"
       - name: Locate the Linux QuickJS bridge from the resolved Flutter plugin
         run: |
           python3 - <<'PY'
@@ -65,8 +65,8 @@ jobs:
           sdk="$(dirname "$(readlink -f "$(command -v flutter)")")/.."
           cp "$(find "$sdk/bin/cache" -name 'MaterialIcons-Regular.otf' -print -quit)" "$BEATBOSS_TEST_FONTS/"
           cp "$(find "${PUB_CACHE:-$HOME/.pub-cache}/hosted" -path '*/cupertino_icons-*/assets/CupertinoIcons.ttf' -print -quit)" "$BEATBOSS_TEST_FONTS/"
-          flutter test --reporter expanded test/features/offline_library_test.dart --name 'Home offline and quick picks'
-          test "$(find "$BEATBOSS_TEST_PREVIEWS" -name '*.png' | wc -l)" -eq 42
+          flutter test --reporter expanded test/features/offline_library_test.dart --name 'Home offline and quick picks|T04 cover'
+          test "$(find "$BEATBOSS_TEST_PREVIEWS" -name '*.png' | wc -l)" -eq 63
       - uses: actions/upload-artifact@v4
         if: always()
         with:
