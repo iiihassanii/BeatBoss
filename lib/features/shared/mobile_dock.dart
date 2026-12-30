@@ -1,4 +1,5 @@
 import 'dart:ui' show ImageFilter;
+import 'beatboss_motion.dart';
 
 import 'package:flutter/material.dart';
 
@@ -30,7 +31,7 @@ class MobileDock extends StatelessWidget {
     final mono = style == DockStyle.monolith;
     final minimalist = style == DockStyle.minimal;
     final radius = BorderRadius.circular(floating ? 36 : 0);
-    final blur = glass && !MediaQuery.highContrastOf(context) &&
+    final blur = glass && !MotionScope.opaqueSurfaces(context) &&
         !MediaQuery.disableAnimationsOf(context);
 
     Widget item(StartPage page) {

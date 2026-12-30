@@ -77,6 +77,7 @@ class SettingsScreen extends StatelessWidget {
     final settings = context.watch<SettingsService>();
     final isDark = settings.isDarkMode;
     final isLiquid = settings.uiStyle == AppUiStyle.liquid;
+    final glassHeader = isLiquid && !MotionScope.opaqueSurfaces(context);
     final strings = AppStrings.of(context);
     final mobile = defaultTargetPlatform == TargetPlatform.iOS ||
         defaultTargetPlatform == TargetPlatform.android;
@@ -101,7 +102,7 @@ class SettingsScreen extends StatelessWidget {
 
     return Stack(
       children: [
-        if (isLiquid)
+        if (glassHeader)
           Positioned.fill(child: _SettingsGlassBackdrop(isDark: isDark)),
         Center(
           child: ConstrainedBox(
@@ -119,7 +120,7 @@ class SettingsScreen extends StatelessWidget {
                             base: 24)
                         : 40),
                 children: [
-                  if (isLiquid)
+                  if (glassHeader)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 20),
                       child: GlassContainer.card(
@@ -1114,7 +1115,7 @@ class _SettingsPageScaffold extends StatelessWidget {
     final uiStyle =
         context.select<SettingsService, AppUiStyle>((s) => s.uiStyle);
     final isDark = context.select<SettingsService, bool>((s) => s.isDarkMode);
-    if (uiStyle == AppUiStyle.liquid) {
+    if (uiStyle == AppUiStyle.liquid && !MotionScope.opaqueSurfaces(context)) {
       return GlassScaffold(
         backgroundColor: LiquidGlassTheme.scaffoldBackground(isDark),
         appBar: GlassAppBar(

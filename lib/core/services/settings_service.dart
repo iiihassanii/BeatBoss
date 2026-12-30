@@ -414,6 +414,14 @@ class SettingsService extends ChangeNotifier {
         ? value as String : 'selection';
   }
 
+  bool get reduceTransparency =>
+      _initialized && _box.get('reduce_transparency_v1') == true;
+
+  Future<void> setReduceTransparency(bool enabled) async {
+    await _box.put('reduce_transparency_v1', enabled);
+    notifyListeners();
+  }
+
   bool get reduceMotion => _initialized && _box.get(_reduce) == true;
 
   Future<void> setMotionTempo(double value) async {

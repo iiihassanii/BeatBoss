@@ -12,15 +12,15 @@ Development branch: redesign/ios-integration. Base: reflect-ios-intel at 5380b57
 | P05 | Gallery, Home layouts, shared artwork frames, menus, sheets and contrast | Check all seven across routes, overlays and text scales |
 | P06 | Six collection header candidates | Routing, persistence, remaining identities and page coverage |
 | P07 | Eight Liquid portrait designs, four configurable shortcuts, five mini layouts, track swipe settings and ten seekbar styles | Further gestures, transport arrangements and cross-style integration |
-| P08 | Home ordering, downloads, quick picks | Six configurable layouts and navigation |
-| P09 | Import dialog width fix only | Core library and playlist redesign |
-| P10 | Local lyric preview, draft, reset and RTL | Layouts, import/export and timing |
-| P11 | Per-style visualizer preferences | Renderer options and energy profiles |
-| P12 | Local-history opt-out and stale request guards | Discovery, merged search and provider tests |
-| P13 | Queue sheet motion, resume patch | Queue layouts, snapshots and audio pipeline |
-| P14 | Shared collection / standalone projection | Separate ownership records, retry and deletion scenarios |
-| P15 | Arabic / English settings lookup | Provider and backup controls |
-| P16 | System motion reduction and RTL scale origin and directional artwork controls | VoiceOver, localization and hardware feedback |
+| P08 | Six Home compositions, nine reorderable groups and six mobile dock options | Theme defaults, screen coverage and gesture review |
+| P09 | Four library hub layouts, playlist search/sort, duplication, stats and offline filter | Folders, smart lists and bulk operations |
+| P10 | Local lyric imports, manual text editing and search | Full timing editor, translation and export |
+| P11 | Per-style visualizer preferences and four added renderers | Remaining renderer options and energy profiles |
+| P12 | Local track and lyrics search, submitted providers, four song layouts, six local mixes and privacy guards | Artist and album surfaces, provider coverage |
+| P13 | Four layouts, multi-select, undo and custom sleep timers | Queue snapshots, end-of-queue timer and audio pipeline |
+| P14 | Standalone ownership, availability and retry of partial groups | Cloud-only metadata gaps, manager views and deletion scenarios |
+| P15 | Grouped lookup, scoped reset, device-local backup exclusions | Provider management, restore and sync validation |
+| P16 | Shared timing, haptic choices and targeted transparency override | Other translucent surfaces, VoiceOver, RTL and hardware feedback |
 | P17 | CarPlay / Dynamic Island feasibility | Native integration review and hardware validation |
 | P18 | Opt-in timing and cache page | Performance captures, diagnostics and energy measurement |
 | P19 | Linux analysis, focused and full Flutter suites | Resolve failures and verify iOS and Android targets |
@@ -452,6 +452,14 @@ Owner requested no new images and deferred checks. These boxes track code delive
 
 - [x] P09 Local playlist statistics and offline-only filter. Counts include attached local files and registered downloads, excluding temporary streaming cache.
 - [x] P13 Select upcoming occurrences, remove in one operation and undo together. Active item excluded.
-- [x] P15 Account user record, private preference, token-like keys, opaque add-on settings and JS storage excluded from new exports and protected on restore. Add-ons start unchecked. Installed plugin code, provider URLs and library metadata may still contain sensitive information. This is not encrypted export. Old clients may clear plugin storage on importing the v1 placeholder. Use the updated client for restore.
+- [x] P15 Account user record, private preference, token-like keys, opaque add-on settings and JS storage excluded from new exports and protected on restore. Add-ons start unchecked. Installed plugin code, provider URLs and library metadata may still contain sensitive information. This is not encrypted export. Backups with these exclusions require a compatible v2 reader.
 - [x] P12 Global Private listening suppresses new player history, local searches, playback scrobbles and Discord updates, with conservative suppression for the rest of a track. Does not erase prior data or hide network requests. Local mixes use a separate opt-in and 35-day available counts. Mood requires tags, artist radio uses the same artist, weekly uses locally available tracks from familiar artists. Unavailable and ambiguous matches excluded.
 - [ ] P19 pending: check filters against actual files, duplicates during autoplay, privacy transitions, disabled providers, sensitive exports and legacy round trips. Neither runtime tests nor screenshots taken for this batch.
+
+### P15/P16 → P19 handoff · 2026-12-31
+
+- [x] Settings or add-on exports now require v2. This prevents a v1 reader clearing omitted account and plugin data. Existing v1 imports and library-only v1 exports remain supported by design. No automatic upload.
+- [x] Reduce transparency applies to the custom glass dock and Settings headers/scaffolds. Motion settings show a disabled interaction preview using MobileDock. High contrast takes priority. Original theme docks and other glass sheets need separate coverage.
+- [ ] P19-01 Compare previews and live surfaces on each real style, including compact devices, large text and RTL. Arabic font tuning last. No captures performed.
+- [ ] P19-02 Retest legacy v1 and new v2 exports, rejected unsupported versions, unselected scopes, private listening, queue reordering and audio, offline retention, platform builds and hardware. Run static analysis and tests before any release.
+- [ ] P19-03/04 Resolve failures, rehearse rollback and obtain explicit release approval. No merge or publication.

@@ -443,6 +443,7 @@ class BeatBossApp extends StatelessWidget {
           style: settings.uiStyle,
           factor: settings.motionTempo,
           reduced: settings.reduceMotion,
+          opaque: settings.reduceTransparency,
           child: surface,
         );
       },

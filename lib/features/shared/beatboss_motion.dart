@@ -4,11 +4,16 @@ import '../../core/theme/app_theme.dart';
 
 /// One timing policy for theme transitions, queue sheets and touch feedback.
 class MotionScope extends InheritedWidget {
-  const MotionScope({super.key, required this.style, this.factor = 1.0, this.reduced = false, required super.child});
+  const MotionScope({super.key, required this.style, this.factor = 1.0, this.reduced = false, this.opaque = false, required super.child});
 
   final AppUiStyle style;
   final double factor;
   final bool reduced;
+  final bool opaque;
+
+  static bool opaqueSurfaces(BuildContext context) =>
+      MediaQuery.highContrastOf(context) ||
+      (context.dependOnInheritedWidgetOfExactType<MotionScope>()?.opaque ?? false);
 
   static double tempo(AppUiStyle style) => switch (style) {
         AppUiStyle.beatboss => 1.0,
@@ -28,7 +33,7 @@ class MotionScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(MotionScope oldWidget) => oldWidget.style != style ||
-      oldWidget.factor != factor || oldWidget.reduced != reduced;
+      oldWidget.opaque != opaque || oldWidget.factor != factor || oldWidget.reduced != reduced;
 }
 
 abstract final class BeatBossMotion {

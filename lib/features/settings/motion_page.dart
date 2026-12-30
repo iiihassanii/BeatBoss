@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../core/services/settings_service.dart';
 import '../../core/utils/beatboss_haptics.dart';
 import '../shared/beatboss_motion.dart';
+import '../shared/mobile_dock.dart';
+import '../../core/models/mobile_navigation.dart';
 
 class MotionPage extends StatefulWidget {
   const MotionPage({super.key, required this.themeName});
@@ -68,6 +70,21 @@ class _MotionPageState extends State<MotionPage> {
               onPressed: () => setState(() => expanded = !expanded),
             ),
           ),
+          const Divider(height: 36),
+          SwitchListTile.adaptive(
+            title: Text(ar ? 'تقليل الشفافية' : 'Reduce transparency'),
+            subtitle: Text(ar ? 'الإعدادات وشريط التنقل الزجاجي المخصص' :
+                'Settings and the custom glass navigation bar'),
+            value: settings.reduceTransparency,
+            onChanged: settings.setReduceTransparency,
+          ),
+          ExcludeSemantics(child: IgnorePointer(child: DecoratedBox(
+            decoration: BoxDecoration(gradient: LinearGradient(colors: [
+              scheme.primaryContainer, scheme.tertiary, scheme.secondaryContainer,
+            ])),
+            child: MobileDock(config: const MobileNavigation(style: DockStyle.glass),
+                active: 0, onTap: (_) {}),
+          ))),
           if (haptics) ...[
             const Divider(height: 36),
             SwitchListTile.adaptive(
