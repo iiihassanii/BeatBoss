@@ -1,3 +1,5 @@
+import 'package:beatboss/features/library/library_screen.dart';
+import 'package:beatboss/features/settings/playlist_header_picker.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -52,6 +54,19 @@ class _Settings extends SettingsService {
   // Dialog taps run in Flutter's simulated clock. Keep their state observable
   // here. T02 exercises the same preference through real Hive disk I/O.
   double? simulatedRadius;
+  bool simulateHeader = false;
+  CollectionTreatment? draftHeader;
+
+  @override
+  CollectionTreatment? get playlistHeader =>
+      simulateHeader ? draftHeader : super.playlistHeader;
+
+  @override
+  Future<void> setPlaylistHeader(CollectionTreatment? choice) async {
+    if (!simulateHeader) return super.setPlaylistHeader(choice);
+    draftHeader = choice;
+    notifyListeners();
+  }
 
   @override
   double get cardRadius => simulatedRadius ?? super.cardRadius;
@@ -207,6 +222,80 @@ void main() {
       await File('$output/$name.png').writeAsBytes(data.buffer.asUint8List());
     });
   }
+
+  test('T02 playlist header survives reload and reset only in its theme', () async {
+    expect(settings.playlistHeader, isNull);
+    expect(CollectionTreatment.read('future'), isNull);
+    final styles = AppUiStyle.values;
+    for (final option in CollectionTreatment.values) {
+      await settings.setUiStyle(styles[option.index]);
+      expect(settings.playlistHeader, isNull);
+      await settings.setPlaylistHeader(option);
+    }
+    await settings.reloadFromStorage();
+    for (final option in CollectionTreatment.values.toList().reversed) {
+      await settings.setUiStyle(styles[option.index]);
+      expect(settings.playlistHeader, option);
+    }
+    await settings.setPlaylistHeader(null);
+    await settings.reloadFromStorage();
+    expect(settings.playlistHeader, isNull);
+    await settings.setUiStyle(styles[1]);
+    expect(settings.playlistHeader, CollectionTreatment.monochrome);
+  });
+
+  testWidgets('P06 collection route previews, applies and resets', (t) async {
+    await installPhoneSize(t);
+    settings.simulateHeader = true;
+    final id = (await t.runAsync(() async {
+      await settings.setUiStyle(AppUiStyle.beatboss);
+      final library = await local.createLibrary('Evening Drive');
+      await local.addTrackToLibrary(library.id, one);
+      await local.addTrackToLibrary(library.id, two);
+      return library.id;
+    }))!;
+    await t.pumpWidget(app(LibraryScreen(openLocalPlaylistId: id)));
+    await t.pumpAndSettle();
+    Future<void> open() async {
+      await t.tap(find.byTooltip('Playlist header'));
+      await t.pumpAndSettle();
+      expect(find.byType(PlaylistHeaderPicker), findsOneWidget);
+    }
+    await open();
+    await t.tap(find.text('Cyberpunk'));
+    await t.pumpAndSettle();
+    await t.tap(find.byType(CloseButton));
+    await t.pumpAndSettle();
+    expect(settings.playlistHeader, isNull);
+    for (final option in CollectionTreatment.values) {
+      await open();
+      await t.tap(find.text(option.label));
+      await t.pumpAndSettle();
+      final draft = find.descendant(of: find.byType(PlaylistHeaderPicker),
+          matching: find.byType(CollectionHero));
+      expect(t.widget<CollectionHero>(draft).treatment, option);
+      final width = t.getSize(draft).width;
+      await capture(t, 'choice-${option.id}');
+      await t.tap(find.text('Apply'));
+      await t.pumpAndSettle();
+      expect(settings.playlistHeader, option);
+      final applied = find.byType(CollectionHero);
+      expect(t.widget<CollectionHero>(applied).treatment, option);
+      expect(t.getSize(applied).width, width);
+      expect(player.queued, isNull);
+      await capture(t, 'applied-${option.id}');
+    }
+    final live = t.widget<CollectionHero>(find.byType(CollectionHero));
+    live.onPlay();
+    expect(player.queued, ['one', 'two']);
+    await open();
+    await t.tap(find.text('Restore default'));
+    await t.pumpAndSettle();
+    expect(settings.playlistHeader, isNull);
+    expect(find.byType(CollectionHero), findsNothing);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+  });
 
   for (final treatment in CollectionTreatment.values) {
     testWidgets('P06 collection header ${treatment.name}', (t) async {

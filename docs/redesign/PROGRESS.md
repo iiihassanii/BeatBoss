@@ -212,3 +212,7 @@ Baseline and rollback before this batch: 413ae72. Initial checks below.
 - P02 e2b945f retained the independent file and metadata across two reloads and released it after the last owner. This does not simulate an interrupted installed-build migration.
 - P03 b593f0c, P04 892e119, P05 8ec00d8 and 1cbfa7a: inspected 21 enlarged Arabic draft captures with high contrast and reduced motion on 320 × 640. Each of three alternative designs in all seven styles exposed a hit-testable Apply control without changing the saved design. All 28 selected picker captures matched the previously reviewed PNGs byte for byte. Native VoiceOver still pending.
 - P06 208fc4e and 976e9c5: reviewed all 18 header captures, 390 × 844 dark and light and 320 × 640 RTL at 1.4×. Soft Touch shows the complete English title in both appearances. Enlarged Retro title now fits on one line. Play targets at least 48 logical pixels tall with contrast at least 4.5:1. These are component tests, not six selectable app themes. Remaining work includes routing and independent persistence, preview-to-applied parity and physical iOS review in P19.
+
+### P02–P06 playlist integration in progress
+
+Rollback: 17b12f4. Reuse appearance_v1 profiles with stable header IDs, preserving the original layout when no override exists. Add a choice sheet for populated library playlists. Preview and list use CollectionHero with the playlist's own title and cover. Verify persistence separately from UI with the Hive fixture. The six header options are not app-wide styles.
