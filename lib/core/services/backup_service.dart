@@ -34,7 +34,9 @@ class BackupService {
   static final BackupService instance = BackupService._();
 
   static const String _formatTag = 'beatboss_backup';
-  static const int _formatVersion = 1;
+  // Older readers clear omitted device-only settings when replacing a scope.
+  // Require a reader that knows the new exclusion rules before any writes.
+  static const int _formatVersion = 2;
 
   static const _settingsBoxName = 'beatboss_settings';
   static const _libMetaBoxName = 'local_libraries_meta';
@@ -166,7 +168,7 @@ class BackupService {
 
     final payload = <String, dynamic>{
       'format': _formatTag,
-      'version': _formatVersion,
+      'version': (includeAddons || includeUserData) ? _formatVersion : 1,
       'exportedAt': DateTime.now().toIso8601String(),
       'sections': sections,
     };
@@ -191,7 +193,7 @@ class BackupService {
     if (decoded is! Map || decoded['format'] != _formatTag) {
       throw Exception('Invalid .bbdat backup file');
     }
-    if (decoded['version'] != _formatVersion) {
+    if (decoded['version'] != 1 && decoded['version'] != _formatVersion) {
       throw const FormatException('Unsupported BeatBoss backup version');
     }
     final sections = decoded['sections'] is Map

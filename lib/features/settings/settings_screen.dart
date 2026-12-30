@@ -2711,7 +2711,7 @@ class _BackupRestoreSettingsPage extends StatelessWidget {
                 value: incUser,
                 onChanged: (v) => setLocal(() => incUser = v ?? false),
                 title: const Text('Preferences & history'),
-                subtitle: const Text('Theme, EQ and history. Excludes account login.'),
+                subtitle: const Text('Theme, EQ and history. Excludes account login. Settings and add-ons require a v2 reader.'),
                 controlAffinity: ListTileControlAffinity.leading,
               ),
             ],
@@ -2805,7 +2805,6 @@ class _BackupRestoreSettingsPage extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Import Backup (.bbdat)'),
-            scrollable: true,
         content: TextField(
           controller: ctrl,
           decoration: const InputDecoration(
@@ -2946,7 +2945,6 @@ class _BackupRestoreSettingsPage extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.upload_file_outlined),
               title: const Text('Export Backup (.bbdat)'),
-            scrollable: true,
               subtitle: const Text(
                 'Save libraries, addons & user data to a .bbdat file',
               ),
@@ -2956,7 +2954,6 @@ class _BackupRestoreSettingsPage extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.download_for_offline_outlined),
               title: const Text('Import Backup (.bbdat)'),
-            scrollable: true,
               subtitle: const Text(
                 'Restore libraries, addons & user data from a .bbdat file',
               ),
