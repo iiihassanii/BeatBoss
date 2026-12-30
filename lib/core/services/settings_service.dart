@@ -1127,7 +1127,7 @@ class SettingsService extends ChangeNotifier {
     if (kIsWeb) return 0; // No local filesystem on web
     final downloads = getDownloadedTracks();
     int total = 0;
-    for (final path in downloads.values) {
+    for (final path in downloads.values.toSet()) {
       total += PlatformHelper.fileSize(path);
     }
     return total;
@@ -1136,7 +1136,7 @@ class SettingsService extends ChangeNotifier {
   Future<void> clearCache() async {
     final downloads = getDownloadedTracks();
     if (!kIsWeb) {
-      for (final path in downloads.values) {
+      for (final path in downloads.values.toSet()) {
         try {
           PlatformHelper.deleteFile(path);
         } catch (e) {
@@ -1144,9 +1144,12 @@ class SettingsService extends ChangeNotifier {
         }
       }
     }
-    await _box.put(_keyDownloadedTracks, '{}');
-    await _box.delete(_keyDownloadedPlaylists);
-    await _box.delete(individualDownloadsKey);
+    await _box.putAll({
+      _keyDownloadedTracks: '{}',
+      _keyDownloadedTracksMeta: '{}',
+      _keyDownloadedPlaylists: '{}',
+      individualDownloadsKey: <String>[],
+    });
     _downloadedTracksCache = null;
     _downloadFileExistsCache.clear();
     notifyListeners();

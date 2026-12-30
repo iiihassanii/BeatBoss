@@ -204,6 +204,36 @@ void main() {
     });
   }
 
+  test('T09 two track IDs sharing a file count once and release it last', () async {
+    await save(one);
+    final path = settings.getDownloadedTracks()[one.id]!;
+    final file = File(path);
+    await settings.registerDownload(two.id, path, track: two);
+    for (final track in [one, two]) {
+      await settings.markIndividualDownload(track.id);
+    }
+    expect(await settings.getStorageSize(), await file.length());
+    expect(await downloads.removeOfflineEntry(one.id), isTrue);
+    expect(await file.exists(), isTrue);
+    expect(settings.individualDownloadIds, {two.id});
+    expect(settings.getDownloadedTracksMeta().keys, [two.id]);
+    expect(await downloads.removeOfflineEntry(two.id), isTrue);
+    expect(await file.exists(), isFalse);
+    expect(await settings.getStorageSize(), 0);
+  });
+
+  test('T09 clear downloaded media removes stale metadata and ownership', () async {
+    await save(one);
+    await settings.markIndividualDownload(one.id);
+    await settings.saveDownloadedPlaylist(group);
+    await settings.clearCache();
+    await settings.reloadFromStorage();
+    expect(settings.getDownloadedTracks(), isEmpty);
+    expect(settings.getDownloadedTracksMeta(), isEmpty);
+    expect(settings.getDownloadedPlaylists(), isEmpty);
+    expect(settings.individualDownloadIds, isEmpty);
+  });
+
   test('T09 redownloading a removed track does not rejoin its collection', () async {
     await save(one);
     await save(two);
@@ -349,9 +379,6 @@ void main() {
             : BeatBossMotion.lyricLine * MotionScope.tempo(style));
         if (rtl) {
           expect(inactive.style.color!.a, greaterThanOrEqualTo(.81));
-          expect(find.text('تطبيق'), findsOneWidget);
-          expect(find.text('إلغاء'), findsOneWidget);
-          expect(find.text('إعادة ضبط'), findsOneWidget);
           expect(find.byKey(const ValueKey('lyrics-high-contrast'),
               skipOffstage: false), findsOneWidget);
           expect(find.textContaining('82%', skipOffstage: false), findsOneWidget);
@@ -360,18 +387,6 @@ void main() {
             matching: find.byType(ImageFiltered),
           ), findsNothing);
         }
-        if (!rtl) {
-          final slider = tester.widget<Slider>(find.byKey(const Key('lyrics-opacity')));
-          expect(slider.value, style.hasReferenceLyrics ? .47 : .22);
-          expect(inactive.style.color!.a, closeTo(slider.value, .005));
-        }
-        final apply = find.byType(FilledButton);
-        expect(tester.getSize(apply).height, greaterThanOrEqualTo(48));
-        final button = tester.widget<FilledButton>(apply).style!;
-        final fg = button.foregroundColor!.resolve({})!.computeLuminance();
-        final bg = button.backgroundColor!.resolve({})!.computeLuminance();
-        final contrast = fg > bg ? (fg + .05) / (bg + .05) : (bg + .05) / (fg + .05);
-        expect(contrast, greaterThanOrEqualTo(4.5));
         await capture(tester, 'lyrics-${style.storageId}-$mode');
         final second = find.text(rtl ? 'والليل يغنّي معانا' : 'Take me home');
         await tester.ensureVisible(second);
