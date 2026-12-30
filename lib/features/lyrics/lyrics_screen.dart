@@ -487,50 +487,76 @@ class _LyricsListState extends State<LyricsList> {
                         ? _scriptWords![index]
                         : null;
 
+                final selecting = _selectedCardIndices.isNotEmpty;
+                final selected = _selectedCardIndices.contains(index);
+                final canSelect = selected || _selectedCardIndices.length < 6;
+                final ar = Localizations.localeOf(context).languageCode == 'ar';
+                final label = lyricPrefs.dualScript && overrideText != null &&
+                        overrideText != lyric.text
+                    ? '${lyric.text}\n$overrideText'
+                    : overrideText ?? lyric.text;
+
+                void toggleSelection() {
+                  setState(() {
+                    if (!_selectedCardIndices.remove(index) &&
+                        _selectedCardIndices.length < 6) {
+                      _selectedCardIndices.add(index);
+                    }
+                  });
+                }
+
+                void activate() {
+                  if (_selectedCardIndices.isNotEmpty) {
+                    toggleSelection();
+                  } else if (lyric.hasTimestamp) {
+                    _pauseAutoScrollUntil = null;
+                    player.seekToLyric(index);
+                  }
+                }
+
+                final canActivate = selecting ? canSelect : lyric.hasTimestamp;
+                final hint = selecting
+                    ? canSelect
+                        ? (ar ? 'تبديل تحديد السطر' : 'Toggle line selection')
+                        : (ar ? 'حد التحديد ستة أسطر' : 'Six lines already selected')
+                    : lyric.hasTimestamp
+                        ? (ar ? 'الانتقال إلى هذا السطر' : 'Seek to this line')
+                        : (ar ? 'اضغط مطولاً لتحديد السطر' : 'Long press to select this line');
                 return RepaintBoundary(
-                  child: _LyricRow(
-                    key: key,
-                    lyric: lyric,
-                    displayText: overrideText,
-                    displayWords: overrideWords,
-                    isActive: isActive,
-                    isPlaying: player.isPlaying,
-                    isDark: widget.isDark,
-                    baseSize: lyricPrefs.fontSize +
-                        (widget.referenceLayout
-                            ? (widget.compactReferenceLayout ? 3 : 7)
-                            : 0),
-                    referenceLayout: widget.referenceLayout,
-                    compactReferenceLayout: widget.compactReferenceLayout,
-                    dimOpacity: lyricPrefs.dimOpacity,
-                    centered: lyricPrefs.centered,
-                    wordSyncEnabled: lyricPrefs.karaoke || lyricPrefs.wordSync,
-                    karaoke: lyricPrefs.karaoke,
-                    dualScript: lyricPrefs.dualScript,
-                    effectivePosition: player.effectiveLyricPosition,
-                    isSelected: _selectedCardIndices.contains(index),
-                    onLongPress: () {
-                      setState(() {
-                        if (!_selectedCardIndices.remove(index) &&
-                            _selectedCardIndices.length < 6) {
-                          _selectedCardIndices.add(index);
-                        }
-                      });
-                    },
-                    onTap: () {
-                      if (_selectedCardIndices.isNotEmpty) {
-                        setState(() {
-                          if (!_selectedCardIndices.remove(index) &&
-                              _selectedCardIndices.length < 6) {
-                            _selectedCardIndices.add(index);
-                          }
-                        });
-                        return;
-                      }
-                      if (!lyric.hasTimestamp) return;
-                      _pauseAutoScrollUntil = null;
-                      player.seekToLyric(index);
-                    },
+                  child: Semantics(
+                    key: ValueKey('lyric-actions-$index'),
+                    container: true,
+                    excludeSemantics: true,
+                    label: label,
+                    hint: hint,
+                    selected: selecting ? selected : null,
+                    button: canActivate,
+                    onTap: canActivate ? activate : null,
+                    onLongPress: canSelect ? toggleSelection : null,
+                    child: _LyricRow(
+                      key: key,
+                      lyric: lyric,
+                      displayText: overrideText,
+                      displayWords: overrideWords,
+                      isActive: isActive,
+                      isPlaying: player.isPlaying,
+                      isDark: widget.isDark,
+                      baseSize: lyricPrefs.fontSize +
+                          (widget.referenceLayout
+                              ? (widget.compactReferenceLayout ? 3 : 7)
+                              : 0),
+                      referenceLayout: widget.referenceLayout,
+                      compactReferenceLayout: widget.compactReferenceLayout,
+                      dimOpacity: lyricPrefs.dimOpacity,
+                      centered: lyricPrefs.centered,
+                      wordSyncEnabled: lyricPrefs.karaoke || lyricPrefs.wordSync,
+                      karaoke: lyricPrefs.karaoke,
+                      dualScript: lyricPrefs.dualScript,
+                      effectivePosition: player.effectiveLyricPosition,
+                      isSelected: selected,
+                      onLongPress: toggleSelection,
+                      onTap: activate,
+                    ),
                   ),
                 );
               },

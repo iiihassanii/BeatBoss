@@ -157,6 +157,13 @@ void main() {
         ),
       ));
 
+      Semantics actions(int index) => tester.widget<Semantics>(
+          find.byKey(ValueKey('lyric-actions-$index')));
+      expect(actions(0).properties.onTap, isNull);
+      expect(actions(0).properties.onLongPress, isNotNull);
+      expect(actions(1).properties.onTap, isNotNull);
+      expect(actions(1).properties.label, 'Opening');
+
       // Untimed text uses the same zero value as an explicit [00:00] tag.
       await tester.tap(find.text('Plain text'));
       await tester.pumpAndSettle();
@@ -165,8 +172,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(player.seeks, [1]);
 
-      await tester.longPress(find.text('Plain text'));
+      actions(0).properties.onLongPress!();
       await tester.pumpAndSettle();
+      expect(actions(0).properties.selected, isTrue);
+      expect(actions(1).properties.selected, isFalse);
+      expect(actions(0).properties.onTap, isNotNull);
       await tester.tap(find.text('Second verse'));
       await tester.pumpAndSettle();
       expect(find.text('2 selected'), findsOneWidget);
@@ -174,7 +184,8 @@ void main() {
 
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Second verse'));
+      expect(actions(0).properties.onTap, isNull);
+      actions(2).properties.onTap!();
       await tester.pumpAndSettle();
       expect(player.seeks, [1, 2]);
 
