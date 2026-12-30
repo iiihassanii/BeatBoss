@@ -256,3 +256,7 @@ Rollback aebd6c0. Two additional portrait Liquid choices use the existing audio 
 ### P07-01 and P07-04 focus verification
 
 [f7638f8 Linux checks](https://github.com/iiihassanii/BeatBoss/actions/runs/52720937455) passed 103 focused, 348 full tests and 37 + 16 render cases. Analysis treats warnings and infos as nonfatal. [226 PNGs](https://github.com/iiihassanii/BeatBoss/actions/runs/52720937455/artifacts/18228900599). Reviewed eight 390 × 844 Liquid portrait images (four selector/live pairs). Darker dots are now visible in the light Particle Orb fixture. Also reviewed the seven narrow selector captures at 320 × 640 with the new two-row layout. Tests cover isolated profile IDs, timed and plain lyric taps, loading/empty lyrics, off and resting visualizer states, and switching without issuing transport commands to the test player. Settings use sample lyrics and a resting visualizer. Native PCM, real device playback, other effects and full-screen controls across all styles remain unverified. Eight layouts are connected for Liquid portrait only. Mini players, gestures, control editing, landscape parity and physical iOS tests remain open. No release or phase sign-off.
+
+### P07-02 mobile mini players
+
+Rollback e82976a. Five opt-in layouts share the same strip in the picker and playback. No override preserves each theme's existing bar. Hook both the Liquid dock and mobile PlayerBar. Add persistence, narrow dock, gesture and transport tests. Verification pending.

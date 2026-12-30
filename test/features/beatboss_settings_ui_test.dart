@@ -1,3 +1,7 @@
+import 'package:beatboss/core/models/mini_player_design.dart';
+import 'package:beatboss/features/player/player_bar.dart' show PlayerBar;
+import 'package:beatboss/features/player/widgets/mini_strip.dart';
+import 'package:beatboss/features/settings/mini_player_picker.dart';
 import 'package:beatboss/features/player/widgets/focus_panel.dart';
 import 'package:beatboss/features/player/widgets/audio_visualizer_layer.dart';
 import 'package:beatboss/features/player/widgets/player_sleeve.dart';
@@ -395,6 +399,102 @@ void main() {
       await t.pumpAndSettle();
       expect(positions, isEmpty);
     }
+  });
+
+  test('P07 mini isolated profiles survive reload and reset', () async {
+    expect(settings.miniDesign, isNull);
+    expect(MiniPlayerDesign.read('future'), isNull);
+    final styles = AppUiStyle.values;
+    for (var i = 0; i < styles.length; i++) {
+      await settings.setUiStyle(styles[i]);
+      await settings.setMiniDesign(MiniPlayerDesign.values[i % 5]);
+    }
+    await settings.reloadFromStorage();
+    for (var i = styles.length - 1; i >= 0; i--) {
+      await settings.setUiStyle(styles[i]);
+      expect(settings.miniDesign, MiniPlayerDesign.values[i % 5]);
+    }
+    await settings.setMiniDesign(null);
+    await settings.reloadFromStorage();
+    expect(settings.miniDesign, isNull);
+    await settings.setUiStyle(styles[1]);
+    expect(settings.miniDesign, MiniPlayerDesign.floating);
+  });
+
+  for (final mode in ['dark', 'light', 'narrow']) {
+    testWidgets('P07 mini render $mode', (t) async {
+      final poster = await renderVinylFixture(t);
+      final track = song.copyWith(albumCover: poster.path);
+      final narrow = mode == 'narrow';
+      await t.runAsync(() async {
+        await settings.setTheme(mode == 'light' ? 'light' : 'dark');
+        await history.addPlayed(track);
+      });
+      player.currentTrack = track;
+      player.updateTransport(playing: false);
+      final size = narrow ? const Size(320, 640) : const Size(390, 844);
+      Widget scale(Widget body) => Builder(builder: (context) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(narrow ? 1.4 : 1)),
+          child: body));
+      Future<void> settleArt() async {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await t.pump(const Duration(milliseconds: 150));
+        await t.pumpAndSettle();
+      }
+      await phone(t, scale(const MiniPlayerPicker()), size: size);
+      await settleArt();
+      await capture(t, 'minipicker-$mode');
+      for (final design in MiniPlayerDesign.values) {
+        final option = find.byKey(ValueKey('mini-choice-${design.id}'));
+        await t.ensureVisible(option);
+        await t.pumpAndSettle();
+        await t.tap(option);
+        await t.pumpAndSettle();
+        expect(settings.miniDesign, isNull);
+      }
+      expect([player.playPresses, player.nextPresses], [0, 0]);
+      await capture(t, 'minipicker-end-$mode');
+      await t.pumpWidget(const SizedBox());
+      for (final design in MiniPlayerDesign.values) {
+        await t.runAsync(() => settings.setMiniDesign(design));
+        await phone(t, scale(Center(child: SizedBox(
+          width: narrow ? 212 : 360, height: 58,
+          child: LiquidMobileMiniBar(track: track, player: player,
+              isDark: mode != 'light', compact: narrow),
+        ))), size: size);
+        await settleArt();
+        expect(t.widget<MiniStrip>(find.byType(MiniStrip)).design, design);
+        await capture(t, 'ministrip-$mode-${design.id}');
+        final count = player.playPresses;
+        await t.tap(find.byTooltip('Play'));
+        expect(player.playPresses, count + 1);
+        expect(player.positionNotifier.value.inSeconds, 102);
+        expect(t.takeException(), isNull);
+      }
+      await t.fling(find.byType(MiniStrip), const Offset(-130, 0), 900);
+      await t.pumpAndSettle();
+      expect(player.nextPresses, 1);
+      await t.fling(find.byType(MiniStrip), const Offset(130, 0), 900);
+      await t.pumpAndSettle();
+      expect(player.previousPresses, 1);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('P07 mini routes honor the per-theme choice', (t) async {
+    player.currentTrack = song;
+    player.updateTransport(playing: false);
+    for (final style in AppUiStyle.values) {
+      await t.runAsync(() async {
+        await settings.setUiStyle(style);
+        await settings.setMiniDesign(MiniPlayerDesign.floating);
+      });
+      await phone(t, const Center(child: PlayerBar()));
+      expect(t.widget<MiniStrip>(find.byType(MiniStrip)).design, MiniPlayerDesign.floating);
+      expect(t.takeException(), isNull);
+    }
+    await t.pumpWidget(const SizedBox());
   });
 
   testWidgets('Settings expose everyday choices and preserve advanced settings',
