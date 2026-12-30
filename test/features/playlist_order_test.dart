@@ -8,58 +8,66 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('P09 playlist order and distinct track IDs survive a Hive restart',
-      () async {
-    final root = await Directory.systemTemp.createTemp('beatboss-p09-');
-    addTearDown(() async {
+  for (final original in [
+    ['b', 'c', 'a'],
+    ['a', 'c', 'b'],
+  ]) {
+    test('P09 playlist order and distinct IDs survive restart from $original',
+        () async {
+      final root = await Directory.systemTemp.createTemp('beatboss-p09-');
+      addTearDown(() async {
+        await Hive.close();
+        await root.delete(recursive: true);
+      });
+
+      // Stable legacy IDs avoid relying on millisecond-based creation times.
+      Hive.init(root.path);
+      final meta = await Hive.openBox('local_libraries_meta');
+      final tracks = await Hive.openBox('local_library_tracks');
+      for (final id in ['a', 'b', 'c']) {
+        await meta.put(id, {'name': id.toUpperCase()});
+        await tracks.put(id, <dynamic>[]);
+      }
+      final library = LocalLibraryService();
+      await library.init();
+      final first = Track(id: '2', title: 'Echo', artist: 'Demo');
+      final second = Track(id: '1', title: 'Echo', artist: 'Demo');
+      for (final track in [first, second, first]) {
+        expect(await library.addTrackToLibrary('a', track), isTrue);
+      }
+      expect(await library.addTrackToLibrary('b', first), isTrue);
+
+      await meta.put('__playlist_order__', original);
+      final folder = await library.createFolderFromPlaylists('b', 'a');
+      final atTarget = original.first == 'b' ? ['c', folder.id] : [folder.id, 'c'];
+      expect(meta.get('__playlist_order__'), atTarget);
+      await library.reorderFolderPlaylists(folder.id, 0, 2);
+      final rows = library.getTopLevelPlaylistEntries();
+      expect(rows, hasLength(2));
+      final moved = rows.indexWhere((row) => row.isFolder);
+      expect(moved, greaterThanOrEqualTo(0));
+      await library.reorderTopLevelPlaylists(moved, moved == 0 ? 2 : 0);
+      final expected = moved == 0 ? ['c', folder.id] : [folder.id, 'c'];
+      library.dispose();
       await Hive.close();
-      await root.delete(recursive: true);
+
+      Hive.init(root.path);
+      final restored = LocalLibraryService();
+      addTearDown(restored.dispose);
+      await restored.init();
+      expect(
+        restored.getTopLevelPlaylistEntries().map(
+              (row) => row.folder?.id ?? row.playlist!.id,
+            ),
+        expected,
+      );
+      expect(restored.getFolders().single.playlistIds, ['b', 'a']);
+      expect(restored.getLibraries().map((list) => list.id),
+          unorderedEquals(['a', 'b', 'c']));
+      expect(await restored.addTrackToLibrary('a', second), isTrue);
+      expect(restored.getLibrary('a')!.trackCount, 2);
+      expect(restored.getLibraryTracks('a').map((track) => track.id), ['2', '1']);
+      expect(restored.getLibraryTracks('b').single.id, '2');
     });
-
-    // Stable legacy IDs avoid relying on millisecond-based creation times.
-    Hive.init(root.path);
-    final meta = await Hive.openBox('local_libraries_meta');
-    final tracks = await Hive.openBox('local_library_tracks');
-    for (final id in ['a', 'b', 'c']) {
-      await meta.put(id, {'name': id.toUpperCase()});
-      await tracks.put(id, <dynamic>[]);
-    }
-    final library = LocalLibraryService();
-    await library.init();
-    final first = Track(id: '2', title: 'Echo', artist: 'Demo');
-    final second = Track(id: '1', title: 'Echo', artist: 'Demo');
-    for (final track in [first, second, first]) {
-      expect(await library.addTrackToLibrary('a', track), isTrue);
-    }
-    expect(await library.addTrackToLibrary('b', first), isTrue);
-
-    final folder = await library.createFolderFromPlaylists('b', 'a');
-    await library.reorderFolderPlaylists(folder.id, 0, 2);
-    final rows = library.getTopLevelPlaylistEntries();
-    expect(rows, hasLength(2));
-    final moved = rows.indexWhere((row) => row.isFolder);
-    expect(moved, greaterThanOrEqualTo(0));
-    await library.reorderTopLevelPlaylists(moved, moved == 0 ? 2 : 0);
-    final expected = moved == 0 ? ['c', folder.id] : [folder.id, 'c'];
-    library.dispose();
-    await Hive.close();
-
-    Hive.init(root.path);
-    final restored = LocalLibraryService();
-    addTearDown(restored.dispose);
-    await restored.init();
-    expect(
-      restored.getTopLevelPlaylistEntries().map(
-            (row) => row.folder?.id ?? row.playlist!.id,
-          ),
-      expected,
-    );
-    expect(restored.getFolders().single.playlistIds, ['b', 'a']);
-    expect(restored.getLibraries().map((list) => list.id),
-        unorderedEquals(['a', 'b', 'c']));
-    expect(await restored.addTrackToLibrary('a', second), isTrue);
-    expect(restored.getLibrary('a')!.trackCount, 2);
-    expect(restored.getLibraryTracks('a').map((track) => track.id), ['2', '1']);
-    expect(restored.getLibraryTracks('b').single.id, '2');
-  });
+  }
 }

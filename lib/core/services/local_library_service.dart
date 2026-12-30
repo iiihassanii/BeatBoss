@@ -250,6 +250,8 @@ class LocalLibraryService extends ChangeNotifier {
     String name = 'New Folder',
   }) async {
     final folders = getFolders();
+    // Capture the drop target before the new folder hides both playlists.
+    final entries = getTopLevelPlaylistEntries();
     // Ensure neither playlist remains inside another folder.
     for (var i = 0; i < folders.length; i++) {
       final f = folders[i];
@@ -273,22 +275,27 @@ class LocalLibraryService extends ChangeNotifier {
       name: name,
       playlistIds: [targetPlaylistId, draggedPlaylistId],
     );
-    folders.add(newFolder);
-    await _saveFolders(folders);
-
-    final order = [
-      for (final e in getTopLevelPlaylistEntries())
-        e.isFolder ? e.folder!.id : e.playlist!.id,
-    ];
-    final targetIdx = order.indexOf(targetPlaylistId);
-    order.remove(draggedPlaylistId);
-    if (targetIdx >= 0 && targetIdx < order.length) {
-      order[targetIdx] = newFolder.id;
-    } else {
-      order.remove(targetPlaylistId);
-      order.add(newFolder.id);
+    final survivingFolders = folders.map((folder) => folder.id).toSet();
+    final order = <String>[];
+    for (final entry in entries) {
+      if (entry.isFolder) {
+        final id = entry.folder!.id;
+        if (survivingFolders.contains(id)) order.add(id);
+      } else {
+        final id = entry.playlist!.id;
+        if (id == targetPlaylistId) {
+          order.add(newFolder.id);
+        } else if (id != draggedPlaylistId) {
+          order.add(id);
+        }
+      }
     }
-    await _saveRawOrder(order);
+    if (!order.contains(newFolder.id)) order.add(newFolder.id);
+    folders.add(newFolder);
+    await _metaBox.putAll({
+      _foldersMetaKey: folders.map((folder) => folder.toJson()).toList(),
+      _orderMetaKey: order,
+    });
     notifyListeners();
     return newFolder;
   }

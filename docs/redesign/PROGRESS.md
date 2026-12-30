@@ -293,3 +293,7 @@ Rollback ddc25cd. Add four optional Liquid portrait shortcuts, isolated drafts a
 - P10-04 Exercise explicit zero timestamps vs untimed lyrics and selection without seeking across existing styles. Arabic typography deferred.
 - P11-01 Inventory AudioVisualizerView.styles in the legacy-ID test (16 effects plus off). Check reload and Particle Orb restore. Standalone VisualizerScreen currently resolves off to orb; no change to fullscreen policy here.
 - Independent regression checks ahead of handoff. CI and visual review pending. No phase closure.
+
+### P07-04 / P09-04 follow-up
+
+[3471bec checks](https://github.com/iiihassanii/BeatBoss/actions/runs/52758903618) failed compilation on three missing desktop LyricsList imports. Restored those imports, added Aurora icon fixtures. P09 now captures destination order before grouping and writes folder metadata and order together. Check both drag directions and raw order, then close and reopen. Verification pending.
