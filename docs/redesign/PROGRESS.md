@@ -197,9 +197,11 @@ P05 image review found the extra fonts fixed body copy, but four English heading
 
 ### P02–P06 implementation pass, 2026-12-30
 
-Baseline and rollback before this batch: 413ae72. Checks pending.
+Baseline and rollback before this batch: 413ae72. Initial checks below.
 - P02-04 adds two reloads after removing an album owner when a separate single uses the same file.
 - P03-03 uses the palette ink for the primary action under high contrast.
 - P04-03 exposes the current preview name as a live heading.
 - P05-03 localizes four picker names and their accessibility labels in the RTL fixture.
 - P06-02 adds Retro Analog, Soft Touch, Cyberpunk and Soft 3D header candidates. The gallery stays at seven active styles. The six candidates are isolated from persisted settings while route integration is outstanding.
+
+[208fc4e Linux run](https://github.com/iiihassanii/BeatBoss/actions/runs/52707236454) passed 87 focused, 332 full tests, 34 + 7 render cases. [130 images](https://github.com/iiihassanii/BeatBoss/actions/runs/52707236454/artifacts/18223345273). Reviewed 28 picker and 18 header captures. Selected RTL name now reads الغلاف الممتد. Soft Touch Latin text rendered as blocks in the fixture and Retro wrapped the enlarged title into three lines. Add Fraunces to the fixture, give the enlarged Retro title its own row, and exercise all three uncommitted RTL choices per active style. Device VoiceOver and active theme integration remain pending.

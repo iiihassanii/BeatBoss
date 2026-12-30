@@ -1264,6 +1264,21 @@ void main() {
           expect(colors.action, colors.ink);
           expect(colors.onAction.computeLuminance() == colors.ink.computeLuminance(), isFalse);
           await capture(t, 'picker-${style.storageId}-actions');
+          for (final name in ['المربّع الكلاسيكي', 'انعكاس', 'أسطوانة']) {
+            final dot = find.bySemanticsLabel('معاينة $name');
+            await t.ensureVisible(dot);
+            await t.pumpAndSettle();
+            await t.tap(dot);
+            await t.pumpAndSettle();
+            final apply = find.text('استخدم هذا التصميم', skipOffstage: false);
+            await t.ensureVisible(apply);
+            await t.pumpAndSettle();
+            expect(find.text(name), findsOneWidget);
+            expect(apply.hitTestable(), findsOneWidget);
+            expect(settings.playerDesign, PlayerDesign.current);
+            final index = ['المربّع الكلاسيكي', 'انعكاس', 'أسطوانة'].indexOf(name);
+            await capture(t, 'draft-${style.storageId}-$index');
+          }
         }
         expect(settings.playerDesign, PlayerDesign.current);
         expect(t.takeException(), isNull);
