@@ -8,12 +8,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 class _LyricsSettings extends ChangeNotifier implements SettingsService {
-  _LyricsSettings(this.uiStyle);
+  _LyricsSettings(this.uiStyle, {this.lyricsScriptMode = 'original'});
 
   @override
   final AppUiStyle uiStyle;
   @override
-  String get lyricsScriptMode => 'original';
+  final String lyricsScriptMode;
   @override
   double get lyricsFontSize => 20;
   @override
@@ -70,6 +70,50 @@ class _LyricsPlayer extends ChangeNotifier implements AudioPlayerService {
 }
 
 void main() {
+  testWidgets('P10 same-length provider refresh replaces transliterated lines',
+      (tester) async {
+    // Only built-in dictionary entries, so conversion needs no network.
+    List<LyricLine> lines(String second) => [
+          LyricLine(timestamp: Duration.zero, text: 'we'),
+          LyricLine(timestamp: const Duration(seconds: 3), text: second),
+        ];
+    final player = _LyricsPlayer()..lyrics = lines('you');
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AudioPlayerService>(create: (_) => player),
+        ChangeNotifierProvider<SettingsService>(
+          create: (_) => _LyricsSettings(
+            AppUiStyle.liquid,
+            lyricsScriptMode: 'devanagari',
+          ),
+        ),
+      ],
+      child: MaterialApp(
+        home: Scaffold(
+          body: LyricsList(
+            isDark: false,
+            showHeader: false,
+            showQuickTools: false,
+            scrollController: scroll,
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('यू'), findsOneWidget);
+
+    player.replaceLyrics(lines('my'));
+    await tester.pump();
+    expect(find.text('यू'), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.text('माय'), findsOneWidget);
+    await tester.tap(find.text('माय'));
+    await tester.pumpAndSettle();
+    expect(player.seeks, [1]);
+  });
+
   for (final style in AppUiStyle.values) {
     testWidgets('P10 seek and card selection stay separate in ${style.name}',
         (tester) async {

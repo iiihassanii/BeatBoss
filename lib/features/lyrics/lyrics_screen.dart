@@ -324,37 +324,26 @@ class _LyricsListState extends State<LyricsList> {
   final Map<int, GlobalKey> _itemKeys = {};
   final Set<int> _selectedCardIndices = {};
   DateTime? _pauseAutoScrollUntil;
-  String _scriptKey = '';
+  String? _scriptMode;
+  int _scriptGeneration = 0;
   List<String>? _scriptLines;
   List<List<String>>? _scriptWords;
   bool _scriptLoading = false;
 
-  void _ensureTransliteration({
+  void _refreshTransliteration({
     required String trackId,
     required List<LyricLine> lyrics,
     required String mode,
   }) {
-    if (mode == 'original' || lyrics.isEmpty) {
-      if (_scriptKey.isNotEmpty ||
-          _scriptLines != null ||
-          _scriptWords != null ||
-          _scriptLoading) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          setState(() {
-            _scriptKey = '';
-            _scriptLines = null;
-            _scriptWords = null;
-            _scriptLoading = false;
-          });
-        });
-      }
-      return;
-    }
+    // Drop both overlays before rendering a replacement. A provider can
+    // return the same first line and line count with different later lyrics.
+    final generation = ++_scriptGeneration;
+    _scriptMode = mode;
+    _scriptLines = null;
+    _scriptWords = null;
+    _scriptLoading = mode != 'original' && lyrics.isNotEmpty;
+    if (!_scriptLoading) return;
 
-    final targetKey = '$trackId|$mode|${lyrics.length}|${lyrics.first.text}';
-    if (_scriptKey == targetKey) return;
-    _scriptKey = targetKey;
     final raw = lyrics.map((l) => l.text).toList(growable: false);
     final hasAnyWordSync = lyrics.any((l) => l.hasWordSync);
     final rawWords = hasAnyWordSync
@@ -363,24 +352,28 @@ class _LyricsListState extends State<LyricsList> {
             .toList(growable: false)
         : const <List<String>>[];
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _scriptKey != targetKey) return;
-      setState(() => _scriptLoading = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || generation != _scriptGeneration) return;
       final svc = LyricsScriptService.instance;
-      Future.wait<dynamic>([
-        svc.convert(trackId: trackId, rawLines: raw, mode: mode),
-        if (hasAnyWordSync)
-          svc.convertWordLists(
-              trackId: trackId, rawWordLists: rawWords, mode: mode),
-      ]).then((results) {
-        if (!mounted || _scriptKey != targetKey) return;
+      try {
+        final results = await Future.wait<dynamic>([
+          svc.convert(trackId: trackId, rawLines: raw, mode: mode),
+          if (hasAnyWordSync)
+            svc.convertWordLists(
+                trackId: trackId, rawWordLists: rawWords, mode: mode),
+        ]);
+        if (!mounted || generation != _scriptGeneration) return;
         setState(() {
           _scriptLines = results[0] as List<String>;
           _scriptWords =
               hasAnyWordSync ? results[1] as List<List<String>> : null;
           _scriptLoading = false;
         });
-      });
+      } catch (_) {
+        // Keep the original lyrics readable if conversion fails.
+        if (!mounted || generation != _scriptGeneration) return;
+        setState(() => _scriptLoading = false);
+      }
     });
   }
 
@@ -601,7 +594,9 @@ class _LyricsListState extends State<LyricsList> {
 
     // A provider reload replaces the lyrics list even on the same track.
     // Selection and scroll anchors belong to the old lines, not their indices.
-    if (track?.id != _prevTrackId || !identical(player.lyrics, _previousLyrics)) {
+    final lyricsChanged = track?.id != _prevTrackId ||
+        !identical(player.lyrics, _previousLyrics);
+    if (lyricsChanged) {
       _prevTrackId = track?.id;
       _previousLyrics = player.lyrics;
       _pauseAutoScrollUntil = null;
@@ -610,11 +605,13 @@ class _LyricsListState extends State<LyricsList> {
       _prevIndex = -1;
     }
 
-    _ensureTransliteration(
-      trackId: track?.id.toString() ?? 'unknown',
-      lyrics: player.lyrics,
-      mode: scriptMode,
-    );
+    if (lyricsChanged || scriptMode != _scriptMode) {
+      _refreshTransliteration(
+        trackId: track?.id.toString() ?? 'unknown',
+        lyrics: player.lyrics,
+        mode: scriptMode,
+      );
+    }
 
     // Auto-scroll logic (paused briefly if user just scrolled manually)
     if (player.currentLyricIndex != _prevIndex) {
