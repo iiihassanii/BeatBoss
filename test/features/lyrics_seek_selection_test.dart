@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'package:beatboss/core/services/lyrics_script_service.dart';
+import 'package:beatboss/core/utils/hive/hive_provider.dart';
 import 'package:beatboss/core/models/models.dart';
 import 'package:beatboss/core/services/audio_player_service.dart';
 import 'package:beatboss/core/services/settings_service.dart';
@@ -72,6 +75,20 @@ class _LyricsPlayer extends ChangeNotifier implements AudioPlayerService {
 void main() {
   testWidgets('P10 same-length provider refresh replaces transliterated lines',
       (tester) async {
+    // Warm the real on-disk conversion cache outside the simulated clock.
+    await tester.runAsync(() async {
+      final root = await Directory.systemTemp.createTemp('lyrics-reload-');
+      try {
+        Hive.init(root.path);
+        for (final word in ['you', 'my']) {
+          await LyricsScriptService.instance.convert(
+            trackId: 'fixture', rawLines: ['we', word], mode: 'devanagari');
+        }
+      } finally {
+        await Hive.close();
+        await root.delete(recursive: true);
+      }
+    });
     // Only built-in dictionary entries, so conversion needs no network.
     List<LyricLine> lines(String second) => [
           LyricLine(timestamp: Duration.zero, text: 'we'),
