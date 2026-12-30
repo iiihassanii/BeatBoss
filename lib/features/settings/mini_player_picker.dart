@@ -99,7 +99,10 @@ class _MiniChoicesState extends State<_MiniChoices> {
             TextButton(
               onPressed: saving || draft == null ? null : () => setState(() => draft = null),
               style: TextButton.styleFrom(foregroundColor: accent),
-              child: Text(draft == null ? 'Theme default ✓' : 'Theme default'),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (draft == null) const Icon(Icons.check, size: 16),
+                const Text('Theme default'),
+              ]),
             ),
             FilledButton(
               onPressed: saving || draft == widget.initial ? null : save,

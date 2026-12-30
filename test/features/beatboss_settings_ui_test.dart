@@ -456,9 +456,19 @@ void main() {
           data: MediaQuery.of(context).copyWith(
             textScaler: TextScaler.linear(narrow ? 1.4 : 1)),
           child: body));
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = size;
+      addTearDown(t.view.reset);
       Future<void> settleArt() async {
-        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
-        await t.pump(const Duration(milliseconds: 150));
+        final covers = find.descendant(of: find.byType(MiniStrip),
+            matching: find.byType(RawImage));
+        bool ready() => t.widgetList<RawImage>(covers).every((w) => w.image != null);
+        for (var i = 0; i < 35 && !ready(); i++) {
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+          await t.pump(const Duration(milliseconds: 30));
+        }
+        expect(ready(), isTrue);
+        await t.pump(const Duration(milliseconds: 450));
         await t.pumpAndSettle();
       }
       await phone(t, scale(const MiniPlayerPicker()), size: size);
@@ -473,6 +483,7 @@ void main() {
         expect(settings.miniDesign, isNull);
       }
       expect([player.playPresses, player.nextPresses], [0, 0]);
+      await settleArt();
       await capture(t, 'minipicker-end-$mode');
       await t.pumpWidget(const SizedBox());
       for (final design in MiniPlayerDesign.values) {
@@ -501,7 +512,49 @@ void main() {
     });
   }
 
+  testWidgets('P07 mini saves on Apply and discards on back', (t) async {
+    await phone(t, const SettingsScreen());
+    Future<void> open() async {
+      await t.tap(find.text('Mini Player'));
+      await t.pumpAndSettle();
+      expect(find.byType(MiniPlayerPicker), findsOneWidget);
+    }
+    const option = ValueKey('mini-choice-floating');
+    await open();
+    await t.tap(find.byKey(option));
+    await t.pumpAndSettle();
+    await t.pageBack();
+    await t.pumpAndSettle();
+    expect(settings.miniDesign, isNull);
+    await open();
+    await t.tap(find.byKey(option));
+    await t.pumpAndSettle();
+    await t.runAsync(() async {
+      final done = Completer<void>();
+      void changed() {
+        if (settings.miniDesign == MiniPlayerDesign.floating && !done.isCompleted) {
+          done.complete();
+        }
+      }
+      settings.addListener(changed);
+      try {
+        await t.tap(find.text('Apply'));
+        await done.future.timeout(const Duration(seconds: 3));
+      } finally {
+        settings.removeListener(changed);
+      }
+    });
+    await t.pumpAndSettle();
+    expect(find.byType(MiniPlayerPicker), findsNothing);
+    await t.runAsync(settings.reloadFromStorage);
+    expect(settings.miniDesign, MiniPlayerDesign.floating);
+    expect([player.playPresses, player.nextPresses, player.previousPresses], [0, 0, 0]);
+  });
+
   testWidgets('P07 mini routes honor the per-theme choice', (t) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(390, 844);
+    addTearDown(t.view.reset);
     player.currentTrack = song;
     player.updateTransport(playing: false);
     for (final style in AppUiStyle.values) {
