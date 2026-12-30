@@ -11,7 +11,7 @@ Development branch: redesign/ios-integration. Base: reflect-ios-intel at 5380b57
 | P04 | Real QuickPickTile, MediaCard cover drafts and lyric rows in settings | Remaining preview controls and goldens |
 | P05 | Gallery, Home layouts, shared artwork frames, menus, sheets and contrast | Check all seven across routes, overlays and text scales |
 | P06 | Six collection header candidates | Routing, persistence, remaining identities and page coverage |
-| P07 | Player design, vinyl and seekbar choices with isolated draft | Eight designs, control editing and gestures |
+| P07 | Six Liquid portrait designs and ten shared seekbar styles | Visualizer, Lyrics Focus, mini players, controls, gestures and cross-style integration |
 | P08 | Home ordering, downloads, quick picks | Six configurable layouts and navigation |
 | P09 | Import dialog width fix only | Core library and playlist redesign |
 | P10 | Local lyric preview, draft, reset and RTL | Layouts, import/export and timing |
@@ -242,3 +242,7 @@ Baseline ce43ea0. Thin, Rounded, Dots and Segmented join the existing styles. Th
 Rollback 1952954. Minimal and Cassette share a sleeve component between the player design selector and the expanded Liquid player. Preserve legacy IDs, keep landscape fallback, and reuse transport and artwork swipe callbacks. Verification pending. Other player implementations, Visualizer and Lyrics Focus remain open.
 
 [bbcf254 Linux checks](https://github.com/iiihassanii/BeatBoss/actions/runs/52716043520) passed 100 focused, 345 full and 37 + 13 render checks. Reviewed eight [390 × 844 portrait screenshots](https://github.com/iiihassanii/BeatBoss/actions/runs/52716043520/artifacts/18225104382). The same artwork and cassette shell render in both views. The selector lacked the live base glow. Share the gradient and check an active switch with system Reduce Motion. The live player uses a test audio service. No device audio certification.
+
+### P07-04 switch verification
+
+[197927f](https://github.com/iiihassanii/BeatBoss/actions/runs/52716754523) passed 100 focused, 345 full tests and 37 + 13 render cases on Linux with analyzer warnings and infos nonfatal. Inspected 8 updated [preview and live captures](https://github.com/iiihassanii/BeatBoss/actions/runs/52716754523/artifacts/18225679787) among 218 PNGs. Dark and light cards now show the shared base gradient. Cassette reels advanced during playback and stopped when paused or motion was reduced. Switching Cassette to Minimal with the test service playing retained the same track, 102-second position and zero play/next/previous calls. The tests do not establish physical playback continuity or queue integrity on a device. The selector uses sample controls and static reels. Dynamic shaders, video, other app styles and landscape parity remain open. No phase sign-off or release.
