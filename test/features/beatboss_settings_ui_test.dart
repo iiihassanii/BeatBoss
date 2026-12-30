@@ -478,7 +478,13 @@ void main() {
         await settings.setUseDynamicPlayerColors(false);
         await settings.setVisualizerArtworkGradient(false);
       });
-      await phone(t, const PlayerControlsPage());
+      await phone(t, const SettingsScreen());
+      final menu = find.text('Player controls');
+      await t.ensureVisible(menu);
+      await t.pumpAndSettle();
+      await t.tap(menu);
+      await t.pumpAndSettle();
+      expect(find.byType(PlayerControlsPage), findsOneWidget);
       await t.tap(find.text('Reverse'));
       await t.pumpAndSettle();
       await t.fling(find.byType(ArtworkSwipeDeck), const Offset(-170, 0), 900);
@@ -502,15 +508,48 @@ void main() {
       expect(t.widget<PlayerShortcuts>(find.byType(PlayerShortcuts)).items, expected);
       expect(settings.extraControls, ExtraControl.defaults);
       await capture(t, 'controls-$mode-preview');
+      await t.runAsync(() async {
+        final applied = Completer<void>();
+        void changed() {
+          if (settings.trackSwipe == TrackSwipe.reverse && !applied.isCompleted) {
+            applied.complete();
+          }
+        }
+        settings.addListener(changed);
+        try {
+          await t.tap(find.text('Apply'));
+          await applied.future.timeout(const Duration(seconds: 3));
+        } finally {
+          settings.removeListener(changed);
+        }
+      });
+      await t.pumpAndSettle();
+      expect(find.byType(PlayerControlsPage), findsNothing);
+      await t.runAsync(settings.reloadFromStorage);
+      expect(settings.extraControls, expected);
+      expect(settings.trackSwipe, TrackSwipe.reverse);
+      await t.pumpAndSettle();
+      await t.tap(menu);
+      await t.pumpAndSettle();
       await t.tap(find.text('Reset'));
       await t.pumpAndSettle();
       expect(t.widget<PlayerShortcuts>(find.byType(PlayerShortcuts)).items, ExtraControl.defaults);
-      await t.runAsync(() => settings.setPlayerControls(expected, TrackSwipe.reverse));
+      await t.pageBack();
+      await t.pumpAndSettle();
+      expect(settings.extraControls, expected);
+      await t.pumpWidget(const SizedBox());
       await phone(t, Builder(builder: (ctx) => TextButton(
         onPressed: () => showLiquidExpandedPlayer(ctx), child: const Text('Open controls'))));
       await t.tap(find.text('Open controls'));
       await t.pumpAndSettle();
-      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+      final cover = find.descendant(of: find.byType(ArtworkSwipeDeck),
+          matching: find.byType(RawImage));
+      bool ready() => t.widgetList<RawImage>(cover).any((w) => w.image != null);
+      for (var i = 0; i < 35 && !ready(); i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+        await t.pump(const Duration(milliseconds: 30));
+      }
+      expect(ready(), isTrue);
       await t.pump(const Duration(milliseconds: 500));
       await t.pumpAndSettle();
       expect(t.widget<PlayerShortcuts>(find.byType(PlayerShortcuts)).items, expected);

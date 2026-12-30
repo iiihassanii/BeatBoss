@@ -278,3 +278,5 @@ Rollback e82976a. Five opt-in layouts share the same strip in the picker and pla
 Rollback ddc25cd. Add four optional Liquid portrait shortcuts, isolated drafts and per-theme persistence. Horizontal swipe choice applies to Liquid artwork decks and custom mobile mini strips. Existing defaults stay in place for unconfigured themes. The gesture demo uses the artwork deck with local callbacks. Verification pending.
 
 [e8e1af9](https://github.com/iiihassanii/BeatBoss/actions/runs/52753180759) exposed a fixture mismatch: the logical canvas was portrait but the physical test view reported landscape, leaving 26 pixels for the landscape controls. Align both to 390 × 844 for the portrait contract. Actual landscape redesign remains open.
+
+[04be3a3](https://github.com/iiihassanii/BeatBoss/actions/runs/52753687057) passed 113 focused, 358 full and 37 + 21 rendering cases. Inspected the four [control images](https://github.com/iiihassanii/BeatBoss/actions/runs/52753687057/artifacts/18242910565). Order matches. Live frame captured before cover decode. Require actual artwork, save via the Settings route, reload and discard a reset.
