@@ -303,33 +303,52 @@ class LocalLibraryService extends ChangeNotifier {
   Future<void> movePlaylistToFolder(String playlistId, String folderId) async {
     final folders = getFolders();
     final targetIdx = folders.indexWhere((f) => f.id == folderId);
-    if (targetIdx < 0) return;
+    if (targetIdx < 0 || _readLibrary(playlistId) == null) return;
 
+    final entries = getTopLevelPlaylistEntries();
+    var changed = false;
     for (var i = 0; i < folders.length; i++) {
       final f = folders[i];
-      if (f.id == folderId) {
-        if (!f.playlistIds.contains(playlistId)) {
-          folders[i] = PlaylistFolder(
-            id: f.id,
-            name: f.name,
-            coverPath: f.coverPath,
-            playlistIds: [...f.playlistIds, playlistId],
-          );
+      final ids = <String>[];
+      var included = false;
+      for (final id in f.playlistIds) {
+        if (id != playlistId) {
+          ids.add(id);
+        } else if (i == targetIdx && !included) {
+          ids.add(id);
+          included = true;
         }
-      } else if (f.playlistIds.contains(playlistId)) {
-        folders[i] = PlaylistFolder(
-          id: f.id,
-          name: f.name,
-          coverPath: f.coverPath,
-          playlistIds: f.playlistIds.where((id) => id != playlistId).toList(),
-        );
+      }
+      if (i == targetIdx && !included) ids.add(playlistId);
+      if (listEquals(ids, f.playlistIds)) continue;
+      changed = true;
+      folders[i] = PlaylistFolder(
+        id: f.id,
+        name: f.name,
+        coverPath: f.coverPath,
+        playlistIds: ids,
+      );
+    }
+    if (!changed) return;
+    folders.removeWhere((f) => f.playlistIds.isEmpty);
+
+    // Resolve the visible rows before persisting, so the final member
+    // leaving a folder also removes its row from legacy saved orders.
+    final surviving = folders.map((f) => f.id).toSet();
+    final order = <String>[];
+    for (final row in entries) {
+      if (row.isFolder) {
+        final id = row.folder!.id;
+        if (surviving.contains(id)) order.add(id);
+      } else if (row.playlist!.id != playlistId) {
+        order.add(row.playlist!.id);
       }
     }
-    folders.removeWhere((f) => f.playlistIds.isEmpty);
-    await _saveFolders(folders);
-
-    final order = _getRawOrder()..remove(playlistId);
-    await _saveRawOrder(order);
+    if (!order.contains(folderId)) order.add(folderId);
+    await _metaBox.putAll({
+      _foldersMetaKey: folders.map((folder) => folder.toJson()).toList(),
+      _orderMetaKey: order,
+    });
     notifyListeners();
   }
 

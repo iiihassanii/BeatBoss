@@ -120,4 +120,62 @@ void main() {
     expect(restored.getFolders().single.playlistIds, ['a', 'b']);
     expect(restored.getLibraries(), hasLength(6));
   });
+
+  test('P09 playlist moves preserve one owner and drop empty folder rows',
+      () async {
+    final root = await Directory.systemTemp.createTemp('beatboss-move-');
+    addTearDown(() async {
+      await Hive.close();
+      await root.delete(recursive: true);
+    });
+    Hive.init(root.path);
+    final meta = await Hive.openBox('local_libraries_meta');
+    for (final id in ['a', 'b', 'c', 'd', 'e']) {
+      await meta.put(id, {'name': id});
+    }
+    await meta.put('__playlist_folders__', [
+      {
+        'id': 'source',
+        'name': 'Source',
+        'playlistIds': ['a'],
+      },
+      {
+        'id': 'target',
+        'name': 'Target',
+        'coverPath': 'folder.png',
+        'playlistIds': ['c', 'b'],
+      },
+    ]);
+    await meta.put('__playlist_order__', ['e', 'source', 'target', 'd', 'd']);
+    final library = LocalLibraryService();
+    await library.init();
+    var events = 0;
+    library.addListener(() => events++);
+
+    await library.movePlaylistToFolder('deleted', 'target');
+    await library.movePlaylistToFolder('a', 'missing');
+    expect(events, 0);
+    await library.movePlaylistToFolder('a', 'target');
+    expect(meta.get('__playlist_order__'), ['e', 'target', 'd']);
+    await library.movePlaylistToFolder('d', 'target');
+    await library.movePlaylistToFolder('a', 'target');
+    expect(events, 2);
+    expect(meta.get('__playlist_order__'), ['e', 'target']);
+    library.dispose();
+    await Hive.close();
+
+    Hive.init(root.path);
+    final restored = LocalLibraryService();
+    addTearDown(restored.dispose);
+    await restored.init();
+    final folder = restored.getFolders().single;
+    expect(folder.id, 'target');
+    expect(folder.coverPath, 'folder.png');
+    expect(folder.playlistIds, ['c', 'b', 'a', 'd']);
+    final rows = restored.getTopLevelPlaylistEntries();
+    expect(rows, hasLength(2));
+    expect(rows.first.playlist!.id, 'e');
+    expect(rows.last.folder!.id, 'target');
+    expect(restored.getLibraries(), hasLength(5));
+  });
 }
