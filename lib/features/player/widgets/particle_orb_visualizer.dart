@@ -42,6 +42,7 @@ class ParticleOrbVisualizer extends StatefulWidget {
     required this.colors,
     required this.motionPreset,
     this.sourceKey,
+    this.lightSurface = false,
   });
 
   final Stream<double> levels;
@@ -49,6 +50,7 @@ class ParticleOrbVisualizer extends StatefulWidget {
   final List<Color> colors;
   final AudioMotionPreset motionPreset;
   final Object? sourceKey;
+  final bool lightSurface;
 
   @override
   State<ParticleOrbVisualizer> createState() => _ParticleOrbVisualizerState();
@@ -162,6 +164,7 @@ class _ParticleOrbVisualizerState extends State<ParticleOrbVisualizer>
             child: CustomPaint(
               painter: _ParticleOrbPainter(
                 scene: _scene,
+                lightSurface: widget.lightSurface,
                 accent: accent,
                 secondary: secondary,
                 reduced: _reduced,
@@ -209,6 +212,7 @@ class _OrbDot {
 class _ParticleOrbPainter extends CustomPainter {
   _ParticleOrbPainter({
     required this.scene,
+    required this.lightSurface,
     required this.accent,
     required this.secondary,
     required this.reduced,
@@ -216,6 +220,7 @@ class _ParticleOrbPainter extends CustomPainter {
     required this.pointer,
   }) : super(repaint: scene);
 
+  final bool lightSurface;
   static const _count = 480;
   final _dots = List.generate(_count, (i) {
     final y = 1 - 2 * (i + 0.5) / _count;
@@ -279,8 +284,9 @@ class _ParticleOrbPainter extends CustomPainter {
     }
 
     _dots.sort((a, b) => a.depth.compareTo(b.depth));
-    final resting = Color.lerp(accent, Colors.white, 0.67)!;
-    final front = Color.lerp(secondary, Colors.white, 0.22)!;
+    final ink = lightSurface ? const Color(0xff041720) : Colors.white;
+    final resting = Color.lerp(accent, ink, 0.67)!;
+    final front = Color.lerp(secondary, ink, 0.22)!;
     for (final dot in _dots) {
       final depth = ((dot.depth + 1.28) / 2.56).clamp(0.0, 1.0);
       final color =
@@ -296,6 +302,7 @@ class _ParticleOrbPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ParticleOrbPainter old) =>
+      old.lightSurface != lightSurface ||
       old.accent != accent ||
       old.secondary != secondary ||
       old.reduced != reduced ||

@@ -47,6 +47,7 @@ class FocusPanel extends StatelessWidget {
           child: AudioVisualizerView(
             key: ValueKey((style, staticFrame)),
             preview: staticFrame,
+            lightSurface: !dark,
             styleOverride: style,
             colors: [Theme.of(context).colorScheme.primary, ink],
           ),

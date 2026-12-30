@@ -1500,6 +1500,8 @@ void main() {
       await t.runAsync(() => settings.setPlayerDesign(PlayerDesign.visualizer));
       await t.pumpAndSettle();
       expect(find.byType(ParticleOrbVisualizer), findsOneWidget);
+      expect(t.widget<ParticleOrbVisualizer>(find.byType(ParticleOrbVisualizer)).lightSurface,
+          mode == 'light');
       await capture(t, 'focus-visualizer-$mode-live');
       player.updateTransport(playing: true);
       await t.pump();
@@ -1543,6 +1545,16 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
   }
+
+  test('P07 focus profile IDs round trip without overwriting another style', () async {
+    await settings.setPlayerDesign(PlayerDesign.visualizer);
+    await settings.setUiStyle(AppUiStyle.aurora);
+    await settings.setPlayerDesign(PlayerDesign.lyricsFocus);
+    await settings.reloadFromStorage();
+    expect(settings.playerDesign, PlayerDesign.lyricsFocus);
+    await settings.setUiStyle(AppUiStyle.liquid);
+    expect(settings.playerDesign, PlayerDesign.visualizer);
+  });
 
   test('P07 sleeve design persistence is independent per theme', () async {
     await settings.setPlayerDesign(PlayerDesign.cassette);

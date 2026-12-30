@@ -11,7 +11,7 @@ Development branch: redesign/ios-integration. Base: reflect-ios-intel at 5380b57
 | P04 | Real QuickPickTile, MediaCard cover drafts and lyric rows in settings | Remaining preview controls and goldens |
 | P05 | Gallery, Home layouts, shared artwork frames, menus, sheets and contrast | Check all seven across routes, overlays and text scales |
 | P06 | Six collection header candidates | Routing, persistence, remaining identities and page coverage |
-| P07 | Six Liquid portrait designs and ten shared seekbar styles | Visualizer, Lyrics Focus, mini players, controls, gestures and cross-style integration |
+| P07 | Eight Liquid portrait designs and ten shared seekbar styles | Mini players, controls, gestures and cross-style integration |
 | P08 | Home ordering, downloads, quick picks | Six configurable layouts and navigation |
 | P09 | Import dialog width fix only | Core library and playlist redesign |
 | P10 | Local lyric preview, draft, reset and RTL | Layouts, import/export and timing |
@@ -250,3 +250,5 @@ Rollback 1952954. Minimal and Cassette share a sleeve component between the play
 ### P07-01 Visualizer and Lyrics Focus
 
 Rollback aebd6c0. Two additional portrait Liquid choices use the existing audio visualizer and player lyric state. Settings previews use a resting renderer and sample lyrics. Test active/paused rendering, missing data, timed and untimed lines and transport isolation. Verification pending.
+
+[2c6f19c Linux CI](https://github.com/iiihassanii/BeatBoss/actions/runs/52720156410) passed 102 focused, 347 full tests and 37 + 15 rendering cases. Reviewed eight [dark and light focus captures](https://github.com/iiihassanii/BeatBoss/actions/runs/52720156410/artifacts/18229035144). The default Particle Orb was hard to see on the light surface. Opt in to dark ink for this surface and verify stored IDs across theme switches. No other visualizer defaults changed.

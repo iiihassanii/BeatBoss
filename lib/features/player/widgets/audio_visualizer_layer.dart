@@ -30,6 +30,7 @@ class AudioVisualizerView extends StatefulWidget {
   final AudioMotionPreset motionPreset;
   final bool showWhenOff;
   final bool preview;
+  final bool lightSurface;
 
   const AudioVisualizerView({
     super.key,
@@ -41,6 +42,7 @@ class AudioVisualizerView extends StatefulWidget {
     this.motionPreset = AudioMotionPreset.music,
     this.showWhenOff = false,
     this.preview = false,
+    this.lightSurface = false,
   });
 
   static const List<VisualizerStyleOption> styles = [
@@ -324,6 +326,7 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
               artwork: widget.voiceOrbCoverPalette,
             )
           : ParticleOrbVisualizer(
+              lightSurface: widget.lightSurface,
               levels: widget.preview ? const Stream<double>.empty()
                   : _levelsFrom(context.read<AudioPlayerService>().pcmStream),
               mode: mode,
