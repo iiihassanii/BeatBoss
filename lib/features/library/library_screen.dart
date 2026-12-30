@@ -40,6 +40,17 @@ import '../shared/addon_detail_screen.dart';
 import '../../core/services/stream_cache_service.dart';
 import 'cache_screen.dart';
 
+enum _PlaylistSort {
+  original('Playlist order', 'ترتيب القائمة'),
+  title('Title', 'العنوان'),
+  artist('Artist', 'الفنان'),
+  album('Album', 'الألبوم'),
+  duration('Duration', 'المدة');
+
+  const _PlaylistSort(this.label, this.arabic);
+  final String label, arabic;
+}
+
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key, this.openLocalPlaylistId});
 
@@ -60,6 +71,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
   LocalFolderEntry? _selectedLocalFolder;
   MusicLibrary? _selectedLibrary;
   List<Track>? _libraryTracks;
+  final _playlistQuery = TextEditingController();
+  bool _searchingPlaylist = false;
+  _PlaylistSort _playlistSort = _PlaylistSort.original;
   bool _isLocalSelected = false;
   bool _reorderingHub = false;
   bool _reorderingPlaylists = false;
@@ -81,6 +95,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   @override
   void dispose() {
+    _playlistQuery.dispose();
     // Safely remove listener - if we have access to context here, it's usually okay,
     // but we check mounted to be sure.
     try {
@@ -135,6 +150,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   Future<void> _loadLibraryTracks(MusicLibrary library, bool isLocal) async {
     setState(() {
+      _searchingPlaylist = false;
       _selectedLibrary = library;
       _isLocalSelected = isLocal;
       _libraryTracks = null;
@@ -193,6 +209,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   void _goBack() {
     if (!mounted) return;
+    if (_searchingPlaylist) {
+      setState(() => _searchingPlaylist = false);
+      return;
+    }
     if (_selectedLibrary != null) {
       final wasAddon = !_isLocalSelected;
       setState(() {
@@ -2857,6 +2877,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final liquid = settings.uiStyle == AppUiStyle.liquid;
     final hasTracks = tracks != null && tracks.isNotEmpty;
     final s = AppStrings.of(context);
+    if (local && hasTracks && _searchingPlaylist) {
+      return _playlistMatches(library, tracks, liquid, onRemove);
+    }
     final totalSecs = tracks?.fold<int>(
             0,
             (sum, t) =>
@@ -2982,6 +3005,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       ),
                     ],
                   ),
+                ),
+              if (local && hasTracks)
+                IconButton(
+                  tooltip: rtl ? 'بحث في القائمة' : 'Search playlist',
+                  icon: const Icon(Icons.search_rounded),
+                  onPressed: () {
+                    _playlistQuery.clear();
+                    setState(() {
+                      _playlistSort = _PlaylistSort.original;
+                      _searchingPlaylist = true;
+                    });
+                  },
                 ),
               if (hasTracks)
                 IconButton(
@@ -3125,6 +3160,113 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _playlistMatches(MusicLibrary library, List<Track> source,
+      bool liquid, ValueChanged<int> onRemove) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final player = context.read<AudioPlayerService>();
+    final query = _playlistQuery.text.trim().toLowerCase();
+    final words = query.split(RegExp(r'\s+'));
+    final rows = source.indexed.where((entry) {
+      if (query.isEmpty) return true;
+      final track = entry.$2;
+      final text = [track.title, track.artist, track.albumTitle ?? '']
+          .join(' ').toLowerCase();
+      return words.every((word) => text.contains(word));
+    }).toList();
+    if (_playlistSort != _PlaylistSort.original) {
+      int seconds(Track track) {
+        final value = track.duration ?? 0;
+        return value > 10000 ? value ~/ 1000 : value;
+      }
+
+      rows.sort((left, right) {
+        final a = left.$2;
+        final b = right.$2;
+        final comparison = switch (_playlistSort) {
+          _PlaylistSort.title => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+          _PlaylistSort.artist => a.artist.toLowerCase().compareTo(b.artist.toLowerCase()),
+          _PlaylistSort.album => (a.albumTitle ?? '').toLowerCase()
+              .compareTo((b.albumTitle ?? '').toLowerCase()),
+          _PlaylistSort.duration => seconds(a).compareTo(seconds(b)),
+          _PlaylistSort.original => 0,
+        };
+        return comparison == 0 ? left.$1.compareTo(right.$1) : comparison;
+      });
+    }
+    final matches = rows.map((entry) => entry.$2).toList();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Column(children: [
+        Row(children: [
+          BackButton(onPressed: () => setState(() => _searchingPlaylist = false)),
+          Expanded(child: TextField(
+            controller: _playlistQuery,
+            autofocus: true,
+            textInputAction: TextInputAction.search,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: rtl ? 'بحث في القائمة' : 'Search playlist',
+              suffixIcon: _playlistQuery.text.isEmpty ? null : IconButton(
+                icon: const Icon(Icons.clear_rounded),
+                tooltip: rtl ? 'مسح البحث' : 'Clear search',
+                onPressed: () => setState(_playlistQuery.clear),
+              ),
+            ),
+          )),
+        ]),
+        Row(children: [
+          Expanded(child: Semantics(
+            liveRegion: true,
+            child: Text(rtl ? 'عدد الأغاني: ${rows.length}'
+                : AppStrings.of(context).nSongs(rows.length)),
+          )),
+          Flexible(child: PopupMenuButton<_PlaylistSort>(
+            tooltip: rtl ? 'ترتيب النتائج' : 'Sort results',
+            initialValue: _playlistSort,
+            onSelected: (sort) => setState(() => _playlistSort = sort),
+            itemBuilder: (_) => [
+              for (final sort in _PlaylistSort.values)
+                CheckedPopupMenuItem(
+                  value: sort,
+                  checked: _playlistSort == sort,
+                  child: Text(rtl ? sort.arabic : sort.label),
+                ),
+            ],
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.sort_rounded, size: 20),
+                const SizedBox(width: 6),
+                Flexible(child: Text(rtl ? _playlistSort.arabic : _playlistSort.label,
+                    maxLines: 1, overflow: TextOverflow.ellipsis)),
+              ]),
+            ),
+          )),
+        ]),
+        Expanded(child: matches.isEmpty
+            ? Center(child: Text(rtl ? 'لا توجد نتائج' : 'No matching songs'))
+            : ListView.builder(
+                key: ValueKey((query, _playlistSort)),
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: liquid && widget.openLocalPlaylistId == null
+                    ? EdgeInsets.only(bottom: LiquidGlassTheme.scrollBottomClearance(
+                        context, base: 4))
+                    : null,
+                itemCount: matches.length,
+                itemBuilder: (_, index) => TrackListTile(
+                  track: matches[index],
+                  tracks: matches,
+                  index: index,
+                  libraryId: library.id,
+                  liquidPlaylistRow: liquid,
+                  onPlay: () => player.playAll(matches, startIndex: index),
+                  onRemove: () => onRemove(rows[index].$1),
+                ),
+              )),
+      ]),
     );
   }
 
@@ -3377,7 +3519,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   void _removeTrackFromLibrary(int index) async {
-    final track = _libraryTracks![index];
+    final original = _libraryTracks!;
+    final track = original[index];
     final s = AppStrings.of(context);
     bool success = false;
 
@@ -3391,9 +3534,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
           _selectedLibrary!.id, track.id);
     }
 
-    if (success && mounted) {
+    if (success && mounted && identical(original, _libraryTracks)) {
       setState(() {
-        _libraryTracks!.removeAt(index);
+        original.removeWhere((item) => item.id == track.id);
+        if (original.isEmpty) _searchingPlaylist = false;
       });
       AppToast.show(context, s.removedFromLibrary(track.title));
     }
