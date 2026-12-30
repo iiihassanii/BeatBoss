@@ -1,3 +1,4 @@
+import '../models/mobile_navigation.dart';
 import '../models/home_layout.dart';
 import '../models/start_page.dart';
 import '../models/offline_layout.dart';
@@ -228,6 +229,14 @@ class SettingsService extends ChangeNotifier {
 
   Future<void> setKaraokeLyrics(bool value) async {
     await _box.put(_keyKaraokeLyrics, value);
+    notifyListeners();
+  }
+
+  static const _navigation = 'mobile_navigation_v1';
+  MobileNavigation get mobileNavigation => MobileNavigation.parse(
+      _initialized ? _box.get(_navigation) : null);
+  Future<void> setMobileNavigation(MobileNavigation config) async {
+    await _box.put(_navigation, config.encoded);
     notifyListeners();
   }
 
@@ -764,6 +773,7 @@ class SettingsService extends ChangeNotifier {
         _keyAccentColor: style.defaultAccent.toARGB32(),
         _keyLiquidDockTint: 0.0,
         _keyCardRadius: 12.0,
+        _navigation: const MobileNavigation().encoded,
         _homeLayout: HomeLayout.theme.id,
         _startPage: StartPage.home.id,
         _smallOfflineCards: false,

@@ -1,3 +1,4 @@
+import 'navigation_picker.dart';
 import 'home_layout_picker.dart';
 import 'start_page_picker.dart';
 import 'home_downloads_page.dart';
@@ -233,6 +234,13 @@ class SettingsScreen extends StatelessWidget {
                           Localizations.localeOf(context).languageCode == 'ar'
                               ? settings.homeLayout.arabic : settings.homeLayout.label,
                           const HomeLayoutPicker()),
+                      if (mobile)
+                        row(Icons.view_week_outlined, const Color(0xFF526AA7),
+                            Localizations.localeOf(context).languageCode == 'ar'
+                                ? 'شريط التنقل' : 'Navigation bar',
+                            Localizations.localeOf(context).languageCode == 'ar'
+                                ? settings.mobileNavigation.style.ar : settings.mobileNavigation.style.label,
+                            const NavigationPicker()),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -529,6 +537,9 @@ class _SettingsSearchState extends State<_SettingsSearch> {
       (arabic ? 'تخطيط الرئيسية' : 'Home layout', current,
           'home layout editorial compact bento minimal immersive dashboard تخطيط الرئيسية',
           const HomeLayoutPicker()),
+      if (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android)
+        (arabic ? 'شريط التنقل' : 'Navigation bar', current,
+          'dock navigation bar tabs تبويبات تنقل', const NavigationPicker()),
       (s.lyrics, current, 'lyrics karaoke كلمات كاريوكي', const LyricsAppearancePage()),
       (s.seekbarStyle, current, 'seekbar موجة شريط التقدم',
           const _AppearanceSettingsPage(advanced: true)),

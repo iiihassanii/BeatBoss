@@ -44,7 +44,7 @@ class _StartPagePickerState extends State<StartPagePicker> {
         Text(ar ? 'اختر الصفحة التي تفتح عند تشغيل التطبيق بهذا الثيم.'
             : 'Choose where BeatBoss opens next time you launch it with this theme.'),
         const SizedBox(height: 20),
-        for (final page in StartPage.values)
+        for (final page in settings.mobileNavigation.tabs)
           Padding(padding: const EdgeInsets.only(bottom: 8), child: ListTile(
             key: ValueKey('start-${page.id}'),
             selected: page == selected,

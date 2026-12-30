@@ -1,3 +1,5 @@
+import '../core/models/mobile_navigation.dart';
+import 'shared/mobile_dock.dart';
 import 'package:flutter/foundation.dart'; // kIsWeb
 import 'shared/beatboss_motion.dart';
 import '../core/utils/platform_helper.dart'; // compile-time conditional
@@ -59,7 +61,8 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
-    _selectedIndex = context.read<SettingsService>().startPage.resolve(const [0, 1, 3, 2]);
+    final prefs = context.read<SettingsService>();
+    _selectedIndex = prefs.startPage.resolve(prefs.mobileNavigation.screens);
     _appFocusNode = FocusNode();
     _requestNotificationPermission();
     _noticeSub = context.read<AddonService>().onNotice.listen((event) {
@@ -195,6 +198,8 @@ class _AppShellState extends State<AppShell> {
         (settings.uiStyle == AppUiStyle.outlinePop &&
          ReferenceTheme.usesPhoneDock(Theme.of(context).platform, size));
 
+    final customDock = isMobile && settings.mobileNavigation.style != DockStyle.theme;
+    final liquidDock = isMobile && settings.uiStyle == AppUiStyle.liquid && !customDock;
     return Focus(
       focusNode: _appFocusNode,
       autofocus: true,
@@ -243,7 +248,7 @@ class _AppShellState extends State<AppShell> {
             _handleBack();
           },
           child: Scaffold(
-            extendBody: isMobile && settings.uiStyle == AppUiStyle.liquid,
+            extendBody: liquidDock,
             backgroundColor: isMobile &&
                     settings.uiStyle == AppUiStyle.outlinePop &&
                     _selectedIndex == 1
@@ -264,7 +269,7 @@ class _AppShellState extends State<AppShell> {
                           : _buildDesktopLayout(isDark),
                     ),
                     // Player bar at bottom - sits flush (Liquid mobile uses dynamic dock)
-                    if (!(isMobile && settings.uiStyle == AppUiStyle.liquid))
+                    if (!liquidDock)
                       PlayerBar(avoidBottomInset: !isMobile),
                   ],
                 ),
@@ -272,7 +277,7 @@ class _AppShellState extends State<AppShell> {
                 _buildBackgroundImportOverlay(),
                 // Liquid Glass mobile dock floats in Stack so its collapse/expand
                 // animation never mutates Scaffold bottom inset or interrupts scroll.
-                if (isMobile && settings.uiStyle == AppUiStyle.liquid)
+                if (liquidDock)
                   Positioned(
                     left: 0,
                     right: 0,
@@ -283,7 +288,7 @@ class _AppShellState extends State<AppShell> {
             ),
             // Bottom nav for non-Liquid mobile only
             bottomNavigationBar:
-                (isMobile && settings.uiStyle != AppUiStyle.liquid)
+                (isMobile && !liquidDock)
                     ? _buildBottomNav(isDark)
                     : null,
           ),
@@ -865,6 +870,11 @@ class _AppShellState extends State<AppShell> {
   Widget? _buildBottomNav(bool isDark) {
     final uiStyle = context.select<SettingsService, AppUiStyle>((s) => s.uiStyle);
     final activeIndex = _selectedIndex > 3 ? 0 : _selectedIndex;
+    final nav = context.read<SettingsService>().mobileNavigation;
+    if (nav.style != DockStyle.theme) {
+      return SafeArea(top: false, child: MobileDock(
+        config: nav, active: _selectedIndex, onTap: _onNavTap));
+    }
     // Keep the nav items clear of the system navigation bar (gesture pill or
     // 3-button bar) when the app is drawn edge-to-edge.
     final viewBottom = MediaQuery.viewPaddingOf(context).bottom;
