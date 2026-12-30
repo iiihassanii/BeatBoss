@@ -314,3 +314,12 @@ Rollback ddc25cd. Add four optional Liquid portrait shortcuts, isolated drafts a
 - P10-04 All seven styles passed untimed vs explicit-zero seek and selection/cancel checks.
 - P11-01 All 17 legacy IDs including off round-trip. Temporary Particle Orb restores previous choice. This verifies persistence only.
 - Remaining gates include other layouts, real iPhone/Xcode, VoiceOver, native playback, device energy measurements and P19 Arabic font review. No phase sign-off, merge or release.
+
+### P07–P11 follow-up · rollback f7fda5c
+
+- P07-03 Pin the actual controls preview when vertical space allows. Tap labels to toggle. Keep a scrollable layout at large scales and on short screens.
+- P08-02 Resolve Home offline cards by index beyond the first 16 in both shelves, preserving selection and full queue.
+- P09-03 Disband folders in resolved display order, accounting for incomplete legacy ordering.
+- P10-02 Reset selection and auto-scroll anchors on lyric source replacement for the same track.
+- P11-04 Stop PCM subscriptions, detach renderers and cancel the inactivity timer when TickerMode is disabled. This scope excludes arbitrary offscreen widgets outside a disabled ticker subtree.
+- Await CI and image review. No release or phase closure.

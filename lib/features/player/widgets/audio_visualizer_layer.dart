@@ -269,6 +269,14 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
   @override
   Widget build(BuildContext context) {
     if (kIsWeb) return const SizedBox.shrink();
+    // A covered route or disabled tab can remain mounted indefinitely.
+    // Drop the renderer as well as its PCM feed until it becomes visible.
+    if (!TickerMode.of(context)) {
+      _stopListening();
+      _orbSource = null;
+      _orbLevels = null;
+      return SizedBox(height: widget.height, width: double.infinity);
+    }
     if (widget.preview && _pcmSub != null) _stopListening();
     var styleId = widget.styleOverride ??
         context.select<SettingsService, String>((s) => s.visualizerStyle);

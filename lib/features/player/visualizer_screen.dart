@@ -35,6 +35,7 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
   bool _isOsFullscreen = false;
   bool _backdropMenuOpen = false;
   Timer? _inactivityTimer;
+  bool _visible = false;
 
   bool get _isDesktop =>
       !kIsWeb &&
@@ -50,12 +51,21 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
         if (mounted) setState(() => _isOsFullscreen = fs);
       }));
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.of(context);
+    if (_visible == visible) return;
+    _visible = visible;
+    if (visible) _chromeVisible = true;
     _resetInactivityTimer();
   }
 
   void _resetInactivityTimer() {
     _inactivityTimer?.cancel();
-    if (_backdropMenuOpen) return;
+    if (!_visible || _backdropMenuOpen) return;
     _inactivityTimer = Timer(const Duration(seconds: 5), () {
       if (mounted && _chromeVisible) {
         setState(() => _chromeVisible = false);

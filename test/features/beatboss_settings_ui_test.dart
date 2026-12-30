@@ -67,7 +67,7 @@ class _Player extends ChangeNotifier implements AudioPlayerService {
   @override
   Duration get duration => const Duration(seconds: 240);
   @override
-  final Stream<PcmFrame> pcmStream = const Stream.empty();
+  Stream<PcmFrame> pcmStream = const Stream.empty();
   @override
   List<LyricLine> lyrics = [];
   @override
@@ -461,6 +461,27 @@ void main() {
       await capture(t, 'pinned-$mode');
     });
   }
+
+  testWidgets('P11 lifecycle releases PCM under muted routes and resumes', (t) async {
+    final feed = StreamController<PcmFrame>.broadcast();
+    player.pcmStream = feed.stream;
+    addTearDown(feed.close);
+    final visible = ValueNotifier(true);
+    addTearDown(visible.dispose);
+    await phone(t, ValueListenableBuilder<bool>(
+      valueListenable: visible,
+      builder: (_, active, child) => TickerMode(enabled: active, child: child!),
+      child: const AudioVisualizerView(styleOverride: 'bars', height: 100),
+    ), settle: false);
+    expect(feed.hasListener, isTrue);
+    for (final enabled in [false, true, false, true]) {
+      visible.value = enabled;
+      await t.pump();
+      expect(feed.hasListener, enabled);
+    }
+    await t.pumpWidget(const SizedBox());
+    expect(feed.hasListener, isFalse);
+  });
 
   test('P11 legacy IDs survive reload and temporary Particle Orb override', () async {
     const legacy = {
