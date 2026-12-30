@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../core/services/imported_lyrics.dart';
 import '../../core/services/local_library_service.dart';
 import 'local_match.dart';
+import 'search_layout.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -19,7 +20,6 @@ import '../../core/services/audio_player_service.dart';
 import '../../core/services/settings_service.dart';
 import '../../core/models/models.dart';
 import '../../core/models/addon_models.dart';
-import '../shared/track_list_tile.dart';
 import '../shared/track_menu.dart';
 import '../import/playlist_import_dialog.dart';
 import '../../core/services/history_service.dart';
@@ -372,6 +372,27 @@ class SearchScreenState extends State<SearchScreen> {
               Flexible(child: _buildAddonSelector(context, addonService, isDark))
             else
               const Spacer(),
+            IconButton(
+              key: const Key('search-layout'),
+              tooltip: Localizations.localeOf(context).languageCode == 'ar'
+                  ? 'تصميم نتائج البحث' : 'Search result layout',
+              icon: const Icon(Icons.view_quilt_outlined),
+              onPressed: () async {
+                _focusNode.unfocus();
+                final style = settings.uiStyle;
+                final picked = await pickSearchLayout(
+                  context,
+                  SearchLayout.from(settings.searchLayout),
+                  LocalMatch.merge([
+                    ..._local,
+                    if (_results != null) ..._results!.tracks.map(_mapToAddonTrack),
+                  ]),
+                  wideClassic: style == AppUiStyle.aurora,
+                );
+                if (!mounted || picked == null || settings.uiStyle != style) return;
+                settings.setSearchLayout(picked.name);
+              },
+            ),
             if (_scope != _Scope.lyrics)
             IconButton(
               key: const Key('private-search'),
@@ -859,9 +880,10 @@ class SearchScreenState extends State<SearchScreen> {
       return _buildMornyeSearchResults(isDark, allMappedTracks);
     }
 
-    // Split tracks into Top 3 and More
-    final topTracks = allMappedTracks.take(3).toList();
-    final moreTracks = allMappedTracks.length > 3 ? allMappedTracks.sublist(3) : <Track>[];
+    final layout = SearchLayout.from(context.read<SettingsService>().searchLayout);
+    final firstCount = layout == SearchLayout.grid ? 4 : 3;
+    final topTracks = allMappedTracks.take(firstCount).toList();
+    final moreCount = allMappedTracks.length - topTracks.length;
 
     return SilkyScroll(
       builder: (context, controller, physics, _) => CustomScrollView(
@@ -876,18 +898,10 @@ class SearchScreenState extends State<SearchScreen> {
               child: Text(AppStrings.of(context).topResults, style: _sectionStyle(isDark)),
             ),
           ),
-          SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                return TrackListTile(
-                  track: topTracks[index],
-                  tracks: allMappedTracks, // Pass full list for contiguous playback
-                  index: index,
-                  showInfoText: true,
-                );
-              },
-              childCount: topTracks.length,
-            ),
+          SearchTrackSliver(
+            layout: layout,
+            tracks: allMappedTracks,
+            count: topTracks.length,
           ),
           const SliverToBoxAdapter(child: SizedBox(height: 25)),
         ],
@@ -993,25 +1007,18 @@ class SearchScreenState extends State<SearchScreen> {
         ],
 
         // 5. More Tracks
-        if (moreTracks.isNotEmpty) ...[
+        if (moreCount > 0) ...[
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Text(AppStrings.of(context).moreTracks, style: _sectionStyle(isDark)),
             ),
           ),
-          SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                return TrackListTile(
-                  track: moreTracks[index],
-                  tracks: allMappedTracks, // Pass full list
-                  index: index + 3, // Offset index for proper queue position
-                  showInfoText: true,
-                );
-              },
-              childCount: moreTracks.length,
-            ),
+          SearchTrackSliver(
+            layout: layout,
+            tracks: allMappedTracks,
+            start: topTracks.length,
+            count: moreCount,
           ),
         ],
         if (context.read<SettingsService>().uiStyle == AppUiStyle.liquid)
@@ -1139,34 +1146,12 @@ class SearchScreenState extends State<SearchScreen> {
                       ),
                     ),
                   ),
-                  SliverToBoxAdapter(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final cols = constraints.maxWidth >= 720 ? 2 : 1;
-                        const gap = 10.0;
-                        final w =
-                            (constraints.maxWidth - gap * (cols - 1)) / cols;
-                        final list = _searchFilter == 'tracks'
-                            ? allMappedTracks
-                            : allMappedTracks.take(6).toList();
-                        return Wrap(
-                          spacing: gap,
-                          runSpacing: gap,
-                          children: [
-                            for (int i = 0; i < list.length; i++)
-                              SizedBox(
-                                width: w,
-                                child: TrackListTile(
-                                  track: list[i],
-                                  tracks: allMappedTracks,
-                                  index: i,
-                                  showInfoText: true,
-                                ),
-                              ),
-                          ],
-                        );
-                      },
-                    ),
+                  SearchTrackSliver(
+                    layout: SearchLayout.from(context.read<SettingsService>().searchLayout),
+                    tracks: allMappedTracks,
+                    wideClassic: true,
+                    count: _searchFilter == 'tracks'
+                        ? allMappedTracks.length : allMappedTracks.take(6).length,
                   ),
                   const SliverToBoxAdapter(child: SizedBox(height: 24)),
                 ],
@@ -1284,18 +1269,11 @@ class SearchScreenState extends State<SearchScreen> {
                       ),
                     ),
                   ),
-                  SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) => TrackListTile(
-                        track: allMappedTracks[index],
-                        tracks: allMappedTracks,
-                        index: index,
-                        showInfoText: true,
-                      ),
-                      childCount: _searchFilter == 'tracks'
-                          ? allMappedTracks.length
-                          : allMappedTracks.take(5).length,
-                    ),
+                  SearchTrackSliver(
+                    layout: SearchLayout.from(context.read<SettingsService>().searchLayout),
+                    tracks: allMappedTracks,
+                    count: _searchFilter == 'tracks'
+                        ? allMappedTracks.length : allMappedTracks.take(5).length,
                   ),
                   const SliverToBoxAdapter(child: SizedBox(height: 26)),
                 ],

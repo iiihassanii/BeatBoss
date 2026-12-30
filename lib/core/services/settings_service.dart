@@ -246,6 +246,20 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const _searchLayout = 'search_layout_v1';
+  static const _searchLayoutOptions = ['classic','minimal','grid','editorial'];
+
+  String get searchLayout {
+    final value = _hubString(_searchLayout);
+    return _searchLayoutOptions.contains(value) ? value : 'classic';
+  }
+
+  Future<void> setSearchLayout(String id) async {
+    if (!_searchLayoutOptions.contains(id)) return;
+    await _box.put(_searchLayout, id);
+    notifyListeners();
+  }
+
   static const _hubLayout = 'library_layout_v1';
   static const _hubColumns = 'library_columns_v1';
   static const _hubSpacing = 'library_spacing_v1';
@@ -867,6 +881,7 @@ class SettingsService extends ChangeNotifier {
         _tempo: 1.0,
     _strength: 'selection',
     _queueLayout: 'classic',
+    _searchLayout: 'classic',
     _hubLayout: 'theme',
         _hubColumns: '2',
         _hubSpacing: '12',
