@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import '../../core/services/local_library_service.dart';
+import 'local_match.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -22,6 +26,8 @@ import 'package:silky_scroll/silky_scroll.dart';
 import '../shared/addon_detail_screen.dart';
 import '../shared/horizontal_scroll_wrapper.dart';
 
+enum _Scope { all, library, downloads, provider }
+
 /// Search Screen - searches active addon and displays unified results
 class SearchScreen extends StatefulWidget {
   final Function(int)? onNavigate;
@@ -40,9 +46,41 @@ class SearchScreenState extends State<SearchScreen> {
   bool _failed = false;
   bool _private = false;
   int _generation = 0;
+  Timer? _typing;
+  _Scope _scope = _Scope.all;
+  List<Track> _local = const [];
+
+  void _changed(String raw) {
+    setState(_invalidate);
+    final query = raw.trim();
+    if (query.isEmpty || _scope == _Scope.provider) return;
+    // Never transmit unfinished text. Only an explicit submission searches
+    // the active provider or records history, including on the All tab.
+    _typing = Timer(const Duration(milliseconds: 270), () {
+      if (mounted && query == _searchController.text.trim()) {
+        _run(query, submit: false);
+      }
+    });
+  }
+
+  Iterable<Track> _localSource() sync* {
+    if (_scope == _Scope.all || _scope == _Scope.downloads) {
+      yield* context.read<SettingsService>().getAvailableDownloadedTracks();
+    }
+    if (_scope == _Scope.all || _scope == _Scope.library) {
+      final library = context.read<LocalLibraryService>();
+      yield* library.getFavourites();
+      for (final list in library.getLibraries()) {
+        yield* library.getLibraryTracks(list.id);
+      }
+    }
+  }
 
   void _invalidate() {
+    _typing?.cancel();
     _generation++;
+    _searchFilter = 'all';
+    _local = const [];
     _results = null;
     _isLoading = false;
     _failed = false;
@@ -56,6 +94,7 @@ class SearchScreenState extends State<SearchScreen> {
 
   @override
   void dispose() {
+    _typing?.cancel();
     _searchController.dispose();
     _focusNode.dispose();
     super.dispose();
@@ -65,36 +104,71 @@ class SearchScreenState extends State<SearchScreen> {
     _focusNode.requestFocus();
   }
 
-  Future<void> _search(String query) async {
-    query = query.trim();
+  Future<void> _search(String raw) => _run(raw.trim(), submit: true);
+
+  Future<void> _run(String query, {required bool submit}) async {
     if (query.isEmpty) {
       _clearQuery();
       return;
     }
-    final request = ++_generation;
-    if (!_private) context.read<HistoryService>().addSearch(query);
-
-    setState(() {
-      _isLoading = true;
-      _failed = false;
-    });
-
+    _invalidate();
+    final request = _generation;
+    final service = context.read<AddonService>();
+    final provider = service.activeAddonId;
+    final remote = submit && provider != null &&
+        (_scope == _Scope.all || _scope == _Scope.provider);
+    if (submit && !_private) context.read<HistoryService>().addSearch(query);
+    var localError = false;
     try {
-      final addonService = context.read<AddonService>();
-      final results = await addonService.search(query);
-      if (!mounted || request != _generation) return;
-
-      setState(() {
-        _results = results;
-        _isLoading = false;
-      });
+      _local = LocalMatch.rank(query, _localSource());
     } catch (_) {
-      if (!mounted || request != _generation) return;
-      setState(() {
-        _failed = true;
-        _isLoading = false;
-      });
+      localError = true;
     }
+    setState(() {
+      _results = AddonSearchResult();
+      _isLoading = remote;
+      _failed = localError;
+    });
+    if (!remote) return;
+    AddonSearchResult? results;
+    try {
+      results = await service.search(query, addonId: provider);
+    } catch (_) {
+      // Retain local matches on provider failure.
+    }
+    if (!mounted || request != _generation) return;
+    setState(() {
+      _isLoading = false;
+      if (service.activeAddonId != provider) return;
+      _failed = localError || results == null;
+      _results = results ?? AddonSearchResult();
+    });
+  }
+
+  Widget _sources() {
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: [
+        for (final source in _Scope.values)
+            Padding(padding: const EdgeInsetsDirectional.only(end: 8),
+              child: ChoiceChip(
+                label: Text(switch (source) {
+                  _Scope.all => ar ? 'الكل' : 'All sources',
+                  _Scope.library => ar ? 'المكتبة' : 'Library',
+                  _Scope.downloads => ar ? 'التنزيلات' : 'Downloads',
+                  _Scope.provider => ar ? 'المصدر' : 'Provider',
+                }),
+                selected: _scope == source,
+                onSelected: (_) {
+                  if (source == _scope) return;
+                  _scope = source;
+                  _changed(_searchController.text);
+                  if (source == _Scope.provider) _focusNode.requestFocus();
+                },
+              )),
+      ]),
+    );
   }
 
   Track _mapToAddonTrack(AddonTrack at) {
@@ -261,7 +335,7 @@ class SearchScreenState extends State<SearchScreen> {
               focusNode: _focusNode,
               autofocus: true,
               placeholder: AppStrings.of(context).searchHint,
-              onChanged: (_) => setState(_invalidate),
+              onChanged: _changed,
               onSubmitted: _search,
               onCancel: _clearQuery,
             )
@@ -313,12 +387,33 @@ class SearchScreenState extends State<SearchScreen> {
                     )
                   : null,
             ),
+            textInputAction: TextInputAction.search,
             onSubmitted: _search,
-            onChanged: (_) => setState(_invalidate),
+            onChanged: _changed,
           ),
 
-          const SizedBox(height: 20),
-
+          const SizedBox(height: 6),
+          Row(children: [
+            Expanded(child: _sources()),
+            if (addonService.activeAddonId != null &&
+                (_scope == _Scope.provider || _scope == _Scope.all) &&
+                _searchController.text.trim().isNotEmpty)
+              IconButton(
+                tooltip: Localizations.localeOf(context).languageCode == 'ar'
+                    ? 'البحث عبر المصدر' : 'Search provider',
+                onPressed: _isLoading ? null : () => _search(_searchController.text),
+                icon: const Icon(Icons.travel_explore),
+              ),
+          ]),
+          if (_isLoading && _local.isNotEmpty) const LinearProgressIndicator(),
+          if (_failed && (_local.isNotEmpty || _results?.isEmpty == false))
+            TextButton.icon(
+              onPressed: () => _search(_searchController.text),
+              icon: const Icon(Icons.refresh),
+              label: Text(Localizations.localeOf(context).languageCode == 'ar'
+                  ? 'تعذّر تحميل بعض النتائج. أعد المحاولة' : 'Some results unavailable. Retry'),
+            ),
+          const SizedBox(height: 6),
           Expanded(
             child: _buildResults(isDark),
           ),
@@ -460,9 +555,8 @@ class SearchScreenState extends State<SearchScreen> {
               onTap: () {
                 addonService.setActiveAddon(addon.id);
                 Navigator.pop(context);
-                if (_searchController.text.isNotEmpty) {
-                  _search(_searchController.text);
-                }
+                // A provider change is not consent to send a local draft.
+                _changed(_searchController.text);
               },
             );
           },
@@ -472,12 +566,12 @@ class SearchScreenState extends State<SearchScreen> {
   }
 
   Widget _buildResults(bool isDark) {
-    if (_isLoading) {
+    if (_isLoading && _local.isEmpty) {
       return Center(child: CircularProgressIndicator(color: AppTheme.primaryGreen));
     }
 
     final addonService = context.watch<AddonService>();
-    if (addonService.activeAddonId == null) {
+    if (addonService.activeAddonId == null && _scope == _Scope.provider) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -516,7 +610,7 @@ class SearchScreenState extends State<SearchScreen> {
       );
     }
 
-    if (_failed) {
+    if (_failed && _local.isEmpty && _results?.isEmpty != false) {
       return Center(
         child: TextButton.icon(
           onPressed: () => _search(_searchController.text),
@@ -666,15 +760,16 @@ class SearchScreenState extends State<SearchScreen> {
       }
     }
 
-    if (_results!.isEmpty) {
+    if (_results!.isEmpty && _local.isEmpty) {
       return Center(
         child: Text(AppStrings.of(context).noResultsFound, style: TextStyle(color: isDark ? Colors.white54 : Colors.black45)),
       );
     }
 
     // Map AddonTrack to Track for the player queue
-    final allMappedTracks =
-        _results!.tracks.map((t) => _mapToAddonTrack(t)).toList();
+    final allMappedTracks = LocalMatch.merge([
+      ..._local, ..._results!.tracks.map(_mapToAddonTrack),
+    ]);
     final uiStyle =
         context.select<SettingsService, AppUiStyle>((s) => s.uiStyle);
 
@@ -857,7 +952,7 @@ class SearchScreenState extends State<SearchScreen> {
         context.read<SettingsService>().uiStyle == AppUiStyle.liquid;
     final filters = [
       ('all', 'All'),
-      if (_results!.tracks.isNotEmpty) ('tracks', isAurora ? 'Tracks' : 'Songs'),
+      if (_local.isNotEmpty || _results!.tracks.isNotEmpty) ('tracks', isAurora ? 'Tracks' : 'Songs'),
       if (_results!.artists.isNotEmpty) ('artists', 'Artists'),
       if (_results!.albums.isNotEmpty) ('albums', 'Albums'),
       if (_results!.playlists.isNotEmpty) ('playlists', 'Playlists'),
