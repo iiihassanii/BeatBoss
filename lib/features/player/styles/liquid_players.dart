@@ -1,3 +1,4 @@
+import '../widgets/transport_row.dart';
 import '../widgets/live_player_shortcuts.dart';
 import '../../../core/models/player_controls.dart';
 import '../widgets/player_shortcuts.dart';
@@ -1400,7 +1401,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                     const SizedBox(height: 18),
                                     FittedBox(
                                       fit: BoxFit.scaleDown,
-                                      child: Row(
+                                      child: TransportRow(order: settings.transportOrder,
                                         mainAxisSize: MainAxisSize.min,
                                         mainAxisAlignment:
                                             MainAxisAlignment.center,

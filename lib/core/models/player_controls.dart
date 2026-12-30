@@ -36,3 +36,15 @@ enum TrackSwipe {
     _ => standard,
   };
 }
+
+enum TransportOrder {
+  standard('standard', 'Shuffle first', 'العشوائي أولاً'),
+  repeatFirst('repeat_first', 'Repeat first', 'التكرار أولاً'),
+  essential('essential', 'Essential', 'الأساسية');
+
+  const TransportOrder(this.id, this.label, this.arabic);
+  final String id, label, arabic;
+
+  static TransportOrder read(Object? raw) => values.firstWhere(
+      (item) => item.id == raw, orElse: () => standard);
+}

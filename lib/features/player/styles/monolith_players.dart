@@ -1,3 +1,4 @@
+import '../widgets/transport_row.dart';
 import '../widgets/live_player_shortcuts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../now_playing_story.dart';
@@ -1280,7 +1281,7 @@ class _MonolithExpandedPlayerSheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 18),
                     // Centered Controls (Shuffle, Previous, bare Play/Pause, Next, Loop)
-                    Row(
+                    TransportRow(order: settings.transportOrder,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Selector<AudioPlayerService, bool>(

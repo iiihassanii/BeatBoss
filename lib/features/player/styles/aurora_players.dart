@@ -1,3 +1,4 @@
+import '../widgets/transport_row.dart';
 import '../../lyrics/lyrics_screen.dart' show LyricsList;
 import '../widgets/live_player_shortcuts.dart';
 import 'dart:math' as math;
@@ -923,7 +924,7 @@ PopupMenuItem(
             ),
           );
 
-          final transportRow = Row(
+          final transportRow = TransportRow(order: settings.transportOrder,
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               IconButton(

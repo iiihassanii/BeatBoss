@@ -1,3 +1,4 @@
+import 'widgets/transport_row.dart';
 import '../lyrics/lyrics_screen.dart' show LyricsList;
 import 'widgets/live_player_shortcuts.dart';
 import '../../core/models/mini_player_design.dart';
@@ -1729,7 +1730,7 @@ PopupMenuItem(
                       SizedBox(height: isSmallScreen ? 10 : 16),
 
                       // Controls with Loop/Shuffle
-                      Row(
+                      TransportRow(order: settings.transportOrder,
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
                           IconButton(

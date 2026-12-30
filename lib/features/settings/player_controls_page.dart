@@ -1,3 +1,4 @@
+import '../player/widgets/transport_row.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -15,16 +16,17 @@ class PlayerControlsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
     return _Editor(key: ValueKey(settings.uiStyle), style: settings.uiStyle,
-        hold: settings.coverHold, doubleTap: settings.doubleTapCover, original: settings.extraControls, swipe: settings.trackSwipe);
+        order: settings.transportOrder, hold: settings.coverHold, doubleTap: settings.doubleTapCover, original: settings.extraControls, swipe: settings.trackSwipe);
   }
 }
 
 class _Editor extends StatefulWidget {
-  const _Editor({super.key, required this.style, required this.hold, required this.doubleTap, required this.original, required this.swipe});
+  const _Editor({super.key, required this.style, required this.order, required this.hold, required this.doubleTap, required this.original, required this.swipe});
 
   final AppUiStyle style;
   final List<ExtraControl> original;
   final TrackSwipe swipe;
+  final TransportOrder order;
   final ExtraControl? hold;
   final bool doubleTap;
 
@@ -37,6 +39,7 @@ class _EditorState extends State<_Editor> {
   late TrackSwipe swipe = widget.swipe;
   late bool doubleTap = widget.doubleTap;
   late ExtraControl? hold = widget.hold;
+  late TransportOrder order = widget.order;
   bool saving = false;
   String? feedback;
 
@@ -53,7 +56,7 @@ class _EditorState extends State<_Editor> {
     if (saving || settings.uiStyle != widget.style) return;
     setState(() => saving = true);
     try {
-      await settings.setPlayerControls(items, swipe, doubleTap: doubleTap, holdId: hold?.id ?? 'off');
+      await settings.setPlayerControls(items, swipe, doubleTap: doubleTap, order: order, holdId: hold?.id ?? 'off');
       if (mounted && settings.uiStyle == widget.style) Navigator.maybePop(context);
     } finally {
       if (mounted) setState(() => saving = false);
@@ -75,7 +78,8 @@ class _EditorState extends State<_Editor> {
     void showHint(String label) => setState(() => feedback = label);
     final colors = Theme.of(context).colorScheme;
     final accent = AppTheme.labelAccent(colors.primary, colors.surface);
-    final changed = hold != widget.hold || doubleTap != widget.doubleTap || !listEquals(items, widget.original) || swipe != widget.swipe;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final changed = order != widget.order || hold != widget.hold || doubleTap != widget.doubleTap || !listEquals(items, widget.original) || swipe != widget.swipe;
     final hint = switch (swipe) {
       TrackSwipe.standard => 'Left skips forward · Right goes back',
       TrackSwipe.reverse => 'Left goes back · Right skips forward',
@@ -206,12 +210,44 @@ class _EditorState extends State<_Editor> {
                 ),
             ]),
           ],
+          const SizedBox(height: 20),
+          Text(ar ? 'أزرار التشغيل' : 'Playback buttons',
+              style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Material(
+            color: Color.alphaBlend(accent.withValues(alpha: .09), colors.surface),
+            borderRadius: BorderRadius.circular(18),
+            child: Padding(padding: const EdgeInsets.symmetric(vertical: 10),
+              child: TransportRow(order: order, children: [
+                for (final pair in [
+                  (Icons.shuffle, 'Shuffle'), (Icons.skip_previous, 'Previous'),
+                  (Icons.play_circle_fill, 'Play'), (Icons.skip_next, 'Next'),
+                  (Icons.repeat, 'Repeat'),
+                ])
+                  IconButton(
+                    tooltip: pair.$2,
+                    icon: Icon(pair.$1, size: pair.$2 == 'Play' ? 32 : 22),
+                    onPressed: () => showHint('${pair.$2} · Preview only'),
+                  ),
+              ]),
+            ),
+          ),
+          Wrap(spacing: 8, children: [
+            for (final item in TransportOrder.values)
+              ChoiceChip(
+                key: ValueKey('transport-${item.id}'),
+                label: Text(ar ? item.arabic : item.label),
+                selected: order == item,
+                onSelected: saving ? null : (_) => setState(() => order = item),
+              ),
+          ]),
         ])),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             TextButton(
               style: TextButton.styleFrom(foregroundColor: accent),
               onPressed: saving ? null : () => setState(() {
+                order = TransportOrder.standard;
                 items = [...ExtraControl.defaults];
                 if (covers) {
                   doubleTap = false;

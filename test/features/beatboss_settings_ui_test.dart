@@ -1178,6 +1178,17 @@ void main() {
     expect(find.text('private song'), findsNothing);
   });
 
+  test('P07 controls preserve transport order per theme', () async {
+    for (final order in TransportOrder.values) {
+      await settings.setPlayerControls(ExtraControl.defaults, TrackSwipe.standard, order: order);
+      await settings.setUiStyle(AppUiStyle.aurora);
+      expect(settings.transportOrder, TransportOrder.standard);
+      await settings.setUiStyle(AppUiStyle.liquid);
+      await settings.reloadFromStorage();
+      expect(settings.transportOrder, order);
+    }
+  });
+
   test('P08 startup route resolves per theme and falls back safely', () async {
     expect(StartPage.read('unknown'), StartPage.home);
     expect(StartPage.search.resolve([0, 1, 2]), 0);
