@@ -1,3 +1,4 @@
+import '../widgets/player_sleeve.dart';
 import 'dart:math' as math;
 import 'dart:ui';
 
@@ -125,7 +126,7 @@ Widget _liquidArtworkBackdrop({
             : ColoredBox(color: LiquidGlassTheme.scaffoldBackground(isDark)),
       ),
       if (!vinyl &&
-          design != PlayerDesign.classicSquare &&
+          design == PlayerDesign.current &&
           useBlur &&
           imageUrl.isNotEmpty)
         Positioned.fill(
@@ -685,6 +686,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
     final design = portrait ? settings.playerDesign : PlayerDesign.current;
     final vinyl = design == PlayerDesign.vinyl;
     final reflect = design == PlayerDesign.reflect;
+    final sleeve = design == PlayerDesign.minimal || design == PlayerDesign.cassette;
     final isDark = settings.isDarkMode;
     final fg = vinyl
         ? (isDark ? const Color(0xfff4dbbb) : const Color(0xff44232b))
@@ -1064,6 +1066,27 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                           ),
                                         ),
                                       )
+                                    else if (sleeve)
+                                      Positioned.fill(
+                                        top: headerTop + 52,
+                                        bottom: 14,
+                                        left: 22,
+                                        right: 22,
+                                        child: ArtworkSwipeDeck(
+                                          trackKey: track.id,
+                                          onNext: player.nextTrack,
+                                          onPrevious: player.previousTrack,
+                                          child: RepaintBoundary(
+                                            key: coverTarget,
+                                            child: PlayerSleeve(
+                                              design: design,
+                                              dark: isDark,
+                                              playing: visible && snap.isPlaying && !snap.isBuffering,
+                                              artwork: _liquidArt(track.displayImage, 260, 0, isDark),
+                                            ),
+                                          ),
+                                        ),
+                                      )
                                     else if (vinyl)
                                       Positioned.fill(
                                         top: headerTop + 52,
@@ -1171,7 +1194,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                           },
                                         ),
                                       ),
-                                    if (!vinyl && !reflect)
+                                    if (!vinyl && !reflect && !sleeve)
                                       const Positioned(
                                         left: 0,
                                         right: 0,
@@ -1214,7 +1237,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                                     width: 38,
                                                     height: 4,
                                                     decoration: BoxDecoration(
-                                                        color: vinyl || reflect
+                                                        color: vinyl || reflect || sleeve
                                                             ? muted
                                                             : Colors.white70,
                                                         borderRadius:
@@ -1238,7 +1261,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                                 ),
                                                 icon: Icon(
                                                     Icons.graphic_eq_rounded,
-                                                    color: vinyl || reflect
+                                                    color: vinyl || reflect || sleeve
                                                         ? fg
                                                         : Colors.white),
                                               ),

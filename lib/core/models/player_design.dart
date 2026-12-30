@@ -3,7 +3,9 @@ enum PlayerDesign {
   classicSquare('classic_square'),
   current('current'),
   reflect('reflect'),
-  vinyl('vinyl');
+  vinyl('vinyl'),
+  minimal('minimal'),
+  cassette('cassette');
 
   const PlayerDesign(this.id);
   final String id;
@@ -12,6 +14,8 @@ enum PlayerDesign {
         'classic_square' => PlayerDesign.classicSquare,
         'reflect' => PlayerDesign.reflect,
         'vinyl' => PlayerDesign.vinyl,
+        'minimal' => PlayerDesign.minimal,
+        'cassette' => PlayerDesign.cassette,
         _ => PlayerDesign.current,
       };
 }

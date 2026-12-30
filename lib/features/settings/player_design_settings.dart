@@ -1,3 +1,4 @@
+import '../player/widgets/player_sleeve.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
@@ -19,12 +20,14 @@ import 'vinyl_design_preview.dart';
 const ice = Color(0xff9fcef9);
 const muted = Color(0xffb6c3d4);
 const navy = Color(0xff0a0d16);
-const playerDesignNames = ['Classic Square', 'Current', 'Reflect', 'Vinyl'];
+const playerDesignNames = ['Classic Square', 'Current', 'Reflect', 'Vinyl', 'Minimal', 'Cassette'];
 const _descriptions = [
   'Square cover, clean backdrop.',
   'Edge-to-edge art with the BeatBoss fade.',
   'Blurred cover colors behind the controls.',
-  'A spinning record with album art and a moving tonearm.'
+  'A spinning record with album art and a moving tonearm.',
+  'A smaller framed cover with space around the controls.',
+  'A tape with your artwork and reels that turn during playback.',
 ];
 
 class PlayerDesignDemoCover extends CustomPainter {
@@ -230,11 +233,21 @@ class _PlayerLook extends StatelessWidget {
     final foreground = reflect
         ? reflectForeground(dark)
         : (dark ? Colors.white : Colors.black);
-    final chrome = reflect || classic ? foreground : Colors.white;
+    final design = PlayerDesign.values[index];
+    final sleeve = design == PlayerDesign.minimal || design == PlayerDesign.cassette;
+    final chrome = reflect || classic || sleeve ? foreground : Colors.white;
     final base = LiquidGlassTheme.scaffoldBackground(dark);
     return ColoredBox(
         color: base,
         child: Stack(fit: StackFit.expand, children: [
+          if (sleeve)
+            Positioned(
+              left: 22, right: 22, top: 104, bottom: 350,
+              child: PlayerSleeve(
+                dark: dark, design: design, playing: false,
+                artwork: SettingsPreviewCover(track: track),
+              ),
+            ),
           if (index == 1) ...[
             Positioned(
                 top: 0,
@@ -478,7 +491,7 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
     final highlight = palette.action;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final names = rtl
-        ? const ['المربّع الكلاسيكي', 'الغلاف الممتد', 'انعكاس', 'أسطوانة']
+        ? const ['المربّع الكلاسيكي', 'الغلاف الممتد', 'انعكاس', 'أسطوانة', 'بسيط', 'كاسيت']
         : playerDesignNames;
     const arabic = TextStyle(fontFamilyFallback: ['PlexArabic']);
     final reduce = BeatBossMotion.reduce(context);
@@ -652,6 +665,8 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
                           'غلاف ممتد يتلاشى عند الحواف.',
                           'ألوان الغلاف خلف عناصر التحكم.',
                           'أسطوانة دوّارة بذراع متحرّك وصورة الألبوم.',
+                          'غلاف صغير بإطار بسيط.',
+                          'شريط بغلاف الأغنية وبكرتين تدوران أثناء التشغيل.',
                         ][_index] : _descriptions[_index],
                             textAlign: TextAlign.center,
                             style: arabic.copyWith(color: secondary, fontSize: 14)),
