@@ -631,8 +631,18 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 24),
                       child: Column(children: [
-                        _words(playerDesignNames[_index], 27,
-                            color: foreground, weight: FontWeight.w800),
+                        Semantics(
+                          liveRegion: true,
+                          header: true,
+                          child: Text(playerDesignNames[_index],
+                            textAlign: TextAlign.center,
+                            style: arabic.copyWith(
+                              color: foreground,
+                              fontSize: 27,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
                         const SizedBox(height: 8),
                         Text(rtl ? const [
                           'غلاف مربع وخلفية بسيطة.',
