@@ -40,6 +40,31 @@ class _QueueListState extends State<QueueList> {
   Timer? _timeout;
   bool Function()? _restore;
   String? _notice;
+  Set<int>? _selection;
+
+  void _toggle(int id) {
+    final selection = _selection;
+    if (selection == null) return;
+    setState(() {
+      if (!selection.add(id)) selection.remove(id);
+    });
+  }
+
+  void _removeSelected(Set<int> ids) {
+    if (ids.isEmpty) return;
+    final restore = context.read<AudioPlayerService>().removeUpcomingOccurrences(ids);
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    setState(() => _selection = null);
+    if (restore == null) {
+      _showNotice(null, arabic
+          ? 'تغيّرت القائمة. لم تتم الإزالة.'
+          : 'Queue changed. Nothing was removed.');
+      return;
+    }
+    _showNotice(restore, arabic
+        ? 'عدد الأغاني التي أُزيلت: ${ids.length}'
+        : 'Removed ${ids.length} ${ids.length == 1 ? 'song' : 'songs'}');
+  }
 
   void _dismissNotice() {
     _timeout?.cancel();
@@ -54,10 +79,14 @@ class _QueueListState extends State<QueueList> {
     final restore = context.read<AudioPlayerService>().removeQueuedOccurrence(id);
     if (restore == null) return;
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    _showNotice(restore, arabic ? 'تمت إزالة $title' : 'Removed $title');
+  }
+
+  void _showNotice(bool Function()? restore, String message) {
     _timeout?.cancel();
     setState(() {
       _restore = restore;
-      _notice = arabic ? 'تمت إزالة $title' : 'Removed $title';
+      _notice = message;
     });
     if (!MediaQuery.accessibleNavigationOf(context)) {
       _timeout = Timer(const Duration(seconds: 6), _dismissNotice);
@@ -120,12 +149,18 @@ class _QueueListState extends State<QueueList> {
     final s = AppStrings.of(context);
 
     final current = queueState.currentIndex;
+    final canSelect = current >= 0 && current + 1 < queue.length &&
+        queueState.queueIds.length == queue.length;
+    final selecting = _selection != null;
+    final upcoming = selecting && canSelect
+        ? queueState.queueIds.skip(current + 1).toSet()
+        : const <int>{};
+    final selected = _selection?.intersection(upcoming) ?? const <int>{};
+    final allSelected = upcoming.isNotEmpty && selected.length == upcoming.length;
     final sample = queue.isEmpty
         ? null
         : queue[current >= 0 && current < queue.length ? current : 0];
-    final picker = Align(
-      alignment: AlignmentDirectional.centerEnd,
-      child: TextButton.icon(
+    final picker = TextButton.icon(
         icon: const Icon(Icons.view_agenda_outlined),
         label: Text(_layoutLabel(layout, arabic)),
         onPressed: () async {
@@ -191,11 +226,15 @@ class _QueueListState extends State<QueueList> {
             settings.setQueueLayout(id);
           }
         },
-      ),
     );
 
     if (queue.isEmpty) {
       return ListView(padding: padding, children: [
+        if (selecting)
+          TextButton(
+            onPressed: () => setState(() => _selection = null),
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+          ),
         picker,
         Center(
         child: Text(
@@ -218,10 +257,30 @@ class _QueueListState extends State<QueueList> {
         padding: padding,
         header: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [if (header != null) header, picker],
+          children: [
+            if (header != null) header,
+            if (!selecting)
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (canSelect)
+                    TextButton.icon(
+                      icon: const Icon(Icons.checklist_rounded),
+                      label: Text(arabic ? 'تحديد التالي' : 'Select upcoming'),
+                      onPressed: () {
+                        _dismissNotice();
+                        setState(() => _selection = <int>{});
+                      },
+                    ),
+                  picker,
+                ],
+              ),
+          ],
         ),
         itemCount: queue.length,
         onReorder: (from, to) {
+          if (_selection != null) return;
           // ReorderableListView reports a pre-removal insertion slot.
           final target = to > from ? to - 1 : to;
           if (target == from || from >= queueState.queueIds.length) return;
@@ -255,6 +314,9 @@ class _QueueListState extends State<QueueList> {
             image: track.displayImage,
             playing: isPlaying,
             index: index,
+            selecting: selecting,
+            selected: selected.contains(entryId),
+            onToggle: upcoming.contains(entryId) ? () => _toggle(entryId) : null,
             onPlay: () => player.playFromQueue(index),
             onRemove: !knownOccurrence ? null : () {
               if (!isPlaying) {
@@ -272,7 +334,7 @@ class _QueueListState extends State<QueueList> {
           );
 
           // The playing song can't be swiped away: removing it would skip it.
-          final row = isPlaying || !knownOccurrence
+          final row = selecting || isPlaying || !knownOccurrence
               ? tile
               : Dismissible(
                   key: ValueKey('dismiss_$entryId'),
@@ -314,6 +376,40 @@ class _QueueListState extends State<QueueList> {
       ),
     );
     return Column(children: [
+      if (selecting)
+        Material(
+          color: scheme.surfaceContainerHigh,
+          child: Row(children: [
+            IconButton(
+              tooltip: MaterialLocalizations.of(context).cancelButtonLabel,
+              icon: const Icon(Icons.close),
+              onPressed: () => setState(() => _selection = null),
+            ),
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(arabic
+                    ? 'المحدد: ${selected.length}'
+                    : '${selected.length} selected'),
+              ),
+            ),
+            IconButton(
+              tooltip: allSelected
+                  ? (arabic ? 'إلغاء تحديد الكل' : 'Deselect all')
+                  : (arabic ? 'تحديد جميع الأغاني التالية' : 'Select all upcoming'),
+              icon: Icon(allSelected ? Icons.deselect : Icons.select_all),
+              onPressed: upcoming.isEmpty ? null : () => setState(() {
+                _selection = allSelected ? <int>{} : Set<int>.of(upcoming);
+              }),
+            ),
+            IconButton(
+              tooltip: s.removeFromQueue,
+              color: scheme.error,
+              icon: const Icon(Icons.delete_outline),
+              onPressed: selected.isEmpty ? null : () => _removeSelected(selected),
+            ),
+          ]),
+        ),
       Expanded(child: rows),
       if (_notice != null)
         SafeArea(
@@ -369,6 +465,9 @@ class _QueueTile extends StatelessWidget {
     required this.onPlay,
     required this.onRemove,
     this.index,
+    this.selecting = false,
+    this.selected = false,
+    this.onToggle,
   });
 
   final String layout;
@@ -381,6 +480,9 @@ class _QueueTile extends StatelessWidget {
   final VoidCallback onPlay;
   final VoidCallback? onRemove;
   final int? index;
+  final bool selecting;
+  final bool selected;
+  final VoidCallback? onToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -426,7 +528,7 @@ class _QueueTile extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: onPlay,
+        onTap: selecting ? onToggle : onPlay,
         child: LayoutBuilder(builder: (context, constraints) {
           final narrow = constraints.maxWidth < 340;
           final showArt = !compact && constraints.maxWidth >= 200;
@@ -443,7 +545,13 @@ class _QueueTile extends StatelessWidget {
               vertical: compact ? 0 : large ? 10 : 7,
             ),
             child: Row(children: [
-              if (index != null)
+              if (selecting)
+                Checkbox(
+                  value: selected,
+                  semanticLabel: title,
+                  onChanged: onToggle == null ? null : (_) => onToggle!(),
+                )
+              else if (index != null)
                 ReorderableDragStartListener(index: index!, child: handle)
               else
                 handle,
@@ -494,13 +602,14 @@ class _QueueTile extends StatelessWidget {
               ),
               if (liquid && playing && !artwork)
                 Icon(Icons.graphic_eq_rounded, color: colors.onSurface, size: 18),
-              IconButton(
-                icon: Icon(liquid ? Icons.remove_circle_outline_rounded : Icons.remove_circle_outline),
-                color: liquid ? colors.onSurfaceVariant : colors.error,
-                tooltip: s.removeFromQueue,
-                onPressed: onRemove,
-              ),
-              if (large && !narrow)
+              if (!selecting)
+                IconButton(
+                  icon: Icon(liquid ? Icons.remove_circle_outline_rounded : Icons.remove_circle_outline),
+                  color: liquid ? colors.onSurfaceVariant : colors.error,
+                  tooltip: s.removeFromQueue,
+                  onPressed: onRemove,
+                ),
+              if (!selecting && large && !narrow)
                 IconButton(
                   icon: const Icon(Icons.play_arrow),
                   color: colors.primary,

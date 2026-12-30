@@ -207,6 +207,61 @@ class QueueModel {
     };
   }
 
+  /// One atomic edit. Only the exact requested upcoming occurrences may go.
+  /// Retain updated metadata and follow the current occurrence if playback
+  /// advances between removal and undo.
+  bool Function()? removeUpcomingOccurrences(Set<int> ids) {
+    if (current == null || ids.isEmpty || ids.length > upcomingCount) {
+      return null;
+    }
+    final boundary = _autoplayStart;
+    final shuffle = _shuffleOriginalIds;
+    final removed = <int, Track>{};
+    final retainedIds = <int>[];
+    final retainedTracks = <Track>[];
+    var userRemoved = 0;
+    for (var i = 0; i < _ids.length; i++) {
+      final id = _ids[i];
+      if (ids.contains(id)) {
+        if (i <= _current) return null;
+        removed[id] = _tracks[i];
+        if (boundary != null && i < boundary) userRemoved++;
+      } else {
+        retainedIds.add(id);
+        retainedTracks.add(_tracks[i]);
+      }
+    }
+    if (removed.length != ids.length) return null;
+
+    final original = List<int>.of(_ids);
+    _ids = retainedIds;
+    _tracks = retainedTracks;
+    if (boundary != null) _autoplayStart = boundary - userRemoved;
+    _normalizeAutoplay();
+    final expectedBoundary = _autoplayStart;
+    final expectedIds = List<int>.of(_ids);
+    var spent = false;
+    return () {
+      if (spent) return false;
+      spent = true;
+      if (current == null || expectedBoundary != _autoplayStart ||
+          !identical(shuffle, _shuffleOriginalIds) ||
+          expectedIds.length != _ids.length) {
+        return false;
+      }
+      for (var i = 0; i < expectedIds.length; i++) {
+        if (_ids[i] != expectedIds[i]) return false;
+      }
+      final active = _ids[_current];
+      var next = 0;
+      _tracks = [for (final id in original) removed[id] ?? _tracks[next++]];
+      _ids = original;
+      _current = _ids.indexOf(active);
+      _autoplayStart = boundary;
+      return true;
+    };
+  }
+
   /// Moves a track so it ends up at [newIndex] (the position in the final
   /// list, as the handler's callers already pass it).
   void reorder(int oldIndex, int newIndex) {

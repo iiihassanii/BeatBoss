@@ -549,6 +549,9 @@ class AudioPlayerService with ChangeNotifier {
   bool Function()? removeQueuedOccurrence(int id) =>
       _handler.removeQueuedOccurrence(id);
 
+  bool Function()? removeUpcomingOccurrences(Set<int> ids) =>
+      _handler.removeUpcomingOccurrences(ids);
+
   Future<void> removeFromQueue(int index) async {
     await _handler.removeFromQueue(index);
   }

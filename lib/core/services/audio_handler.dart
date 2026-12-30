@@ -2218,10 +2218,15 @@ class AppAudioHandler {
   }
 
   /// Remove a non-playing occurrence without starting another song or seeking.
-  bool Function()? removeQueuedOccurrence(int id) {
+  bool Function()? removeQueuedOccurrence(int id) =>
+      _publishRemoval(_q.removeOccurrence(id));
+
+  bool Function()? removeUpcomingOccurrences(Set<int> ids) =>
+      _publishRemoval(_q.removeUpcomingOccurrences(ids));
+
+  bool Function()? _publishRemoval(bool Function()? restore) {
     final generation = _queueGeneration;
     final autoplay = _autoplayAllowed;
-    final restore = _q.removeOccurrence(id);
     if (restore == null) return null;
     _broadcastQueue();
     _broadcastState();
