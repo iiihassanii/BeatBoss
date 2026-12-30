@@ -11,7 +11,7 @@ Development branch: redesign/ios-integration. Base: reflect-ios-intel at 5380b57
 | P04 | Real QuickPickTile, MediaCard cover drafts and lyric rows in settings | Remaining preview controls and goldens |
 | P05 | Gallery, Home layouts, shared artwork frames, menus, sheets and contrast | Check all seven across routes, overlays and text scales |
 | P06 | Six collection header candidates | Routing, persistence, remaining identities and page coverage |
-| P07 | Eight Liquid portrait designs and ten shared seekbar styles | Mini players, controls, gestures and cross-style integration |
+| P07 | Eight Liquid portrait designs, five opt-in mini layouts and ten shared seekbar styles | Control editing, gesture preferences and cross-style integration |
 | P08 | Home ordering, downloads, quick picks | Six configurable layouts and navigation |
 | P09 | Import dialog width fix only | Core library and playlist redesign |
 | P10 | Local lyric preview, draft, reset and RTL | Layouts, import/export and timing |
@@ -268,3 +268,7 @@ Rollback e82976a. Five opt-in layouts share the same strip in the picker and pla
 [9a29cc4](https://github.com/iiihassanii/BeatBoss/actions/runs/52750185957) passed 109 focused tests and generated [247 PNGs](https://github.com/iiihassanii/BeatBoss/actions/runs/52750185957/artifacts/18241625474). Reviewed 6 picker and 15 live strip captures. Covers now visible, titles ellipsize on narrow dock. Full suite failed at Advanced settings lookup because the new row placed it beyond the lazily built viewport. Scroll to the entry first. Require a decoded image per visible non-compact strip.
 
 [e100fe5](https://github.com/iiihassanii/BeatBoss/actions/runs/52750993725) cleared the Advanced settings regression. A stricter App Font label hit test failed. Target the enclosing interactive ListTile and verify the font page opens. No typography changes.
+
+### P07-02 and P07-04 mobile mini verification
+
+[1346dff Linux run](https://github.com/iiihassanii/BeatBoss/actions/runs/52751715686) passed 109 focused tests, 354 full tests and 37 + 19 render cases. Analyzer warnings and infos are nonfatal. [247 PNGs](https://github.com/iiihassanii/BeatBoss/actions/runs/52751715686/artifacts/18241945670). All 21 mini images matched the reviewed 9a29cc4 images byte for byte. Six picker captures and 15 Liquid strip captures cover dark/light and a 212-wide narrow dock with text at 1.4×. Compact omits artwork. Long labels truncate and narrow layouts omit Next. Verified profile reload/reset across seven styles, Floating on all seven mobile PlayerBar routes, Back and Apply in Settings, and horizontal track gestures with a test player. All five designs use common controls. No app release. Outstanding: real device audio/gestures and VoiceOver, full cross-theme visual matrix, upward transition checks, gesture preferences and player control editing. Arabic typography remains deferred to P19.
