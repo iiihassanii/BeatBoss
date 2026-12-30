@@ -362,3 +362,17 @@ Rollback ddc25cd. Add four optional Liquid portrait shortcuts, isolated drafts a
 - P10-04 Add per-line semantics for timed seeks and selection, including dual-script labels and selection limits.
 - P11-04 Disconnect audio data feeds immediately on application inactivity and resume on foreground.
 - Linux Flutter and image verification pending. No phase closure.
+
+### Plan checkpoint · 2026-12-30
+
+[21dee1a Flutter on Linux](https://github.com/iiihassanii/BeatBoss/actions/runs/52803139994) passed analysis with warnings nonfatal, 141 focused tests, 400 full-suite tests, and 39 + 35 rendering cases. [299 render files](https://github.com/iiihassanii/BeatBoss/actions/runs/52803139994/artifacts/18262504288). Reviewed eight renders in light and dark for gesture feedback, Liquid live controls and compact downloads before/after Apply. The two gesture captures are scrolled to the bottom. Swipe chips are partly above the scroll viewport while feedback stays pinned.
+
+| Plan | Change and evidence | Remaining scope examples |
+|---|---|---|
+| R02 · P07-03 | 20705b2 · Double-tap preview leaves favourites untouched. Liquid live toggles favourite with horizontal swipes off. | Other gesture mappings, playback arrangements, cross-style player layouts |
+| R03 · P08-02 | aa504fd · Preview and live downloads measure 112 logical pixels in compact mode. | Six full Home layouts, navigation choices and more section types |
+| R04 · P09-04 | 670ba14 · Hive restart after playlist deletion retains shared track and unrelated order. | Library variants, smart lists and bulk verification |
+| R05 · P10-04 | d56e05f · Timed and untimed line actions and selection semantics checked in seven styles. | Device VoiceOver, editor and sharing checks |
+| R05/R10 · P11-04 | 21dee1a · Inactive/paused/resumed PCM listener tests for bars, particleOrb, voiceOrb and pixelWater. | Device energy measurement, remaining effect families |
+
+All five phases remain open. Work is concurrent by owner direction, pending dependencies remain gates. No new test failures in this run. P19 retains native checks, deferred typography and failure review. No main merge or release.
