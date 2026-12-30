@@ -77,8 +77,16 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
     final effectiveDim = highContrast
         ? LyricsDefaults.highContrastDim
         : opacity.clamp(minimum, LyricsDefaults.maxDim).toDouble();
+    final accent = AppTheme.labelAccent(
+        theme.colorScheme.primary, theme.scaffoldBackgroundColor);
+    final ink = AppTheme.labelAccent(theme.colorScheme.onPrimary, accent);
+    const arabic = TextStyle(fontFamilyFallback: ['PlexArabic']);
+    final action = TextButton.styleFrom(
+      foregroundColor: accent,
+      minimumSize: const Size(48, 48),
+    );
     return Scaffold(
-      appBar: AppBar(title: Text(s.lyrics)),
+      appBar: AppBar(title: Text(rtl ? 'الكلمات' : s.lyrics, style: arabic)),
       body: SafeArea(
         child: AbsorbPointer(
           absorbing: saving,
@@ -105,7 +113,8 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
                 ),
               ),
               const SizedBox(height: 24),
-              Text('${s.lyricsTextSize} · ${size.round()} pt'),
+              Text(rtl ? 'حجم الخط · ${size.round()} نقطة' : '${s.lyricsTextSize} · ${size.round()} pt',
+                  style: arabic),
               Slider(
                 key: const Key('lyrics-size'),
                 value: size,
@@ -115,7 +124,10 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
                 semanticFormatterCallback: (v) => '${v.round()} pt',
                 onChanged: (v) => setState(() => size = v),
               ),
-              Text('${s.inactiveLyricsBrightness} · ${(effectiveDim * 100).round()}%'),
+              Text(
+                '${rtl ? "سطوع السطور الأخرى" : s.inactiveLyricsBrightness} · ${(effectiveDim * 100).round()}%',
+                style: arabic,
+              ),
               if (highContrast)
                 Text(
                   rtl ? 'التباين العالي مفعّل' : 'High contrast is on',
@@ -136,7 +148,7 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
                 onChanged: (v) => setState(() => opacity = v),
               ),
               SwitchListTile.adaptive(
-                title: Text(s.centerAlignLyrics),
+                title: Text(rtl ? 'توسيط الكلمات' : s.centerAlignLyrics, style: arabic),
                 value: centered,
                 onChanged: (v) => setState(() => centered = v),
               ),
@@ -155,14 +167,24 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
         child: Wrap(
           alignment: WrapAlignment.spaceBetween,
           children: [
-            TextButton(onPressed: saving ? null : reset, child: Text(s.reset)),
             TextButton(
+              style: action,
+              onPressed: saving ? null : reset,
+              child: Text(rtl ? 'إعادة ضبط' : s.reset, style: arabic),
+            ),
+            TextButton(
+              style: action,
               onPressed: saving ? null : () => Navigator.of(context).pop(),
-              child: Text(s.cancel),
+              child: Text(rtl ? 'إلغاء' : s.cancel, style: arabic),
             ),
             FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: accent,
+                foregroundColor: ink,
+                minimumSize: const Size(72, 48),
+              ),
               onPressed: saving ? null : apply,
-              child: Text(s.apply),
+              child: Text(rtl ? 'تطبيق' : s.apply, style: arabic),
             ),
           ],
         ),

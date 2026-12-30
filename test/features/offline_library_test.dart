@@ -349,6 +349,9 @@ void main() {
             : BeatBossMotion.lyricLine * MotionScope.tempo(style));
         if (rtl) {
           expect(inactive.style.color!.a, greaterThanOrEqualTo(.81));
+          expect(find.text('تطبيق'), findsOneWidget);
+          expect(find.text('إلغاء'), findsOneWidget);
+          expect(find.text('إعادة ضبط'), findsOneWidget);
           expect(find.byKey(const ValueKey('lyrics-high-contrast'),
               skipOffstage: false), findsOneWidget);
           expect(find.textContaining('82%', skipOffstage: false), findsOneWidget);
@@ -362,6 +365,13 @@ void main() {
           expect(slider.value, style.hasReferenceLyrics ? .47 : .22);
           expect(inactive.style.color!.a, closeTo(slider.value, .005));
         }
+        final apply = find.byType(FilledButton);
+        expect(tester.getSize(apply).height, greaterThanOrEqualTo(48));
+        final button = tester.widget<FilledButton>(apply).style!;
+        final fg = button.foregroundColor!.resolve({})!.computeLuminance();
+        final bg = button.backgroundColor!.resolve({})!.computeLuminance();
+        final contrast = fg > bg ? (fg + .05) / (bg + .05) : (bg + .05) / (fg + .05);
+        expect(contrast, greaterThanOrEqualTo(4.5));
         await capture(tester, 'lyrics-${style.storageId}-$mode');
         final second = find.text(rtl ? 'والليل يغنّي معانا' : 'Take me home');
         await tester.ensureVisible(second);

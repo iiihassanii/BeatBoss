@@ -164,3 +164,9 @@ P03 and P04 remain partial. No device or golden approval inferred from Flutter w
 - P04 5de1e34 rendered the actual Lyrics editor and local selection gestures across seven styles, both appearances and small RTL. [21 lyric captures](https://github.com/iiihassanii/BeatBoss/actions/runs/52688941740/artifacts/18214308668) showed a misleading saved value of 22% under high contrast. Show the effective 82% with the system reason and keep the saved choice unchanged.
 
 - [36f1377](https://github.com/iiihassanii/BeatBoss/actions/runs/52689508777) passed 68 focused checks including T09 shared file retention and 28 render cases. Full tests still failed on Player Design. The trace now identifies CacheStore's ten-second cleanup timer during remote demo art loading. Seed the confirmation test with a synthetic local history track and include it in focused checks. Verify real loopback download ownership after both successful and failed transfers.
+
+- [b80e0f9](https://github.com/iiihassanii/BeatBoss/actions/runs/52702303052) passed 69 focused, 314 full and 28 render tests with local history. Reviewed [21 lyric samples](https://github.com/iiihassanii/BeatBoss/actions/runs/52689508777/artifacts/18214279180). High contrast displayed 82% and the correct reason. Other modes still showed 22% even where the renderer enforced a higher minimum.
+
+### P02 through P05 — four concurrent phases
+
+Owner requested four active phases and deferred platform checks to P19. Pre-pass rollback b80e0f9. Verify removal followed by independent redownload, share lyric minimums between rows and sliders, and check RTL labels, contrast and action sizes on all seven styles. Route is Advanced settings → Display & player → Lyrics.
