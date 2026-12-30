@@ -1,3 +1,4 @@
+import 'performance_page.dart';
 import 'motion_page.dart';
 import '../library/library_hub_layout.dart';
 import 'navigation_picker.dart';
@@ -551,6 +552,8 @@ class _SettingsSearchState extends State<_SettingsSearch> {
         (arabic ? 'سجل التشخيص' : 'Diagnostic logs', global,
           'debug logs crash سجل تشخيص اعطال', const BeatBossLogsScreen()),
       ],
+      (arabic ? 'مراقبة الأداء' : 'Performance monitor', global,
+          'frame timing fps cache performance اداء اطارات ذاكرة', const PerformancePage()),
       (s.equalizer, global, 'equalizer eq bass معادل الصوت', const _EqualizerSettingsPage()),
       (arabic ? 'إعدادات الصوت المتقدمة' : 'Advanced audio', global,
           'prefetch output driver podcast preload تحميل مسبق مخرج صوت', const _GeneralSettingsPage(advanced: true)),
@@ -663,6 +666,12 @@ class _AdvancedSettingsPage extends StatelessWidget {
             onTap: () => _pushSettingsPage(context, page));
     return _SettingsPageScaffold(title: 'Advanced settings', children: [
       _SettingsSection(title: 'Fine-tuning', isDark: isDark, children: [
+        row(Icons.speed_rounded,
+            Localizations.localeOf(context).languageCode == 'ar'
+                ? 'مراقبة الأداء' : 'Performance monitor',
+            Localizations.localeOf(context).languageCode == 'ar'
+                ? 'زمن الإطارات وذاكرة الصور' : 'Frame times and image cache',
+            const PerformancePage()),
         row(
             CupertinoIcons.waveform,
             'Playback & audio',
