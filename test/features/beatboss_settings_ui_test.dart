@@ -462,7 +462,12 @@ void main() {
       Future<void> settleArt() async {
         final covers = find.descendant(of: find.byType(MiniStrip),
             matching: find.byType(RawImage));
-        bool ready() => t.widgetList<RawImage>(covers).every((w) => w.image != null);
+        bool ready() {
+          final expected = t.widgetList<MiniStrip>(find.byType(MiniStrip))
+              .where((w) => w.design != MiniPlayerDesign.compact).length;
+          final images = t.widgetList<RawImage>(covers);
+          return images.length >= expected && images.every((w) => w.image != null);
+        }
         for (var i = 0; i < 35 && !ready(); i++) {
           await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
           await t.pump(const Duration(milliseconds: 30));
@@ -577,6 +582,9 @@ void main() {
     expect(find.text('Audio Output Driver'), findsNothing);
     expect(find.text('custom futures'), findsNothing);
     await capture(tester, 'BeatBoss-Settings-Liquid');
+    await tester.scrollUntilVisible(find.text('Advanced settings'), 180,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     await Scrollable.ensureVisible(
       tester.element(find.text('Advanced settings')),
       alignment: .5,
@@ -906,7 +914,7 @@ void main() {
     Navigator.of(tester.element(find.byType(AlertDialog))).pop();
     await tester.pumpAndSettle();
     await reveal('App Font');
-    await tester.tap(find.text('App Font'));
+    await tester.tap(find.text('App Font').hitTestable());
     await tester.pumpAndSettle();
     expect(find.text('Manrope'), findsOneWidget);
     expect(tester.takeException(), isNull);
