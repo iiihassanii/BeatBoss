@@ -1,3 +1,4 @@
+import '../widgets/live_player_shortcuts.dart';
 import '../../../core/models/player_controls.dart';
 import '../widgets/player_shortcuts.dart';
 import '../widgets/mini_strip.dart';
@@ -1034,6 +1035,10 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                         bottom: -52,
                                         child: ArtworkSwipeDeck(
                                           swipe: settings.trackSwipe,
+                                          onLongPress: settings.coverHold == null ? null : () {
+                                            final action = settings.coverHold;
+                                            if (action != null) runPlayerShortcut(context, action);
+                                          },
                                           onDoubleTap: settings.doubleTapCover
                                               ? () => context.read<LocalLibraryService>().toggleFavourite(track,
                                                   addonService: context.read<AddonService>())
@@ -1100,6 +1105,10 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                         right: 22,
                                         child: ArtworkSwipeDeck(
                                           swipe: settings.trackSwipe,
+                                          onLongPress: settings.coverHold == null ? null : () {
+                                            final action = settings.coverHold;
+                                            if (action != null) runPlayerShortcut(context, action);
+                                          },
                                           onDoubleTap: settings.doubleTapCover
                                               ? () => context.read<LocalLibraryService>().toggleFavourite(track,
                                                   addonService: context.read<AddonService>())
@@ -1126,6 +1135,10 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                         right: 17,
                                         child: ArtworkSwipeDeck(
                                           swipe: settings.trackSwipe,
+                                          onLongPress: settings.coverHold == null ? null : () {
+                                            final action = settings.coverHold;
+                                            if (action != null) runPlayerShortcut(context, action);
+                                          },
                                           onDoubleTap: settings.doubleTapCover
                                               ? () => context.read<LocalLibraryService>().toggleFavourite(track,
                                                   addonService: context.read<AddonService>())
@@ -1189,6 +1202,10 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                                   ),
                                                   child: ArtworkSwipeDeck(
                                                     swipe: settings.trackSwipe,
+                                                    onLongPress: settings.coverHold == null ? null : () {
+                                                      final action = settings.coverHold;
+                                                      if (action != null) runPlayerShortcut(context, action);
+                                                    },
                                                     onDoubleTap: settings.doubleTapCover
                                                         ? () => context.read<LocalLibraryService>().toggleFavourite(track,
                                                             addonService: context.read<AddonService>())

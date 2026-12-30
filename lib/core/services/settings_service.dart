@@ -244,6 +244,15 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const _coverHold = 'cover_hold_v1';
+  ExtraControl? get coverHold {
+    final id = _initialized ? _box.get(_coverHold) : null;
+    for (final item in ExtraControl.values) {
+      if (item.id == id) return item;
+    }
+    return null;
+  }
+
   static const _doubleTapCover = 'double_tap_cover_v1';
   bool get doubleTapCover => _initialized && _box.get(_doubleTapCover) == true;
 
@@ -255,10 +264,11 @@ class SettingsService extends ChangeNotifier {
   TrackSwipe get trackSwipe =>
       TrackSwipe.read(_initialized ? _box.get(_trackSwipe) : null);
 
-  Future<void> setPlayerControls(List<ExtraControl> actions, TrackSwipe swipe, {bool? doubleTap}) async {
+  Future<void> setPlayerControls(List<ExtraControl> actions, TrackSwipe swipe, {bool? doubleTap, String? holdId}) async {
     await _box.putAll({
       _extraControls: actions.toSet().map((e) => e.id).join(','),
       _trackSwipe: swipe.id,
+      if (holdId != null) _coverHold: holdId,
       if (doubleTap != null) _doubleTapCover: doubleTap,
     });
     notifyListeners();
@@ -725,6 +735,7 @@ class SettingsService extends ChangeNotifier {
         _keyCardRadius: 12.0,
         _smallOfflineCards: false,
         _offlineLayout: OfflineLayout.groupsFirst.id,
+        _coverHold: 'off',
         _doubleTapCover: false,
         _extraControls: 'lyrics,queue',
         _trackSwipe: TrackSwipe.standard.id,

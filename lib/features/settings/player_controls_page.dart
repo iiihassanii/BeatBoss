@@ -15,16 +15,17 @@ class PlayerControlsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
     return _Editor(key: ValueKey(settings.uiStyle), style: settings.uiStyle,
-        doubleTap: settings.doubleTapCover, original: settings.extraControls, swipe: settings.trackSwipe);
+        hold: settings.coverHold, doubleTap: settings.doubleTapCover, original: settings.extraControls, swipe: settings.trackSwipe);
   }
 }
 
 class _Editor extends StatefulWidget {
-  const _Editor({super.key, required this.style, required this.doubleTap, required this.original, required this.swipe});
+  const _Editor({super.key, required this.style, required this.hold, required this.doubleTap, required this.original, required this.swipe});
 
   final AppUiStyle style;
   final List<ExtraControl> original;
   final TrackSwipe swipe;
+  final ExtraControl? hold;
   final bool doubleTap;
 
   @override
@@ -35,6 +36,7 @@ class _EditorState extends State<_Editor> {
   late List<ExtraControl> items = [...widget.original];
   late TrackSwipe swipe = widget.swipe;
   late bool doubleTap = widget.doubleTap;
+  late ExtraControl? hold = widget.hold;
   bool saving = false;
   String? feedback;
 
@@ -51,7 +53,7 @@ class _EditorState extends State<_Editor> {
     if (saving || settings.uiStyle != widget.style) return;
     setState(() => saving = true);
     try {
-      await settings.setPlayerControls(items, swipe, doubleTap: doubleTap);
+      await settings.setPlayerControls(items, swipe, doubleTap: doubleTap, holdId: hold?.id ?? 'off');
       if (mounted && settings.uiStyle == widget.style) Navigator.maybePop(context);
     } finally {
       if (mounted) setState(() => saving = false);
@@ -73,7 +75,7 @@ class _EditorState extends State<_Editor> {
     void showHint(String label) => setState(() => feedback = label);
     final colors = Theme.of(context).colorScheme;
     final accent = AppTheme.labelAccent(colors.primary, colors.surface);
-    final changed = doubleTap != widget.doubleTap || !listEquals(items, widget.original) || swipe != widget.swipe;
+    final changed = hold != widget.hold || doubleTap != widget.doubleTap || !listEquals(items, widget.original) || swipe != widget.swipe;
     final hint = switch (swipe) {
       TrackSwipe.standard => 'Left skips forward · Right goes back',
       TrackSwipe.reverse => 'Left goes back · Right skips forward',
@@ -88,6 +90,8 @@ class _EditorState extends State<_Editor> {
                 Semantics(liveRegion: true, child: Text(feedback!)),
               if (canSwipe) ArtworkSwipeDeck(
                 key: ValueKey(swipe), swipe: swipe, trackKey: 'preview',
+                onLongPress: covers && hold != null
+                    ? () => showHint('${hold!.label} · Preview only') : null,
                 onDoubleTap: covers && doubleTap
                     ? () => showHint('Favourite toggled · Preview only') : null,
                 onNext: () => setState(() => feedback = 'Next track'),
@@ -185,6 +189,23 @@ class _EditorState extends State<_Editor> {
               feedback = value ? 'Double-tap here to try' : null;
             }),
           ),
+          if (covers) ...[
+            const SizedBox(height: 12),
+            Text('Hold artwork', style: Theme.of(context).textTheme.titleMedium),
+            const Text('Press and hold the preview to try your shortcut.'),
+            Wrap(spacing: 8, children: [
+              for (final option in <ExtraControl?>[null, ...ExtraControl.values])
+                ChoiceChip(
+                  key: ValueKey('hold-${option?.id ?? 'off'}'),
+                  label: Text(option?.label ?? 'Off'),
+                  selected: hold == option,
+                  onSelected: saving ? null : (_) => setState(() {
+                    hold = option;
+                    feedback = option == null ? null : 'Press and hold here';
+                  }),
+                ),
+            ]),
+          ],
         ])),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -192,7 +213,10 @@ class _EditorState extends State<_Editor> {
               style: TextButton.styleFrom(foregroundColor: accent),
               onPressed: saving ? null : () => setState(() {
                 items = [...ExtraControl.defaults];
-                if (covers) doubleTap = false;
+                if (covers) {
+                  doubleTap = false;
+                  hold = null;
+                }
                 if (canSwipe) swipe = TrackSwipe.standard;
                 feedback = null;
               }),

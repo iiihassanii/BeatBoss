@@ -26,28 +26,31 @@ class LivePlayerShortcuts extends StatelessWidget {
     return PlayerShortcuts(
       style: settings.uiStyle, items: settings.extraControls, color: color,
       liked: liked, onFavourite: onFavourite, onAdd: onAdd, onOutput: onOutput,
-      onAction: (action) {
-        switch (action) {
-          case ExtraControl.lyrics:
-            showModalBottomSheet(
-              context: context,
-              isScrollControlled: true,
-              backgroundColor: Colors.transparent,
-              useSafeArea: settings.uiStyle.hasReferenceLyrics,
-              builder: (_) => const LyricsScreen(),
-            );
-            break;
-          case ExtraControl.queue:
-            QueueScreen.open(context);
-            break;
-          case ExtraControl.timer:
-            showSleepTimerSheet(context);
-            break;
-          case ExtraControl.stats:
-            showAudioStatsDialog(context);
-            break;
-        }
-      },
+      onAction: (action) => runPlayerShortcut(context, action),
     );
+  }
+}
+
+void runPlayerShortcut(BuildContext context, ExtraControl action) {
+  final settings = context.read<SettingsService>();
+  switch (action) {
+    case ExtraControl.lyrics:
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        useSafeArea: settings.uiStyle.hasReferenceLyrics,
+        builder: (_) => const LyricsScreen(),
+      );
+      break;
+    case ExtraControl.queue:
+      QueueScreen.open(context);
+      break;
+    case ExtraControl.timer:
+      showSleepTimerSheet(context);
+      break;
+    case ExtraControl.stats:
+      showAudioStatsDialog(context);
+      break;
   }
 }

@@ -475,6 +475,18 @@ void main() {
       expect(local.liked, isEmpty);
       expect(settings.doubleTapCover, isFalse);
       await capture(t, 'gesture-$mode');
+      final hold = find.byKey(const ValueKey('hold-timer'));
+      await t.scrollUntilVisible(hold, 100,
+          scrollable: find.descendant(of: find.byType(ListView),
+              matching: find.byType(Scrollable)).first);
+      await t.pumpAndSettle();
+      await t.tap(hold);
+      await t.pumpAndSettle();
+      await t.longPress(preview);
+      await t.pumpAndSettle();
+      expect(find.text('Sleep timer · Preview only'), findsOneWidget);
+      expect(settings.coverHold, isNull);
+      expect(player.timerRequest, isNull);
     });
   }
 
@@ -773,7 +785,7 @@ void main() {
       expect(t.getCenter(find.byTooltip('Queue')).dx, lessThan(t.getCenter(find.byTooltip('Lyrics')).dx));
       await capture(t, 'controls-$mode-live');
       await t.runAsync(() => settings.setPlayerControls(expected, TrackSwipe.off,
-          doubleTap: true));
+          doubleTap: true, holdId: ExtraControl.timer.id));
       await t.pumpAndSettle();
       final deck = find.byType(ArtworkSwipeDeck);
       await t.tap(deck);
@@ -782,6 +794,12 @@ void main() {
       await t.pumpAndSettle();
       expect(local.isFavourite(song.id), isTrue);
       expect(player.playPresses, 0);
+      await t.longPress(deck);
+      await t.pumpAndSettle();
+      expect(find.text('15 minutes'), findsOneWidget);
+      expect(player.timerRequest, isNull);
+      Navigator.pop(t.element(find.text('15 minutes')));
+      await t.pumpAndSettle();
       await t.runAsync(() => settings.setPlayerControls([], TrackSwipe.off));
       await t.pumpAndSettle();
       expect(find.byIcon(Icons.lyrics_outlined), findsNothing);

@@ -11,6 +11,7 @@ class ArtworkSwipeDeck extends StatefulWidget {
   final String trackKey;
   final TrackSwipe swipe;
   final VoidCallback? onDoubleTap;
+  final VoidCallback? onLongPress;
   final VoidCallback onNext;
   final VoidCallback onPrevious;
   final Widget child;
@@ -19,6 +20,7 @@ class ArtworkSwipeDeck extends StatefulWidget {
     super.key,
     required this.trackKey,
     this.onDoubleTap,
+    this.onLongPress,
     this.swipe = TrackSwipe.standard,
     required this.onNext,
     required this.onPrevious,
@@ -168,10 +170,11 @@ class _ArtworkSwipeDeckState extends State<ArtworkSwipeDeck>
   @override
   Widget build(BuildContext context) {
     if (widget.swipe == TrackSwipe.off) {
-      if (widget.onDoubleTap == null) return widget.child;
+      if (widget.onDoubleTap == null && widget.onLongPress == null) return widget.child;
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onDoubleTap: widget.onDoubleTap,
+        onLongPress: widget.onLongPress,
         child: widget.child,
       );
     }
@@ -193,6 +196,7 @@ class _ArtworkSwipeDeckState extends State<ArtworkSwipeDeck>
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onDoubleTap: widget.onDoubleTap,
+        onLongPress: widget.onLongPress,
         onHorizontalDragStart: _onDragStart,
         onHorizontalDragUpdate: _onDragUpdate,
         onHorizontalDragEnd: _onDragEnd,
