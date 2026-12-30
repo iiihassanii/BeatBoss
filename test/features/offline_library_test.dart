@@ -237,74 +237,53 @@ void main() {
   });
 
   for (final style in AppUiStyle.values) {
-    const offlineContent = const SingleChildScrollView(
-            padding: EdgeInsets.symmetric(horizontal: 20),
-            child: Column(children: [
-              QuickPickGrid(tiles: [
-                QuickPickTile(title: 'First light', playing: true),
-                QuickPickTile(title: 'آخر الليل'),
+    for (final rtlLarge in [false, true]) {
+      final variant = rtlLarge ? 'rtl-large' : 'offline';
+      testWidgets('Home offline and quick picks render in ${style.name} $variant',
+          (tester) async {
+        final size = Size(rtlLarge ? 320 : 390, 780);
+        await tester.binding.setSurfaceSize(size);
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.runAsync(() async {
+          await settings.setUiStyle(style);
+          await save(one);
+          await save(three);
+          await settings.saveDownloadedPlaylist(group);
+        });
+        for (final dark in [true, false]) {
+          final mode = dark ? 'dark' : 'light';
+          await tester.runAsync(() => settings.setTheme(mode));
+          await tester.pumpWidget(app(
+            const SingleChildScrollView(
+              padding: EdgeInsets.symmetric(horizontal: 20),
+              child: Column(children: [
+                QuickPickGrid(tiles: [
+                  QuickPickTile(title: 'First light', playing: true),
+                  QuickPickTile(title: 'آخر الليل'),
+                ]),
+                HomeOfflineSection(),
               ]),
-              HomeOfflineSection(),
-            ]),
-          );
-
-    testWidgets('Home offline and quick picks render in ${style.name}',
-        (tester) async {
-      await installPhoneSize(tester);
-      await tester.runAsync(() async {
-        await settings.setUiStyle(style);
-        await save(one);
-        await save(three);
-        await settings.saveDownloadedPlaylist(group);
+            ),
+            dark: dark,
+            rtlLarge: rtlLarge,
+          ));
+          await tester.pumpAndSettle();
+          await capture(tester, '$variant-${style.name}-$mode');
+          expect(find.text(group.name), findsOneWidget);
+          expect(find.text('1 song'), findsOneWidget);
+          expect(find.text(three.title), findsOneWidget);
+          expect(find.text(one.title), findsNothing);
+          expect(find.text('آخر الليل'), findsOneWidget);
+          expect(tester.getSize(find.byType(Scaffold)), size);
+          if (rtlLarge) {
+            final context = tester.element(find.byType(HomeOfflineSection));
+            expect(Directionality.of(context), TextDirection.rtl);
+            expect(MediaQuery.textScalerOf(context).scale(10), closeTo(14, 0.01));
+          }
+          expect(tester.takeException(), isNull);
+        }
       });
-      for (final dark in [true, false]) {
-        await tester.runAsync(() => settings.setTheme(dark ? 'dark' : 'light'));
-        await tester.pumpWidget(app(
-          offlineContent,
-          dark: dark,
-        ));
-        await tester.pumpAndSettle();
-        expect(find.text(group.name), findsOneWidget);
-        expect(find.text('1 song'), findsOneWidget);
-        expect(find.text(three.title), findsOneWidget);
-        expect(find.text(one.title), findsNothing);
-        expect(find.text('آخر الليل'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-        await capture(tester, 'offline-${style.name}-${dark ? "dark" : "light"}');
-      }
-    });
-
-    testWidgets('Home offline and quick picks render at narrow RTL large type in ${style.name}',
-        (tester) async {
-      await tester.binding.setSurfaceSize(const Size(320, 780));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.runAsync(() async {
-        await settings.setUiStyle(style);
-        await save(one);
-        await save(three);
-        await settings.saveDownloadedPlaylist(group);
-      });
-      for (final dark in [true, false]) {
-        await tester.runAsync(() => settings.setTheme(dark ? 'dark' : 'light'));
-        await tester.pumpWidget(app(
-          offlineContent,
-          dark: dark,
-          rtlLarge: true,
-        ));
-        await tester.pumpAndSettle();
-        expect(find.text(group.name), findsOneWidget);
-        expect(find.text('1 song'), findsOneWidget);
-        expect(find.text(three.title), findsOneWidget);
-        expect(find.text(one.title), findsNothing);
-        expect(find.text('آخر الليل'), findsOneWidget);
-        final context = tester.element(find.byType(HomeOfflineSection));
-        expect(Directionality.of(context), TextDirection.rtl);
-        expect(MediaQuery.textScalerOf(context).scale(10), closeTo(14, 0.01));
-        expect(tester.getSize(find.byType(Scaffold)).width, 320);
-        expect(tester.takeException(), isNull);
-        await capture(tester, 'rtl-large-${style.name}-${dark ? "dark" : "light"}');
-      }
-    });
+    }
   }
 
   testWidgets('Home offline separates saved groups from single tracks',
