@@ -303,3 +303,14 @@ Rollback ddc25cd. Add four optional Liquid portrait shortcuts, isolated drafts a
 ### P07-04 artwork follow-up
 
 [26faefa](https://github.com/iiihassanii/BeatBoss/actions/runs/52759984946) passed 126 focused and 381 full tests plus 37 + 33 rendering cases. Previous image inspection showed fallback test glyphs in some app bars. Render the new captures with the selectable Manrope family via Settings, matching main.dart. Mornye had used a network-only widget for both blurred backdrops even for local art. Use AppArtworkImage and assert the actual blurred image loads without pumping past a cache timer. Recheck pending.
+
+### P07–P11 evidence · 2026-12-30
+
+[3711c61 Linux Flutter checks](https://github.com/iiihassanii/BeatBoss/actions/runs/52760819305) passed analyzer (nonfatal warnings/infos), 126 focused tests, 381 full-suite tests, 37 + 33 render cases. [275 PNGs](https://github.com/iiihassanii/BeatBoss/actions/runs/52760819305/artifacts/18245547662). Rollback before this batch f786d31.
+
+- P07-03/04 Reviewed 24 cross-* renders from actual Flutter widgets at 390 × 844. Six non-Liquid styles in light/dark now show readable titles and local artwork. Preview and portrait rows show Queue before Lyrics, timer before info, with fixed favourites or library/output where applicable. Mornye local blur loads. BeatBoss, Night Glow and Outline Pop still share much of the same expanded design. Style differentiation remains open.
+- P08-04 Home offline queue preserved 17 singles past the 16-card display boundary and the selected index. Partially downloaded group and separate ownership covered.
+- P09-04 Both drag directions preserve the target location and store a single folder ID. Folder reorder and distinct same-title tracks survived Hive restart.
+- P10-04 All seven styles passed untimed vs explicit-zero seek and selection/cancel checks.
+- P11-01 All 17 legacy IDs including off round-trip. Temporary Particle Orb restores previous choice. This verifies persistence only.
+- Remaining gates include other layouts, real iPhone/Xcode, VoiceOver, native playback, device energy measurements and P19 Arabic font review. No phase sign-off, merge or release.
