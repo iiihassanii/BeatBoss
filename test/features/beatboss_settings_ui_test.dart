@@ -1,3 +1,4 @@
+import 'package:beatboss/core/models/addon_models.dart' show StreamQualityTier;
 import 'package:beatboss/core/models/player_controls.dart';
 import 'package:beatboss/features/settings/player_controls_page.dart';
 import 'package:beatboss/features/player/widgets/player_shortcuts.dart';
@@ -105,7 +106,7 @@ class _Player extends ChangeNotifier implements AudioPlayerService {
   @override
   String? get qualityDetail => null;
   @override
-  Never? get qualityTier => null;
+  StreamQualityTier? get qualityTier => null;
   @override
   bool get shuffleEnabled => false;
   @override
@@ -192,6 +193,8 @@ void main() {
       ('CupertinoSystemText', 'GoogleSansFlex.ttf'),
       ('CupertinoSystemDisplay', 'GoogleSansFlex.ttf'),
       if (Platform.environment.containsKey('BEATBOSS_REVIEW_FONTS')) ...[
+        ('broken', 'broken.ttf'),
+        ('broken_filled', 'broken_filled.ttf'),
         ('Inter', 'InterVariable.ttf'),
         ('Manrope', 'Manrope-Variable.ttf'),
         ('Fraunces', 'Fraunces-Variable.ttf'),

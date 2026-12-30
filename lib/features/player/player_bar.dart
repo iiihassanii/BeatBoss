@@ -1,3 +1,4 @@
+import '../lyrics/lyrics_screen.dart' show LyricsList;
 import 'widgets/live_player_shortcuts.dart';
 import '../../core/models/mini_player_design.dart';
 import 'widgets/mini_strip.dart';

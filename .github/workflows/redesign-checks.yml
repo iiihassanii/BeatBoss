@@ -59,7 +59,7 @@ jobs:
           BEATBOSS_TEST_PREVIEWS: ${{ runner.temp }}/review-images
         run: |
           mkdir -p "$BEATBOSS_TEST_FONTS" "$BEATBOSS_TEST_PREVIEWS"
-          cp assets/fonts/{GoogleSansFlex,InterVariable,Manrope-Variable,Fraunces-Variable,NotoNaskhArabic-Variable,PlexArabic-Regular}.ttf "$BEATBOSS_TEST_FONTS/"
+          cp assets/fonts/{broken,broken_filled,GoogleSansFlex,InterVariable,Manrope-Variable,Fraunces-Variable,NotoNaskhArabic-Variable,PlexArabic-Regular}.ttf "$BEATBOSS_TEST_FONTS/"
           cp assets/fonts/SpaceMono/SpaceMono-Regular.ttf "$BEATBOSS_TEST_FONTS/"
           cp assets/fonts/LexendDeca/LexendDeca-Regular.ttf "$BEATBOSS_TEST_FONTS/"
           sdk="$(dirname "$(readlink -f "$(command -v flutter)")")/.."
