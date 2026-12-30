@@ -968,6 +968,45 @@ class SettingsService extends ChangeNotifier {
     return value is int ? value : _appearanceDefaults(style)[_keyAccentColor] as int;
   }
 
+  /// Reset known appearance slots only. Never delete global settings, unknown
+  /// profile keys, media files, library records or another style's overrides.
+  Future<bool> resetStyleSection(AppUiStyle expected, String section) async {
+    if (!_initialized || expected != uiStyle) return false;
+    final defaults = _appearanceDefaults(expected);
+    final keys = switch (section) {
+      'home' => {_navigation, _homeSections, _homeLayout, _startPage,
+        _smallOfflineCards, _offlineLayout, _keyLiquidDockTint},
+      'library' => {_hubLayout, _hubColumns, _hubSpacing, _hubOrder, _hubHidden,
+        _playlistHeader, _searchLayout, _queueLayout},
+      'motion' => {_tempo, _strength},
+      'lyrics' => {_keyLyricsFontSize, _keyLyricsCentered, _keyLyricsDimOpacity,
+        _keyKaraokeLyrics, _coverLyrics},
+      'player' => {_transportOrder, _coverHold, _doubleTapCover, _extraControls,
+        _trackSwipe, _keyMiniDesign, _keyMiniPlayerVinyl, _keyPlayerDesign,
+        _keySeekbarStyle, _keySeekbarHeight, _keyWavyAmplitude, _keyPlayerArtRadius,
+        _keyPlayerArtShadow, _keyPlayerShowBgArt, _keyPlayerBgBlur},
+      'all' => defaults.keys.toSet(),
+      _ => <String>{},
+    };
+    if (keys.isEmpty) return false;
+    final next = <String, Object?>{
+      for (final key in keys) if (defaults.containsKey(key)) key: defaults[key],
+    };
+    final profile = _profileKey(expected);
+    final stored = _box.get(profile);
+    await _box.putAll({
+      ...next,
+      profile: <dynamic, dynamic>{
+        if (stored is Map) ...stored,
+        for (final key in defaults.keys) key: _box.get(key) ?? defaults[key],
+        ...next,
+      },
+    });
+    AppTheme.accentColor = Color(accentColorValue);
+    notifyListeners();
+    return true;
+  }
+
   Future<void> setUiStyle(AppUiStyle style) async {
     final previous = uiStyle;
     if (style == previous) return;

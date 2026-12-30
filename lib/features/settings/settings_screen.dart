@@ -1,3 +1,4 @@
+import 'style_reset_page.dart';
 import 'performance_page.dart';
 import 'motion_page.dart';
 import '../library/library_hub_layout.dart';
@@ -251,6 +252,10 @@ class SettingsScreen extends StatelessWidget {
                             Localizations.localeOf(context).languageCode == 'ar'
                                 ? settings.mobileNavigation.style.ar : settings.mobileNavigation.style.label,
                             const NavigationPicker()),
+                      row(Icons.restore_rounded, const Color(0xFF986440),
+                          Localizations.localeOf(context).languageCode == 'ar'
+                              ? 'استعادة إعدادات الثيم' : 'Restore theme defaults',
+                          styleLabel, const StyleResetPage()),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -557,6 +562,8 @@ class _SettingsSearchState extends State<_SettingsSearch> {
       (s.equalizer, global, 'equalizer eq bass معادل الصوت', const _EqualizerSettingsPage()),
       (arabic ? 'إعدادات الصوت المتقدمة' : 'Advanced audio', global,
           'prefetch output driver podcast preload تحميل مسبق مخرج صوت', const _GeneralSettingsPage(advanced: true)),
+      (arabic ? 'استعادة إعدادات الثيم' : 'Restore theme defaults', current,
+          'reset defaults section تخصيص إعادة ضبط افتراضي', const StyleResetPage()),
       (s.uiTheme, global, 'themes ثيمات مظهر $themes', const AppearanceGallery()),
       (s.themeAndColors, current, 'accent colors لون ألوان', const _ColorThemeSettingsPage()),
       (arabic ? 'تنزيلات الرئيسية' : 'Downloads on Home', current,

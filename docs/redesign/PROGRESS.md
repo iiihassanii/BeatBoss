@@ -439,3 +439,11 @@ Owner requested no new images and deferred checks. These boxes track code delive
 - [x] P18-03 Advanced settings → Performance monitor. Opt-in local sampling only while the monitor route is visible. Frame build/raster percentiles and image cache snapshot. This does not measure other routes or energy.
 - [x] P12 Imported lyrics source searches local LRC/TXT for identifiable tracks in reachable collections, current track, queue and recent history. No provider submission or search history for this source.
 - [ ] P19 pending: Flutter toolchain checks, actual devices, interaction and accessibility review, hardware feedback, restoration, frame profiling and all screenshot comparisons. No new checks run. No merge or release.
+
+### Follow-up · P12–P15 · implementation only
+
+- [x] P13 Queue header offers Classic, Floating, Compact and Artwork layouts with shared row previews. P12 Track results support Classic, Minimal, Explore Grid and Editorial with shared preview slivers. Search and queue have independent profile keys. Artist/album sections retain theme rendering.
+- [x] P14 Retry partial groups using saved membership and available source metadata. A cloud-only ID with no retained source requires reopening the original collection.
+- [x] P13 Timer adds 5/10/90 and custom 1–1440 minutes, optional last ten-second fade gated by bit-perfect mode. End of queue is still open.
+- [x] P15 Restore defaults for Home, library/search/queue, player, lyrics, motion or all known appearance slots of the active theme. Named confirmation, no global reset or media deletion.
+- [ ] Deferred: preview/live comparisons, theme switch isolation after restart, source retry and shared files, fade cancellation and interruption, reset persistence. No validation run.
