@@ -31,6 +31,7 @@ import '../player/artwork_theme.dart';
 import '../shared/marquee_text.dart';
 import '../shared/universal_image.dart';
 import 'lyrics_card_sheet.dart';
+import 'lyrics_tools.dart';
 
 part 'reference_lyrics_player.dart';
 
@@ -655,6 +656,22 @@ class _LyricsListState extends State<LyricsList> {
       }
     }
 
+    Future<void> findLine() async {
+      final lines = player.lyrics;
+      final index = await Navigator.of(context).push<int>(
+        MaterialPageRoute<int>(builder: (_) =>
+            LyricsFinder(lines: lines, display: _scriptLines)),
+      );
+      if (!mounted || index == null || !identical(player.lyrics, lines)) return;
+      if (lines[index].hasTimestamp) {
+        _pauseAutoScrollUntil = null;
+        await player.seekToLyric(index);
+      } else {
+        _pauseAutoScrollUntil = DateTime.now().add(const Duration(seconds: 3));
+      }
+      if (mounted && identical(player.lyrics, lines)) _scrollToIndex(index);
+    }
+
     void openCardEditor([List<int>? explicitIndices]) {
       if (track == null || player.lyrics.isEmpty) return;
       final int startIdx;
@@ -695,6 +712,8 @@ class _LyricsListState extends State<LyricsList> {
                 isDark: widget.isDark,
                 onClose: widget.onClose,
                 scriptLoading: _scriptLoading,
+                onFind: player.lyrics.isNotEmpty && _selectedCardIndices.isEmpty
+                    ? findLine : null,
                 onShareCard: (track != null && player.lyrics.isNotEmpty)
                     ? () => openCardEditor(
                           _selectedCardIndices.isNotEmpty
@@ -1343,12 +1362,14 @@ class _LyricsQuickBar extends StatefulWidget {
   final VoidCallback? onClose;
   final bool scriptLoading;
   final VoidCallback? onShareCard;
+  final VoidCallback? onFind;
 
   const _LyricsQuickBar({
     required this.isDark,
     this.onClose,
     this.scriptLoading = false,
     this.onShareCard,
+    this.onFind,
   });
 
   @override
@@ -1357,6 +1378,31 @@ class _LyricsQuickBar extends StatefulWidget {
 
 class _LyricsQuickBarState extends State<_LyricsQuickBar> {
   bool _editingImport = false;
+
+  Future<void> _openEditor(AudioPlayerService player, Track track) async {
+    if (_editingImport) return;
+    setState(() => _editingImport = true);
+    try {
+      final source = await ImportedLyrics.read(track);
+      if (!mounted || source == null) return;
+      final saved = await Navigator.of(context).push<bool>(
+        MaterialPageRoute<bool>(builder: (_) =>
+            ImportedLyricsEditor(track: track, source: source)),
+      );
+      if (saved != true) return;
+      final now = player.currentTrack;
+      if (now != null && now.id == track.id && now.addonId == track.addonId) {
+        await player.reloadLyricsWithProvider(player.preferredLyricsAddonId);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      final ar = Localizations.localeOf(context).languageCode == 'ar';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
+          ar ? 'تعذّر فتح الكلمات' : 'Could not open local lyrics.')));
+    } finally {
+      if (mounted) setState(() => _editingImport = false);
+    }
+  }
 
   Future<void> _editLyrics(AudioPlayerService player, Track track) async {
     if (_editingImport) return;
@@ -1547,6 +1593,19 @@ class _LyricsQuickBarState extends State<_LyricsQuickBar> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              if (widget.onFind != null)
+                                IconButton(
+                                  tooltip: ar ? 'بحث في الكلمات' : 'Find in lyrics',
+                                  icon: Icon(Icons.search, color: fg),
+                                  onPressed: widget.onFind,
+                                ),
+                              if (track != null && localLyrics)
+                                IconButton(
+                                  tooltip: ar ? 'تعديل الكلمات' : 'Edit lyrics',
+                                  icon: Icon(Icons.edit_outlined, color: fg),
+                                  onPressed: _editingImport ? null :
+                                      () => _openEditor(player, track),
+                                ),
                               if (track != null && track.id.trim().isNotEmpty)
                                 TextButton.icon(
                                   onPressed: _editingImport ? null :
