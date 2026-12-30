@@ -94,3 +94,6 @@ Inspected all 14 [fixture renders](https://github.com/iiihassanii/BeatBoss/actio
 ### P02-01 — isolated fixture scope
 
 Owner requested P02 in parallel with pending P01 checks. P01 is still partial. Exercise real Hive and the gzip .bbdat v1 exporter/parser with disposable synthetic data only. The settings box holds active visual keys plus appearance_v1_<style> maps. Library and plugin boxes are separate from user settings. Local downloaded media paths, metadata and offline collection membership must stay on the receiving install. This rehearsal does not identify or modify an installed IPA.
+
+- [a6cb692 fixture](https://github.com/iiihassanii/BeatBoss/actions/runs/52683485216) passed 47 focused, 293 full and 14 render cases on Linux. Two restores retained the Liquid player design and accent, independent Aurora accent, playback volume and local media file. This is a user-settings scope fixture. Library and add-on restores and interrupted migrations are separate checks.
+- P02 safety review found missing maps could clear boxes and a user settings archive could overwrite add-on and device keys. Require v1, preflight selected maps before writes, and protect local playlist membership and HRIR path. This does not implement transaction recovery.

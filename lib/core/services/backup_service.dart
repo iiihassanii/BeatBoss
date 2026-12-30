@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 
+import '../models/models.dart';
 import '../utils/hive/hive_provider.dart';
 import 'addon_service.dart';
 import 'history_service.dart';
@@ -61,6 +62,8 @@ class BackupService {
     'download_location',
     'downloaded_tracks',
     'downloaded_tracks_meta',
+    'downloaded_playlists',
+    'hrir_path',
     'stream_cache_index',
     'custom_fonts',
   };
@@ -174,6 +177,9 @@ class BackupService {
     if (decoded is! Map || decoded['format'] != _formatTag) {
       throw Exception('Invalid .bbdat backup file');
     }
+    if (decoded['version'] != _formatVersion) {
+      throw const FormatException('Unsupported BeatBoss backup version');
+    }
     final sections = decoded['sections'] is Map
         ? Map<String, dynamic>.from(decoded['sections'] as Map)
         : const <String, dynamic>{};
@@ -197,6 +203,40 @@ class BackupService {
     required AddonService addonService,
     HistoryService? historyService,
   }) async {
+    // Check every selected scope before the first box can be modified.
+    Map requireMap(dynamic value) {
+      if (value is! Map || value.keys.any((key) => key is! String)) {
+        throw const FormatException('Incomplete backup section');
+      }
+      return value;
+    }
+
+    if (restoreLibraries) {
+      final lib = requireMap(preview.sections['libraries']);
+      for (final key in ['meta', 'tracks', 'favorites', 'albums']) {
+        requireMap(lib[key]);
+      }
+    }
+    if (restoreAddons) {
+      final addons = requireMap(preview.sections['addons']);
+      for (final key in ['settings', 'jsPlugins', 'jsPluginStorage']) {
+        requireMap(addons[key]);
+      }
+    }
+    if (restoreUserData) {
+      final data = requireMap(preview.sections['userData']);
+      final values = requireMap(data['settings']);
+      if ((values.containsKey('ui_style') && values['ui_style'] is! String) ||
+          (values.containsKey('accent_color') && values['accent_color'] is! int) ||
+          (data['recentSearches'] != null && data['recentSearches'] is! List) ||
+          (data['recentlyPlayed'] != null && data['recentlyPlayed'] is! List)) {
+        throw const FormatException('Invalid backup settings or history');
+      }
+      for (final entry in data['recentlyPlayed'] as List? ?? const []) {
+        Track.fromJson(Map<String, dynamic>.from(requireMap(entry)));
+      }
+    }
+
     if (restoreLibraries && preview.sections['libraries'] is Map) {
       final lib = Map<String, dynamic>.from(
           preview.sections['libraries'] as Map);
@@ -218,6 +258,7 @@ class BackupService {
       if (addons['settings'] is Map) {
         final map = Map<String, dynamic>.from(addons['settings'] as Map);
         for (final entry in map.entries) {
+          if (!_isAddonSettingsKey(entry.key)) continue;
           await settingsBox.put(entry.key, entry.value);
         }
       }
@@ -241,7 +282,7 @@ class BackupService {
       if (userData['settings'] is Map) {
         final map = Map<String, dynamic>.from(userData['settings'] as Map);
         for (final entry in map.entries) {
-          if (_excludedDeviceKeys.contains(entry.key)) continue;
+          if (!_isUserDataSettingsKey(entry.key)) continue;
           await settingsBox.put(entry.key, entry.value);
         }
       }

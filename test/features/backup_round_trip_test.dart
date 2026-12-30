@@ -98,4 +98,46 @@ void main() {
       expect(await media.readAsBytes(), [1, 2, 3]);
     }
   });
+
+  test('T15 malformed selected settings leave all boxes intact', () async {
+    final preview = await snapshot();
+    final before = box.toMap();
+    final meta = await Hive.openBox('local_libraries_meta');
+    await meta.put('fixture', 'original');
+    preview.sections['libraries'] = {
+      'meta': {}, 'tracks': {}, 'favorites': {}, 'albums': {},
+    };
+    for (final malformed in [null, 'bad', {'accent_color': 'not a color'}]) {
+      preview.sections['userData'] = {'settings': malformed};
+      await expectLater(
+        backup.restoreFromPreview(
+          preview,
+          restoreLibraries: true,
+          restoreAddons: false,
+          restoreUserData: true,
+          settingsService: settings,
+          localLibraryService: _Library(),
+          addonService: _Addons(),
+        ),
+        throwsFormatException,
+      );
+      expect(meta.get('fixture'), 'original');
+      expect(box.toMap(), before);
+    }
+  });
+
+  test('T15 settings cannot replace local downloads or addon state', () async {
+    final preview = await snapshot();
+    final saved = preview.sections['userData']['settings'] as Map;
+    final local = box.get('downloaded_playlists');
+    expect(saved.containsKey('downloaded_playlists'), isFalse);
+    expect(saved.containsKey('hrir_path'), isFalse);
+    saved['downloaded_playlists'] = '{}';
+    saved['addons_list'] = 'foreign';
+    saved['hrir_path'] = '/another-device';
+    await restore(preview);
+    expect(box.get('downloaded_playlists'), local);
+    expect(box.get('addons_list'), '[]');
+    expect(box.get('hrir_path'), '${root.path}/local.wav');
+  });
 }
