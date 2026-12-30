@@ -232,6 +232,20 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const _queueLayout = 'queue_layout_v1';
+  static const _queueLayoutOptions = ['classic','floating','compact','artwork'];
+
+  String get queueLayout {
+    final value = _hubString(_queueLayout);
+    return _queueLayoutOptions.contains(value) ? value : 'classic';
+  }
+
+  Future<void> setQueueLayout(String id) async {
+    if (!_queueLayoutOptions.contains(id)) return;
+    await _box.put(_queueLayout, id);
+    notifyListeners();
+  }
+
   static const _hubLayout = 'library_layout_v1';
   static const _hubColumns = 'library_columns_v1';
   static const _hubSpacing = 'library_spacing_v1';
@@ -852,6 +866,7 @@ class SettingsService extends ChangeNotifier {
         _keyCardRadius: 12.0,
         _tempo: 1.0,
     _strength: 'selection',
+    _queueLayout: 'classic',
     _hubLayout: 'theme',
         _hubColumns: '2',
         _hubSpacing: '12',

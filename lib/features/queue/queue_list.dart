@@ -114,14 +114,90 @@ class _QueueListState extends State<QueueList> {
     final scheme = Theme.of(context).colorScheme;
     final uiStyle =
         context.select<SettingsService, AppUiStyle>((s) => s.uiStyle);
-    final isMonolith = uiStyle == AppUiStyle.monolith;
-    final isLiquid = uiStyle == AppUiStyle.liquid;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final layout = context.select<SettingsService, String>((s) => s.queueLayout);
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
     final queue = queueState.queue;
     final s = AppStrings.of(context);
 
+    final current = queueState.currentIndex;
+    final sample = queue.isEmpty
+        ? null
+        : queue[current >= 0 && current < queue.length ? current : 0];
+    final picker = Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: TextButton.icon(
+        icon: const Icon(Icons.view_agenda_outlined),
+        label: Text(_layoutLabel(layout, arabic)),
+        onPressed: () async {
+          final id = await showModalBottomSheet<String>(
+            context: context,
+            useSafeArea: true,
+            isScrollControlled: true,
+            showDragHandle: true,
+            builder: (sheet) => SafeArea(
+              top: false,
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                children: [
+                  Text(
+                    arabic ? 'شكل القائمة لهذا الثيم' : 'Queue layout for this theme',
+                    style: Theme.of(sheet).textTheme.titleLarge,
+                  ),
+                  for (final id in ['classic', 'floating', 'compact', 'artwork'])
+                    Semantics(
+                      button: true,
+                      selected: layout == id,
+                      label: _layoutLabel(id, arabic),
+                      child: InkWell(
+                        onTap: () => Navigator.pop(sheet, id),
+                        child: ExcludeSemantics(
+                          child: IgnorePointer(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              child: Column(children: [
+                                Row(children: [
+                                  Icon(layout == id
+                                      ? Icons.radio_button_checked
+                                      : Icons.radio_button_off),
+                                  const SizedBox(width: 10),
+                                  Expanded(child: Text(_layoutLabel(id, arabic))),
+                                ]),
+                                const SizedBox(height: 8),
+                                _QueueTile(
+                                  layout: id,
+                                  style: uiStyle,
+                                  large: large,
+                                  title: sample?.title ?? (arabic ? 'عنوان الأغنية' : 'Song title'),
+                                  artist: sample?.artist ?? (arabic ? 'الفنان' : 'Artist'),
+                                  image: sample?.displayImage ?? '',
+                                  playing: true,
+                                  onPlay: () {},
+                                  onRemove: () {},
+                                ),
+                              ]),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+          if (!context.mounted || id == null || id == layout) return;
+          final settings = context.read<SettingsService>();
+          if (settings.uiStyle == uiStyle) {
+            settings.setQueueLayout(id);
+          }
+        },
+      ),
+    );
+
     if (queue.isEmpty) {
-      return Center(
+      return ListView(padding: padding, children: [
+        picker,
+        Center(
         child: Text(
           s.queueIsEmpty,
           style: TextStyle(
@@ -129,7 +205,8 @@ class _QueueListState extends State<QueueList> {
             fontSize: large ? 18 : null,
           ),
         ),
-      );
+        ),
+      ]);
     }
 
     final autoplayStart = queueState.autoplayStart;
@@ -139,7 +216,10 @@ class _QueueListState extends State<QueueList> {
         physics: physics,
         buildDefaultDragHandles: false,
         padding: padding,
-        header: header,
+        header: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [if (header != null) header, picker],
+        ),
         itemCount: queue.length,
         onReorder: (from, to) {
           // ReorderableListView reports a pre-removal insertion slot.
@@ -160,143 +240,36 @@ class _QueueListState extends State<QueueList> {
               : index;
           final isPlaying = index == queueState.currentIndex;
           final knownOccurrence = index < queueState.queueIds.length;
-          final gap = large ? 12.0 : 8.0;
+          final gap = switch (layout) {
+            'compact' => 2.0,
+            'floating' => 14.0,
+            _ => large ? 12.0 : 8.0,
+          };
 
-          Widget tile = Container(
-            decoration: BoxDecoration(
-              color: isLiquid
-                  ? null
-                  : isMonolith
-                      ? (isPlaying
-                          ? scheme.primary.withValues(alpha: 0.14)
-                          : MonolithTheme.cardBackground(isDark))
-                      : (isPlaying
-                          ? scheme.primary.withValues(alpha: 0.2)
-                          : (large
-                              ? scheme.onSurface.withValues(alpha: 0.08)
-                              : null)),
-              borderRadius:
-                  BorderRadius.circular(isMonolith ? 0 : (large ? 16 : 12)),
-              border: isMonolith
-                  ? Border.all(
-                      color: isPlaying
-                          ? scheme.primary.withValues(alpha: 0.55)
-                          : MonolithTheme.border(isDark),
-                      width: 1,
-                    )
-                  : null,
-            ),
-            child: Material(
-              type: MaterialType.transparency,
-              child: ListTile(
-                contentPadding: EdgeInsets.symmetric(
-                    horizontal: large ? 16 : 8, vertical: large ? 8 : 4),
-                leading: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ReorderableDragStartListener(
-                      index: index,
-                      child: Padding(
-                        padding:
-                            const EdgeInsets.only(right: 8, top: 8, bottom: 8),
-                        child: Icon(Icons.drag_handle,
-                            color: scheme.onSurfaceVariant),
-                      ),
-                    ),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(isMonolith ? 0 : 8),
-                      child: SizedBox(
-                        width: large ? 60 : 50,
-                        height: large ? 60 : 50,
-                        child: track.displayImage.isEmpty
-                            ? ColoredBox(
-                                color: scheme.surfaceContainerHighest,
-                                child: Icon(Icons.music_note,
-                                    color: scheme.onSurfaceVariant))
-                            : AppArtworkImage(
-                                imageUrl: track.displayImage,
-                                fit: BoxFit.cover,
-                                memCacheWidth: ((large ? 60 : 50) *
-                                        MediaQuery.devicePixelRatioOf(context))
-                                    .round(),
-                                placeholder: (_, __) => Container(
-                                    color: scheme.surfaceContainerHighest),
-                                errorWidget: (_, __, ___) => Container(
-                                  color: scheme.surfaceContainerHighest,
-                                  child: Icon(Icons.music_note,
-                                      color: scheme.onSurfaceVariant),
-                                ),
-                              ),
-                      ),
-                    ),
-                  ],
-                ),
-                title: Text(
-                  track.title,
-                  style: TextStyle(
-                    color: scheme.onSurface,
-                    fontWeight: isPlaying ? FontWeight.bold : FontWeight.w500,
-                    fontSize: large ? 16 : null,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                subtitle: Text(
-                  track.artist,
-                  style: TextStyle(color: scheme.onSurfaceVariant),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (isLiquid && isPlaying)
-                      Icon(Icons.graphic_eq_rounded,
-                          color: scheme.onSurface, size: 18),
-                    IconButton(
-                      icon: Icon(isLiquid
-                          ? Icons.remove_circle_outline_rounded
-                          : Icons.remove_circle_outline),
-                      color: isLiquid ? scheme.onSurfaceVariant : scheme.error,
-                      tooltip: s.removeFromQueue,
-                      onPressed: !knownOccurrence ? null : () {
-                        if (!isPlaying) {
-                          _remove(entryId, track.title);
-                          return;
-                        }
-                        // Preserve the existing explicit skip/remove operation.
-                        final now = player.currentIndex;
-                        if (now >= 0 && now < player.queueIds.length &&
-                            player.queueIds[now] == entryId) {
-                          _dismissNotice();
-                          player.removeFromQueue(now);
-                        }
-                      },
-                    ),
-                    if (large)
-                      IconButton(
-                        icon: const Icon(Icons.play_arrow),
-                        color: scheme.primary,
-                        tooltip: s.playLabel,
-                        onPressed: () => player.playFromQueue(index),
-                      ),
-                  ],
-                ),
-                onTap: () => player.playFromQueue(index),
-              ),
-            ),
+          final tile = _QueueTile(
+            layout: layout,
+            style: uiStyle,
+            large: large,
+            title: track.title,
+            artist: track.artist,
+            image: track.displayImage,
+            playing: isPlaying,
+            index: index,
+            onPlay: () => player.playFromQueue(index),
+            onRemove: !knownOccurrence ? null : () {
+              if (!isPlaying) {
+                _remove(entryId, track.title);
+                return;
+              }
+              // Preserve the existing explicit skip/remove operation.
+              final now = player.currentIndex;
+              if (now >= 0 && now < player.queueIds.length &&
+                  player.queueIds[now] == entryId) {
+                _dismissNotice();
+                player.removeFromQueue(now);
+              }
+            },
           );
-
-          if (isLiquid) {
-            tile = isPlaying
-                ? LiquidGlassTheme.glassSurface(
-                    radius: 16,
-                    child: ColoredBox(
-                        color: scheme.onSurface.withValues(alpha: .055),
-                        child: tile),
-                  )
-                : LiquidGlassTheme.glassSurface(radius: 16, child: tile);
-          }
 
           // The playing song can't be swiped away: removing it would skip it.
           final row = isPlaying || !knownOccurrence
@@ -340,7 +313,6 @@ class _QueueListState extends State<QueueList> {
         },
       ),
     );
-    final arabic = Localizations.localeOf(context).languageCode == 'ar';
     return Column(children: [
       Expanded(child: rows),
       if (_notice != null)
@@ -373,5 +345,178 @@ class _QueueListState extends State<QueueList> {
           ),
         ),
     ]);
+  }
+}
+
+String _layoutLabel(String id, bool ar) => switch (id) {
+  'floating' => ar ? 'بطاقات عائمة' : 'Floating',
+  'compact' => ar ? 'مدمجة' : 'Compact',
+  'artwork' => ar ? 'أغلفة كبيرة' : 'Artwork',
+  _ => ar ? 'كلاسيكية' : 'Classic',
+};
+
+/// Both the live queue and its picker use this exact row. Preview rows omit
+/// the drag listener because they are outside the reorderable list.
+class _QueueTile extends StatelessWidget {
+  const _QueueTile({
+    required this.layout,
+    required this.style,
+    required this.large,
+    required this.title,
+    required this.artist,
+    required this.image,
+    required this.playing,
+    required this.onPlay,
+    required this.onRemove,
+    this.index,
+  });
+
+  final String layout;
+  final AppUiStyle style;
+  final bool large;
+  final String title;
+  final String artist;
+  final String image;
+  final bool playing;
+  final VoidCallback onPlay;
+  final VoidCallback? onRemove;
+  final int? index;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final monolith = style == AppUiStyle.monolith;
+    final liquid = style == AppUiStyle.liquid;
+    final floating = layout == 'floating';
+    final compact = layout == 'compact';
+    final artwork = layout == 'artwork';
+    final radius = monolith ? 0.0 : floating ? 28.0 : large || liquid ? 16.0 : 12.0;
+    final border = BorderRadius.circular(radius);
+    final base = monolith
+        ? MonolithTheme.cardBackground(dark)
+        : floating || artwork
+            ? colors.surfaceContainerHigh
+            : large
+                ? colors.onSurface.withValues(alpha: .08)
+                : Colors.transparent;
+    final background = liquid
+        ? colors.onSurface.withValues(alpha: playing ? .055 : 0)
+        : playing
+            ? Color.alphaBlend(colors.primary.withValues(alpha: .14), base)
+            : base;
+    final handle = SizedBox.square(
+      dimension: 48,
+      child: Icon(Icons.drag_handle, color: colors.onSurfaceVariant),
+    );
+
+    Widget tile = Material(
+      color: background,
+      elevation: floating && !liquid ? 3 : 0,
+      shadowColor: colors.shadow.withValues(alpha: .25),
+      shape: RoundedRectangleBorder(
+        borderRadius: border,
+        side: monolith
+            ? BorderSide(color: playing
+                ? colors.primary.withValues(alpha: .55)
+                : MonolithTheme.border(dark))
+            : BorderSide.none,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPlay,
+        child: LayoutBuilder(builder: (context, constraints) {
+          final narrow = constraints.maxWidth < 340;
+          final showArt = !compact && constraints.maxWidth >= 200;
+          final size = artwork
+              ? narrow ? 68.0 : large ? 112.0 : 92.0
+              : narrow ? 40.0 : large ? 60.0 : 50.0;
+          final fallback = ColoredBox(
+            color: colors.surfaceContainerHighest,
+            child: Icon(Icons.music_note, color: colors.onSurfaceVariant),
+          );
+          return Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: narrow ? 0 : large ? 12 : 4,
+              vertical: compact ? 0 : large ? 10 : 7,
+            ),
+            child: Row(children: [
+              if (index != null)
+                ReorderableDragStartListener(index: index!, child: handle)
+              else
+                handle,
+              if (showArt) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(monolith ? 0 : floating ? size / 2 : 8),
+                  child: SizedBox.square(
+                    dimension: size,
+                    child: image.isEmpty
+                        ? fallback
+                        : AppArtworkImage(
+                            imageUrl: image,
+                            fit: BoxFit.cover,
+                            memCacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
+                            placeholder: (_, __) => fallback,
+                            errorWidget: (_, __, ___) => fallback,
+                          ),
+                  ),
+                ),
+                SizedBox(width: narrow ? 8 : 12),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (artwork && playing)
+                      Icon(Icons.graphic_eq_rounded, size: 20, color: colors.onSurface),
+                    Text(
+                      compact ? '$title · $artist' : title,
+                      style: TextStyle(
+                        color: colors.onSurface,
+                        fontWeight: playing ? FontWeight.bold : FontWeight.w500,
+                        fontSize: artwork ? 17 : large ? 16 : null,
+                      ),
+                      maxLines: artwork ? 2 : 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (!compact)
+                      Text(
+                        artist,
+                        style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                  ],
+                ),
+              ),
+              if (liquid && playing && !artwork)
+                Icon(Icons.graphic_eq_rounded, color: colors.onSurface, size: 18),
+              IconButton(
+                icon: Icon(liquid ? Icons.remove_circle_outline_rounded : Icons.remove_circle_outline),
+                color: liquid ? colors.onSurfaceVariant : colors.error,
+                tooltip: s.removeFromQueue,
+                onPressed: onRemove,
+              ),
+              if (large && !narrow)
+                IconButton(
+                  icon: const Icon(Icons.play_arrow),
+                  color: colors.primary,
+                  tooltip: s.playLabel,
+                  onPressed: onPlay,
+                ),
+            ]),
+          );
+        }),
+      ),
+    );
+    if (liquid) {
+      tile = LiquidGlassTheme.glassSurface(radius: radius, child: tile);
+    }
+    return floating
+        ? Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: tile)
+        : tile;
   }
 }
