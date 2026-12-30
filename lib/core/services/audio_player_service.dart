@@ -215,6 +215,11 @@ class AudioPlayerService with ChangeNotifier {
   }
 
   void _onSettingsChanged() {
+    if (_sleepFadeEnabled && _settingsService?.bitPerfectMode == true) {
+      // Keep the deadline, but stop writing transient gain changes immediately.
+      _sleepFadeEnabled = false;
+      _restoreSleepVolume();
+    }
     final sig = _discordPrefsSignature();
     if (sig != _lastDiscordPrefsKey) {
       _lastDiscordPrefsKey = sig;
@@ -822,6 +827,7 @@ class AudioPlayerService with ChangeNotifier {
   Duration? _sleepTimerRemaining;
   bool _sleepAfterCurrentTrack = false;
   bool _sleepFading = false;
+  bool _sleepFadeEnabled = false;
   int _sleepGeneration = 0;
 
   Duration? get sleepTimerRemaining => _sleepTimerRemaining;
@@ -838,6 +844,7 @@ class AudioPlayerService with ChangeNotifier {
 
   void _resetSleepTimer() {
     _sleepGeneration++;
+    _sleepFadeEnabled = false;
     _sleepTimer?.cancel();
     _sleepTimer = null;
     _sleepTimerRemaining = null;
@@ -845,9 +852,13 @@ class AudioPlayerService with ChangeNotifier {
     _restoreSleepVolume();
   }
 
-  void startSleepTimer(Duration duration) {
+  void startSleepTimer(Duration duration) =>
+      startSleepCountdown(duration, fade: true);
+
+  void startSleepCountdown(Duration duration, {required bool fade}) {
     _resetSleepTimer();
     if (duration > Duration.zero) {
+      _sleepFadeEnabled = fade && _settingsService?.bitPerfectMode != true;
       final generation = _sleepGeneration;
       _sleepTimerRemaining = duration;
       _sleepTimer = Timer.periodic(const Duration(seconds: 1), (timer) async {
@@ -868,7 +879,9 @@ class AudioPlayerService with ChangeNotifier {
           return;
         }
         _sleepTimerRemaining = next;
-        if (next <= const Duration(seconds: 10)) {
+        if (_sleepFadeEnabled &&
+            _settingsService?.bitPerfectMode != true &&
+            next <= const Duration(seconds: 10)) {
           _sleepFading = true;
           final faded = _volume * (next.inMilliseconds / 10000);
           unawaited(_handler.setVolume(faded.clamp(0.0, 1.0), persist: false));
