@@ -1,3 +1,4 @@
+import '../models/start_page.dart';
 import '../models/offline_layout.dart';
 import '../models/player_controls.dart';
 import '../models/mini_player_design.dart';
@@ -226,6 +227,14 @@ class SettingsService extends ChangeNotifier {
 
   Future<void> setKaraokeLyrics(bool value) async {
     await _box.put(_keyKaraokeLyrics, value);
+    notifyListeners();
+  }
+
+  static const _startPage = 'start_page_v1';
+  StartPage get startPage => StartPage.read(_initialized ? _box.get(_startPage) : null);
+  Future<void> setStartPage(StartPage page) async {
+    if (page == startPage) return;
+    await _box.put(_startPage, page.id);
     notifyListeners();
   }
 
@@ -733,6 +742,7 @@ class SettingsService extends ChangeNotifier {
         _keyAccentColor: style.defaultAccent.toARGB32(),
         _keyLiquidDockTint: 0.0,
         _keyCardRadius: 12.0,
+        _startPage: StartPage.home.id,
         _smallOfflineCards: false,
         _offlineLayout: OfflineLayout.groupsFirst.id,
         _coverHold: 'off',

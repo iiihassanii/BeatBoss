@@ -59,6 +59,7 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
+    _selectedIndex = context.read<SettingsService>().startPage.resolve(const [0, 1, 3, 2]);
     _appFocusNode = FocusNode();
     _requestNotificationPermission();
     _noticeSub = context.read<AddonService>().onNotice.listen((event) {

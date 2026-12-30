@@ -1,3 +1,4 @@
+import 'start_page_picker.dart';
 import 'home_downloads_page.dart';
 import 'player_controls_page.dart';
 import 'package:file_picker/file_picker.dart';
@@ -220,6 +221,11 @@ class SettingsScreen extends StatelessWidget {
                           Localizations.localeOf(context).languageCode == 'ar'
                               ? settings.offlineLayout.arabic : settings.offlineLayout.label,
                           const HomeDownloadsPage()),
+                      row(Icons.launch_rounded, const Color(0xFF526AA7),
+                          Localizations.localeOf(context).languageCode == 'ar'
+                              ? 'صفحة البداية' : 'Start page',
+                          startPageName(settings.startPage, strings),
+                          const StartPagePicker()),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -511,6 +517,8 @@ class _SettingsSearchState extends State<_SettingsSearch> {
       if (!kIsWeb && (defaultTargetPlatform == TargetPlatform.iOS ||
           defaultTargetPlatform == TargetPlatform.android))
         ('Player controls', current, 'shortcuts swipes إيماءات اختصارات', const PlayerControlsPage()),
+      (arabic ? 'صفحة البداية' : 'Start page', current,
+          'start page launch startup بداية فتح', const StartPagePicker()),
       (s.lyrics, current, 'lyrics karaoke كلمات كاريوكي', const LyricsAppearancePage()),
       (s.seekbarStyle, current, 'seekbar موجة شريط التقدم',
           const _AppearanceSettingsPage(advanced: true)),

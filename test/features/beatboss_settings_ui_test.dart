@@ -1,3 +1,5 @@
+import 'package:beatboss/core/models/start_page.dart';
+import 'package:beatboss/features/settings/start_page_picker.dart';
 import 'package:beatboss/core/models/addon_models.dart' show StreamQualityTier;
 import 'package:beatboss/core/models/player_controls.dart';
 import 'package:beatboss/features/settings/player_controls_page.dart';
@@ -1174,6 +1176,32 @@ void main() {
     await tester.tap(toggle);
     await tester.pumpAndSettle();
     expect(find.text('private song'), findsNothing);
+  });
+
+  test('P08 startup route resolves per theme and falls back safely', () async {
+    expect(StartPage.read('unknown'), StartPage.home);
+    expect(StartPage.search.resolve([0, 1, 2]), 0);
+    expect(StartPage.library.resolve([3, 2]), 3);
+    expect(StartPage.search.resolve([0, 1, 2, 3]), 3);
+    for (final target in StartPage.values) {
+      await settings.setStartPage(target);
+      await settings.setUiStyle(AppUiStyle.aurora);
+      expect(settings.startPage, StartPage.home);
+      await settings.setUiStyle(AppUiStyle.liquid);
+      await settings.reloadFromStorage();
+      expect(settings.startPage, target);
+    }
+  });
+
+  testWidgets('P08 start page draft does not switch tabs or change playback', (t) async {
+    await phone(t, const StartPagePicker());
+    await t.tap(find.byKey(const ValueKey('start-library')));
+    await t.pumpAndSettle();
+    expect(settings.startPage, StartPage.home);
+    expect(player.playPresses, 0);
+    await t.tap(find.text('Reset'));
+    await t.pumpAndSettle();
+    expect(t.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
   });
 
   testWidgets('settings search opens shortcuts without changing playback', (tester) async {
