@@ -11,7 +11,7 @@ Development branch: redesign/ios-integration. Base: reflect-ios-intel at 5380b57
 | P04 | Real QuickPickTile, MediaCard cover drafts and lyric rows in settings | Remaining preview controls and goldens |
 | P05 | Gallery, Home layouts, shared artwork frames, menus, sheets and contrast | Check all seven across routes, overlays and text scales |
 | P06 | Six collection header candidates | Routing, persistence, remaining identities and page coverage |
-| P07 | Eight Liquid portrait designs, five opt-in mini layouts and ten shared seekbar styles | Control editing, gesture preferences and cross-style integration |
+| P07 | Eight Liquid portrait designs, four configurable shortcuts, five mini layouts, track swipe settings and ten seekbar styles | Further gestures, transport arrangements and cross-style integration |
 | P08 | Home ordering, downloads, quick picks | Six configurable layouts and navigation |
 | P09 | Import dialog width fix only | Core library and playlist redesign |
 | P10 | Local lyric preview, draft, reset and RTL | Layouts, import/export and timing |
@@ -280,3 +280,7 @@ Rollback ddc25cd. Add four optional Liquid portrait shortcuts, isolated drafts a
 [e8e1af9](https://github.com/iiihassanii/BeatBoss/actions/runs/52753180759) exposed a fixture mismatch: the logical canvas was portrait but the physical test view reported landscape, leaving 26 pixels for the landscape controls. Align both to 390 × 844 for the portrait contract. Actual landscape redesign remains open.
 
 [04be3a3](https://github.com/iiihassanii/BeatBoss/actions/runs/52753687057) passed 113 focused, 358 full and 37 + 21 rendering cases. Inspected the four [control images](https://github.com/iiihassanii/BeatBoss/actions/runs/52753687057/artifacts/18242910565). Order matches. Live frame captured before cover decode. Require actual artwork, save via the Settings route, reload and discard a reset.
+
+### P07-03 and P07-04 verification
+
+[fedc5b8 Linux checks](https://github.com/iiihassanii/BeatBoss/actions/runs/52754470949) passed 113 focused, 358 full tests and 37 + 21 rendering cases. Analyzer warnings and infos nonfatal. [251 images](https://github.com/iiihassanii/BeatBoss/actions/runs/52754470949/artifacts/18242653163). Reviewed four 390 × 844 Settings and Liquid portrait captures in light and dark. Artwork loaded and Queue, Lyrics, Sleep timer, Audio info matched in both rows. Verified Settings Apply, profile reload, discarded Reset, hidden extras with play and close available, simulated reverse swipe, and reverse/off mini transport behavior. Hardware audio, other layouts, transport ordering, vertical and long-press customization remain pending. Scope of shortcut order is Liquid portrait. Horizontal policy covers its swipeable art and optional mini strips. No release or phase sign-off.
