@@ -40,6 +40,7 @@ import 'appearance_gallery.dart';
 import 'cover_choices.dart';
 import 'app_icon_picker.dart';
 import 'player_design_settings.dart';
+import 'mini_player_picker.dart';
 import '../../core/utils/beatboss_haptics.dart';
 import '../../core/utils/platform_helper.dart';
 import 'package:silky_scroll/silky_scroll.dart';
@@ -188,6 +189,13 @@ class SettingsScreen extends StatelessWidget {
                             'Player Design',
                             playerDesignNames[settings.playerDesign.index],
                             const PlayerDesignSettingsPage()),
+                      if (mobile)
+                        row(
+                            CupertinoIcons.music_note,
+                            const Color(0xFF307E76),
+                            'Mini Player',
+                            settings.miniDesign?.label ?? 'Theme default',
+                            const MiniPlayerPicker()),
                       if (!kIsWeb &&
                           defaultTargetPlatform == TargetPlatform.iOS)
                         row(
