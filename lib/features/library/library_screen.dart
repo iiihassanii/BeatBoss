@@ -1,3 +1,6 @@
+import '../settings/playlist_header_picker.dart';
+import '../shared/collection_hero.dart';
+import '../shared/media_card.dart' show CoverArt;
 import 'package:file_picker/file_picker.dart';
 import '../shared/beatboss_motion.dart';
 import '../../core/utils/platform_helper.dart';
@@ -2852,6 +2855,25 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final durLabel =
         hrs > 0 ? '${hrs}h ${mins % 60}m' : (mins > 0 ? '$mins min' : '');
 
+    final header = settings.playlistHeader;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    Widget hero(CollectionTreatment treatment, {bool preview = false}) {
+      final items = tracks!;
+      final cover = items.firstWhere((t) => t.displayImage.isNotEmpty,
+          orElse: () => items.first);
+      return CollectionHero(
+        treatment: treatment,
+        title: library.name,
+        category: local ? s.localPlaylistLabel : s.cloudPlaylistLabel,
+        byline: [s.nSongs(items.length), if (durLabel.isNotEmpty) durLabel].join(' · '),
+        artwork: CoverArt(imageUrl: cover.displayImage, seed: library.name),
+        playLabel: s.playLabel,
+        shuffleLabel: s.shuffleLabel,
+        onPlay: preview ? () {} : () => player.playAll(items),
+        onShuffle: preview ? () {} : () => player.playAllShuffled(items),
+      );
+    }
+
     final downloadTracks = tracks ?? const <Track>[];
     BatchDownloadDialog playlistDownloadDialog(BuildContext _) =>
         BatchDownloadDialog(
@@ -2914,6 +2936,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   ],
                 ),
               ),
+              if (hasTracks)
+                IconButton(
+                  tooltip: rtl ? 'ترويسة قائمة التشغيل' : 'Playlist header',
+                  icon: const Icon(Icons.view_agenda_outlined),
+                  onPressed: () => PlaylistHeaderPicker.edit(
+                      context, settings, (choice) => hero(choice, preview: true)),
+                ),
               if (liquid && hasTracks) ...[
                 const SizedBox(width: 8),
                 GlassPullDownButton(
@@ -2941,7 +2970,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ],
             ],
           ),
-          if (hasTracks) ...[
+          if (hasTracks && (header == null || !liquid)) ...[
             const SizedBox(height: 14),
             Wrap(
               spacing: 10,
@@ -2960,6 +2989,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     onTap: () => player.playAllShuffled(tracks),
                   ),
                 ] else ...[
+                  if (header == null) ...[
                   ElevatedButton.icon(
                     onPressed: () => player.playAll(tracks),
                     icon: const Icon(Icons.play_arrow_rounded, size: 20),
@@ -2993,6 +3023,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           borderRadius: BorderRadius.circular(20)),
                     ),
                   ),
+                  ],
                   IconButton(
                     icon: const Icon(Icons.download_rounded),
                     color: isDark ? Colors.white70 : Colors.black54,
@@ -3041,8 +3072,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                           context,
                                           base: 4))
                               : null,
-                          itemCount: tracks.length,
-                          itemBuilder: (context, index) {
+                          itemCount: tracks.length + (header == null ? 0 : 1),
+                          itemBuilder: (context, position) {
+                            if (header != null && position == 0) {
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 16),
+                                child: hero(header),
+                              );
+                            }
+                            final index = position - (header == null ? 0 : 1);
                             return TrackListTile(
                               track: tracks[index],
                               tracks: tracks,
