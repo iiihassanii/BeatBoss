@@ -914,7 +914,11 @@ void main() {
     Navigator.of(tester.element(find.byType(AlertDialog))).pop();
     await tester.pumpAndSettle();
     await reveal('App Font');
-    await tester.tap(find.text('App Font').hitTestable());
+    final fontRow = find.widgetWithText(ListTile, 'App Font');
+    expect(fontRow, findsOneWidget);
+    await tester.ensureVisible(fontRow);
+    await tester.pumpAndSettle();
+    await tester.tap(fontRow);
     await tester.pumpAndSettle();
     expect(find.text('Manrope'), findsOneWidget);
     expect(tester.takeException(), isNull);
