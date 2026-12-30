@@ -12,7 +12,6 @@ import '../models/player_design.dart';
 import '../models/downloaded_playlist.dart';
 import '../models/addon_models.dart';
 import '../theme/app_theme.dart';
-import '../theme/monolith_theme.dart';
 import 'stream_cache/cache_models.dart';
 import 'hrir_service.dart';
 import 'local_folder_service.dart';
@@ -623,14 +622,12 @@ class SettingsService extends ChangeNotifier {
   AppUiStyle get uiStyle => uiStyleFromString(
       _box.get(_keyUiStyle, defaultValue: 'beatboss') as String?);
 
-  String _profileKey(AppUiStyle style) => 'appearance_v1_${style.name}';
+  String _profileKey(AppUiStyle style) => 'appearance_v1_${style.storageId}';
 
   // Keep the active values in their original slots for existing readers and
   // backups. The first switch captures legacy settings for the outgoing style.
   Map<String, Object?> _appearanceDefaults(AppUiStyle style) => {
-        _keyAccentColor: style == AppUiStyle.monolith
-            ? MonolithTheme.defaultAccent.toARGB32()
-            : 0xFF1DB954,
+        _keyAccentColor: style.defaultAccent.toARGB32(),
         _keyLiquidDockTint: 0.0,
         _keyCardRadius: 12.0,
         _keyMiniPlayerVinyl: true,
@@ -671,8 +668,14 @@ class SettingsService extends ChangeNotifier {
     if (style == previous) return;
     final defaults = _appearanceDefaults(style);
     final saved = _box.get(_profileKey(style));
-    final outgoing = _appearanceDefaults(previous);
-    outgoing.updateAll((key, fallback) => _box.get(key) ?? fallback);
+    final prior = _box.get(_profileKey(previous));
+    final current = _appearanceDefaults(previous);
+    current.updateAll((key, fallback) => _box.get(key) ?? fallback);
+    // Preserve extension fields written by newer clients on round trips.
+    final outgoing = <dynamic, dynamic>{
+      if (prior is Map) ...prior,
+      ...current,
+    };
     if (saved is Map) {
       defaults.updateAll((key, fallback) {
         final value = saved[key];
@@ -689,7 +692,7 @@ class SettingsService extends ChangeNotifier {
     }
     await _box.putAll({
       _profileKey(previous): outgoing,
-      _keyUiStyle: style.name,
+      _keyUiStyle: style.storageId,
       ...defaults,
     });
     AppTheme.uiStyle = uiStyle;

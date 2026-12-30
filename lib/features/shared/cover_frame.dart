@@ -25,14 +25,7 @@ class CoverFrame extends StatelessWidget {
   // override the style while artist portraits remain circular.
   static double radius(AppUiStyle style, double preference) {
     if (preference != 12) return preference.clamp(0.0, 24.0);
-    return switch (style) {
-      AppUiStyle.beatboss => 12,
-      AppUiStyle.monolith => 0,
-      AppUiStyle.mornye => MornyeTheme.radiusCover,
-      AppUiStyle.aurora || AppUiStyle.liquid => 16,
-      AppUiStyle.nightGlow => 22,
-      AppUiStyle.outlinePop => 14,
-    };
+    return style.defaultCoverRadius;
   }
 
   @override

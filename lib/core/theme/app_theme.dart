@@ -10,13 +10,23 @@ import 'reference_theme.dart';
 
 /// App-wide UI layout & visual theme preset.
 enum AppUiStyle {
-  beatboss,
-  aurora,
-  mornye,
-  monolith,
-  liquid,
-  nightGlow,
-  outlinePop
+  beatboss('beatboss', 12),
+  aurora('aurora', 16),
+  mornye('mornye', MornyeTheme.radiusCover),
+  monolith('monolith', 0),
+  liquid('liquid', 16),
+  nightGlow('nightGlow', 22),
+  outlinePop('outlinePop', 14);
+
+  const AppUiStyle(this.storageId, this.defaultCoverRadius);
+
+  // These identifiers are part of the v1 backup format.
+  final String storageId;
+  final double defaultCoverRadius;
+
+  Color get defaultAccent => this == AppUiStyle.monolith
+      ? MonolithTheme.defaultAccent
+      : const Color(0xFF1DB954);
 }
 
 extension ReferenceUiStyle on AppUiStyle {
@@ -26,7 +36,7 @@ extension ReferenceUiStyle on AppUiStyle {
 
 AppUiStyle uiStyleFromString(String? raw) {
   return AppUiStyle.values.firstWhere(
-    (s) => s.name == raw,
+    (s) => s.storageId == raw,
     orElse: () => AppUiStyle.beatboss,
   );
 }

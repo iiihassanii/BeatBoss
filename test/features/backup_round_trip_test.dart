@@ -140,4 +140,32 @@ void main() {
     expect(box.get('addons_list'), '[]');
     expect(box.get('hrir_path'), '${root.path}/local.wav');
   });
+
+  test('T02 stable theme IDs and cover defaults survive restart', () async {
+    const radii = {
+      'beatboss': 12, 'aurora': 16, 'mornye': 10, 'monolith': 0,
+      'liquid': 16, 'nightGlow': 22, 'outlinePop': 14,
+    };
+    expect(AppUiStyle.values.map((s) => s.storageId), unorderedEquals(radii.keys));
+    await box.put('appearance_v1_liquid', {'future': {'mode': 'custom'}});
+    for (final style in AppUiStyle.values) {
+      expect(uiStyleFromString(style.storageId), style);
+      expect(style.defaultCoverRadius, radii[style.storageId]);
+      await settings.setUiStyle(style);
+      await settings.setCardRadius(4.0 + style.index);
+    }
+    settings.dispose();
+    await box.close();
+    settings = SettingsService();
+    await settings.init();
+    box = Hive.box('beatboss_settings');
+    for (final style in AppUiStyle.values.reversed) {
+      await settings.setUiStyle(style);
+      expect(box.get('ui_style'), style.storageId);
+      expect(settings.cardRadius, 4.0 + style.index);
+      expect(box.get('player_volume'), 0.65);
+    }
+    expect(box.get('appearance_v1_liquid')['future'], {'mode': 'custom'});
+    expect(uiStyleFromString('unknown'), AppUiStyle.beatboss);
+  });
 }

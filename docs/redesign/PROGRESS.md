@@ -97,3 +97,9 @@ Owner requested P02 in parallel with pending P01 checks. P01 is still partial. E
 
 - [a6cb692 fixture](https://github.com/iiihassanii/BeatBoss/actions/runs/52683485216) passed 47 focused, 293 full and 14 render cases on Linux. Two restores retained the Liquid player design and accent, independent Aurora accent, playback volume and local media file. This is a user-settings scope fixture. Library and add-on restores and interrupted migrations are separate checks.
 - P02 safety review found missing maps could clear boxes and a user settings archive could overwrite add-on and device keys. Require v1, preflight selected maps before writes, and protect local playlist membership and HRIR path. This does not implement transaction recovery.
+
+- [31574f2](https://github.com/iiihassanii/BeatBoss/actions/runs/52683891598) passed 49 focused, 295 full and 14 render cases. T15 rejected missing, non-map and bad accent settings before modifying even the first selected library. User settings did not override add-ons, downloaded playlist membership or HRIR paths. T09 owner migration, nested schema validation and interruption recovery remain open.
+
+### P03-01 — stable style identities
+
+Parallel P03/P04 work authorized while platform checks remain open. Keep the seven stored names unchanged, define explicit storage IDs, and resolve default accent and cover geometry on AppUiStyle. Preserve unknown outgoing appearance fields. Verify T02 with a real Hive close and reopen and reverse-order style switches. Rollback point 31574f2.
