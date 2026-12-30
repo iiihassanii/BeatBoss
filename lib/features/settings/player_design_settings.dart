@@ -477,6 +477,9 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
     final secondary = palette.detail;
     final highlight = palette.action;
     final rtl = Directionality.of(context) == TextDirection.rtl;
+    final names = rtl
+        ? const ['المربّع الكلاسيكي', 'الغلاف الممتد', 'انعكاس', 'أسطوانة']
+        : playerDesignNames;
     const arabic = TextStyle(fontFamilyFallback: ['PlexArabic']);
     final reduce = BeatBossMotion.reduce(context);
 
@@ -606,7 +609,7 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
                         Semantics(
                           button: true,
                           selected: i == _index,
-                          label: rtl ? 'معاينة ${playerDesignNames[i]}' : 'Preview ${playerDesignNames[i]}',
+                          label: rtl ? 'معاينة ${names[i]}' : 'Preview ${names[i]}',
                           child: InkWell(
                             onTap: () => _goTo(i),
                             borderRadius: BorderRadius.circular(18),
@@ -634,7 +637,7 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
                         Semantics(
                           liveRegion: true,
                           header: true,
-                          child: Text(playerDesignNames[_index],
+                          child: Text(names[_index],
                             textAlign: TextAlign.center,
                             style: arabic.copyWith(
                               color: foreground,

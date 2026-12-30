@@ -1239,6 +1239,16 @@ void main() {
         await t.pump(const Duration(milliseconds: 400));
         await t.pumpAndSettle();
         await capture(t, 'picker-${style.storageId}-$mode');
+        final heading = find.text(rtl ? 'الغلاف الممتد' : 'Current');
+        expect(heading, findsWidgets);
+        expect(find.ancestor(of: heading, matching: find.byWidgetPredicate(
+            (w) => w is Semantics && w.properties.liveRegion == true &&
+                w.properties.header == true)), findsOneWidget);
+        if (rtl) {
+          for (final name in ['المربّع الكلاسيكي', 'الغلاف الممتد', 'انعكاس', 'أسطوانة']) {
+            expect(find.bySemanticsLabel('معاينة $name'), findsOneWidget);
+          }
+        }
         final button = find.text(rtl ? 'محدّد' : 'Selected', skipOffstage: false);
         await t.ensureVisible(button);
         await t.pumpAndSettle();
