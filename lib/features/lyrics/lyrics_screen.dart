@@ -1,3 +1,6 @@
+import 'dart:convert' show utf8;
+import 'package:file_picker/file_picker.dart';
+import '../../core/services/imported_lyrics.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/cupertino.dart';
@@ -614,9 +617,10 @@ class _LyricsListState extends State<LyricsList> {
         karaoke: s.karaokeLyrics,
       ),
     );
-    final scriptMode =
+    final selectedScript =
         context.select<SettingsService, String>((s) => s.lyricsScriptMode);
     final track = player.currentTrack;
+    final scriptMode = ImportedLyrics.has(track) ? 'original' : selectedScript;
 
     // A provider reload replaces the lyrics list even on the same track.
     // Selection and scroll anchors belong to the old lines, not their indices.
@@ -1352,6 +1356,116 @@ class _LyricsQuickBar extends StatefulWidget {
 }
 
 class _LyricsQuickBarState extends State<_LyricsQuickBar> {
+  bool _editingImport = false;
+
+  Future<void> _editLyrics(AudioPlayerService player, Track track) async {
+    if (_editingImport) return;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final removing = ImportedLyrics.has(track);
+    final key = ImportedLyrics.key(track);
+    bool current() {
+      if (!mounted) return false;
+      final now = player.currentTrack;
+      return now != null && now.id.trim().isNotEmpty &&
+          ImportedLyrics.key(now) == key;
+    }
+
+    setState(() => _editingImport = true);
+    try {
+      String? source;
+      String? excerpt;
+      if (!removing) {
+        // iOS can omit .lrc from a custom type filter. Validate the suffix
+        // here and stream only a bounded amount of data from the chosen file.
+        final result = await FilePicker.platform.pickFiles(
+          type: FileType.any,
+          withData: false,
+          withReadStream: true,
+        );
+        if (result == null || result.files.isEmpty || !current()) return;
+        final file = result.files.single;
+        final name = file.name.toLowerCase();
+        if ((!name.endsWith('.lrc') && !name.endsWith('.txt')) ||
+            file.size > ImportedLyrics.maxBytes) {
+          throw const FormatException();
+        }
+        final chunks = file.readStream;
+        final bytes = <int>[];
+        if (chunks != null) {
+          await for (final chunk in chunks) {
+            if (bytes.length + chunk.length > ImportedLyrics.maxBytes) {
+              throw const FormatException();
+            }
+            bytes.addAll(chunk);
+          }
+        } else if (file.bytes != null) {
+          bytes.addAll(file.bytes!);
+        }
+        source = utf8.decode(bytes).trim();
+        if (source.isEmpty || source.contains('\x00')) throw const FormatException();
+        final lines = AudioPlayerService.parseLyrics(source);
+        if (name.endsWith('.lrc') && !lines.any((line) => line.hasTimestamp)) {
+          throw const FormatException();
+        }
+        excerpt = lines.map((line) => line.text).where((line) => line.isNotEmpty)
+            .take(3).join('\n');
+        if (excerpt.isEmpty) throw const FormatException();
+      }
+      if (!current()) return;
+      final action = removing
+          ? (ar ? 'استعادة المصدر' : 'Restore source')
+          : (ar ? 'استيراد الكلمات' : 'Import lyrics');
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(action),
+          content: SingleChildScrollView(child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${track.title} · ${track.artist}'),
+              if (excerpt != null) ...[
+                const SizedBox(height: 12),
+                Text(excerpt, maxLines: 4, overflow: TextOverflow.ellipsis),
+              ],
+              const SizedBox(height: 12),
+              Text(removing
+                  ? (ar ? 'ستُحذف نسخة التطبيق فقط ويعود المصدر السابق.'
+                      : 'Remove the app copy and return to the previous source. Your original file stays untouched.')
+                  : (ar ? 'تُحفظ نسخة محلية لهذه الأغنية فقط.'
+                      : 'Save a local copy for this song only.')),
+            ],
+          )),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false),
+                child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel)),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(action)),
+          ],
+        ),
+      );
+      if (accepted != true || !current()) return;
+      if (removing) {
+        await ImportedLyrics.remove(track);
+      } else {
+        await ImportedLyrics.save(track, source!);
+      }
+      // The sheet may have closed while storage was writing.
+      final now = player.currentTrack;
+      if (now != null && now.id.trim().isNotEmpty && ImportedLyrics.key(now) == key) {
+        await player.reloadLyricsWithProvider(player.preferredLyricsAddonId);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      final message = error is FormatException
+          ? (ar ? 'اختر ملف LRC أو TXT بترميز UTF-8 حتى 512 كيلوبايت.'
+              : 'Choose a valid UTF-8 LRC or TXT file up to 512 KB.')
+          : (ar ? 'تعذّر تحديث الكلمات المحلية.' : 'Could not update local lyrics.');
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    } finally {
+      if (mounted) setState(() => _editingImport = false);
+    }
+  }
+
   bool _expanded = false;
 
   @override
@@ -1362,6 +1476,9 @@ class _LyricsQuickBarState extends State<_LyricsQuickBar> {
     final lyricsAddons = addonService.installedAddons
         .where((a) => a.supportsLyrics && addonService.isAddonEnabled(a.id))
         .toList();
+    final track = player.currentTrack;
+    final localLyrics = ImportedLyrics.has(track);
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
     final selectedProviderId = player.preferredLyricsAddonId;
     final selectedLabel = selectedProviderId == null
         ? 'Auto'
@@ -1430,7 +1547,18 @@ class _LyricsQuickBarState extends State<_LyricsQuickBar> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (lyricsAddons.isNotEmpty) ...[
+                              if (track != null && track.id.trim().isNotEmpty)
+                                TextButton.icon(
+                                  onPressed: _editingImport ? null :
+                                      () => _editLyrics(player, track),
+                                  icon: Icon(localLyrics ? Icons.restore : Icons.file_open_outlined,
+                                      size: 18, color: fg),
+                                  label: Text(localLyrics
+                                      ? (ar ? 'استعادة المصدر' : 'Restore source')
+                                      : (ar ? 'استيراد LRC / TXT' : 'Import LRC / TXT'),
+                                      style: TextStyle(color: fg)),
+                                ),
+                              if (!localLyrics && lyricsAddons.isNotEmpty) ...[
                                 _OverlayDropdownPill<String>(
                                   tooltip: 'Lyrics provider',
                                   label: selectedLabel,
@@ -1458,6 +1586,7 @@ class _LyricsQuickBarState extends State<_LyricsQuickBar> {
                                 ),
                                 const SizedBox(width: 6),
                               ],
+                              if (!localLyrics)
                               // Transliteration dropdown (Original / Romanised / Devanagari)
                               _OverlayDropdownPill<String>(
                                 tooltip: 'Transliteration',
@@ -1476,7 +1605,7 @@ class _LyricsQuickBarState extends State<_LyricsQuickBar> {
                                 ],
                                 onSelected: settings.setLyricsScriptMode,
                               ),
-                              if (settings.lyricsScriptMode != 'original') ...[
+                              if (!localLyrics && settings.lyricsScriptMode != 'original') ...[
                                 const SizedBox(width: 6),
                                 Tooltip(
                                   message: settings.lyricsDualScript

@@ -1,3 +1,4 @@
+import 'imported_lyrics.dart';
 import 'package:flutter/foundation.dart';
 import 'mpv_kit_bridge.dart' show Player, PcmFrame;
 
@@ -310,6 +311,10 @@ class AudioPlayerService with ChangeNotifier {
       } else {
         _listeningCounter.reset();
         _currentTrack = null;
+        _lyricsRequest++;
+        _lyrics = [];
+        _currentLyricIndex = -1;
+        _isFetchingLyrics = false;
         _loadingNewTrack = false;
         _duration = Duration.zero;
         _position = Duration.zero;
@@ -575,7 +580,10 @@ class AudioPlayerService with ChangeNotifier {
     await _fetchLyrics(track);
   }
 
+  int _lyricsRequest = 0;
+
   Future<void> _fetchLyrics(Track track) async {
+    final request = ++_lyricsRequest;
     _isFetchingLyrics = true;
     _lyrics = [];
     _currentLyricIndex = -1;
@@ -583,12 +591,27 @@ class AudioPlayerService with ChangeNotifier {
     notifyListeners();
 
     try {
+      String? imported;
+      try {
+        imported = await ImportedLyrics.read(track);
+      } catch (_) {
+        // A temporary storage failure must not block existing sources.
+      }
+      if (request != _lyricsRequest) return;
+      if (imported != null) {
+        _lyrics = parseLyrics(imported);
+        _isFetchingLyrics = false;
+        _updateCurrentLyric();
+        notifyListeners();
+        return;
+      }
       // Check embedded tags / sidecar .lrc for local files first.
       final localPath = _settingsService?.getLocalPath(track.id) ??
           (track.addonId == 'local_file' ? track.streamURL : null);
       if (localPath != null && localPath.isNotEmpty) {
         final embedded =
             await LocalFolderService.instance.readEmbeddedLyrics(localPath);
+        if (request != _lyricsRequest) return;
         if (embedded != null && embedded.trim().isNotEmpty) {
           final parsed = parseLyrics(embedded);
           if (parsed.isNotEmpty) {
@@ -619,6 +642,7 @@ class AudioPlayerService with ChangeNotifier {
         allowFallback: overrideId == null,
       );
 
+      if (request != _lyricsRequest) return;
       if (lrcText != null) {
         _lyrics = parseLyrics(lrcText);
       } else {
@@ -627,6 +651,7 @@ class AudioPlayerService with ChangeNotifier {
         ];
       }
     } catch (e) {
+      if (request != _lyricsRequest) return;
       print('[Player] Lyrics fetch error: $e');
       _lyrics = [
         LyricLine(timestamp: Duration.zero, text: 'Failed to load lyrics.')
@@ -908,6 +933,7 @@ class AudioPlayerService with ChangeNotifier {
 
   @override
   void dispose() {
+    _lyricsRequest++;
     _settingsService?.removeListener(_onSettingsChanged);
     _discordDebounceTimer?.cancel();
     _resetSleepTimer();
