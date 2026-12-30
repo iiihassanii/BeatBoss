@@ -1,3 +1,4 @@
+import 'package:beatboss/features/player/widgets/player_sleeve.dart';
 import 'package:beatboss/features/player/player_seekbar.dart';
 import 'package:beatboss/features/settings/seekbar_choices.dart';
 import 'dart:async';
@@ -1451,6 +1452,97 @@ void main() {
     expect(find.text('Selected'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
+
+  test('P07 sleeve design persistence is independent per theme', () async {
+    await settings.setPlayerDesign(PlayerDesign.cassette);
+    await settings.setUiStyle(AppUiStyle.aurora);
+    expect(settings.playerDesign, PlayerDesign.current);
+    await settings.setPlayerDesign(PlayerDesign.minimal);
+    await settings.reloadFromStorage();
+    expect(settings.playerDesign, PlayerDesign.minimal);
+    await settings.setUiStyle(AppUiStyle.liquid);
+    expect(settings.playerDesign, PlayerDesign.cassette);
+    expect(PlayerDesign.fromStorage('future'), PlayerDesign.current);
+  });
+
+  for (final mode in ['dark', 'light']) {
+    testWidgets('P07 sleeve live switch and previews $mode', (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(390, 844);
+      t.view.padding = const FakeViewPadding(top: 52, bottom: 24);
+      t.view.viewPadding = const FakeViewPadding(top: 52, bottom: 24);
+      addTearDown(t.view.reset);
+      final poster = await renderVinylFixture(t);
+      final track = song.copyWith(albumCover: poster.path);
+      await t.runAsync(() async {
+        await settings.setTheme(mode);
+        await settings.setUseDynamicPlayerColors(false);
+        await settings.setVisualizerArtworkGradient(false);
+        await history.addPlayed(track);
+      });
+      player.currentTrack = track;
+      player.updateTransport(playing: false);
+      await phone(t, const PlayerDesignSettingsPage());
+      Future<void> waitForArt(Finder sleeve) async {
+        final image = find.descendant(of: sleeve, matching: find.byType(RawImage));
+        bool ready() => t.widgetList<RawImage>(image).any((w) => w.image != null);
+        for (var i = 0; i < 35 && !ready(); i++) {
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+          await t.pump(const Duration(milliseconds: 30));
+        }
+        expect(ready(), isTrue);
+        await t.pump(const Duration(milliseconds: 450));
+        await t.pumpAndSettle();
+      }
+      Finder sleeveFor(PlayerDesign d) => find.byWidgetPredicate(
+          (w) => w is PlayerSleeve && w.design == d);
+      const choices = [PlayerDesign.minimal, PlayerDesign.cassette];
+      for (final d in choices) {
+        final name = playerDesignNames[d.index];
+        await t.tap(find.bySemanticsLabel('Preview $name'));
+        await t.pumpAndSettle();
+        expect(find.text(name), findsOneWidget);
+        await waitForArt(sleeveFor(d));
+        expect(settings.playerDesign, PlayerDesign.current);
+        await capture(t, 'sleeve-${d.id}-$mode-preview');
+      }
+      await phone(t, Builder(builder: (ctx) => TextButton(
+        onPressed: () => showLiquidExpandedPlayer(ctx), child: const Text('Open player'))));
+      await t.tap(find.text('Open player'));
+      await t.pumpAndSettle();
+      for (final d in choices) {
+        await t.runAsync(() => settings.setPlayerDesign(d));
+        await t.pumpAndSettle();
+        final sleeve = sleeveFor(d);
+        expect(sleeve, findsOneWidget);
+        await waitForArt(sleeve);
+        expect(find.text('Night Signals'), findsOneWidget);
+        expect(find.byIcon(CupertinoIcons.play_fill), findsOneWidget);
+        expect(find.byIcon(Icons.queue_music), findsOneWidget);
+        expect(player.currentTrack, same(track));
+        expect(player.positionNotifier.value.inSeconds, 102);
+        expect([player.playPresses, player.nextPresses, player.previousPresses], [0, 0, 0]);
+        await capture(t, 'sleeve-${d.id}-$mode-live');
+      }
+      final reels = find.descendant(of: sleeveFor(PlayerDesign.cassette),
+          matching: find.byType(RotationTransition));
+      expect(reels, findsNWidgets(2));
+      double phase() => t.widget<RotationTransition>(reels.first).turns.value;
+      player.updateTransport(playing: true);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 620));
+      expect(phase(), greaterThan(0));
+      player.updateTransport(playing: false);
+      await t.pumpAndSettle();
+      final stopped = phase();
+      await t.pump(const Duration(milliseconds: 400));
+      expect(phase(), stopped);
+      await t.tap(find.byIcon(CupertinoIcons.play_fill));
+      expect(player.playPresses, 1);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
 
   testWidgets('Live Vinyl uses track artwork and transport in both appearances',
       (t) async {

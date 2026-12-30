@@ -236,3 +236,7 @@ Baseline ce43ea0. Thin, Rounded, Dots and Segmented join the existing styles. Th
 ### P07-02 verification
 
 [81862d7 Linux run](https://github.com/iiihassanii/BeatBoss/actions/runs/52713378991) passed 97 focused tests, 342 full tests and 37 + 11 render checks. Analysis treats warnings and infos as nonfatal. [210 PNGs](https://github.com/iiihassanii/BeatBoss/actions/runs/52713378991/artifacts/18225670706). Reviewed both 320 × 740 popup fixtures and all 20 settings samples in light/dark at 320 × 640. The 10 rows display separate samples and the selected Dots check. A tap on the Segmented sample selects its menu ID. Reset and Cancel now use the contrast-adjusted color. Hive checks exercise the ten IDs with BeatBoss and Aurora, and gesture tests cover scroll rejection and clamping. UI fixtures are separate from disk tests. The popup fixture uses production entries in a test menu. Full-screen playback, device checks, other player implementations, genuine amplitude data, the eight layouts and five mini players remain open. Rollback before menu follow-up: 1dc209a. No new Arabic font work before P19.
+
+### P07-01 Liquid portrait player
+
+Rollback 1952954. Minimal and Cassette share a sleeve component between the player design selector and the expanded Liquid player. Preserve legacy IDs, keep landscape fallback, and reuse transport and artwork swipe callbacks. Verification pending. Other player implementations, Visualizer and Lyrics Focus remain open.
