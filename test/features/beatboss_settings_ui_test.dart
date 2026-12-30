@@ -1,3 +1,5 @@
+import 'package:beatboss/features/player/widgets/focus_panel.dart';
+import 'package:beatboss/features/player/widgets/audio_visualizer_layer.dart';
 import 'package:beatboss/features/player/widgets/player_sleeve.dart';
 import 'package:beatboss/features/player/player_seekbar.dart';
 import 'package:beatboss/features/settings/seekbar_choices.dart';
@@ -58,6 +60,15 @@ class _Player extends ChangeNotifier implements AudioPlayerService {
   Duration get duration => const Duration(seconds: 240);
   @override
   final Stream<PcmFrame> pcmStream = const Stream.empty();
+  @override
+  List<LyricLine> lyrics = [];
+  @override
+  int currentLyricIndex = -1;
+  @override
+  bool isFetchingLyrics = false;
+  int? lyricSeek;
+  @override
+  Future<void> seekToLyric(int index) async { lyricSeek = index; }
   @override
   int get sliderValue => 425;
   @override
@@ -1452,6 +1463,86 @@ void main() {
     expect(find.text('Selected'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
+
+  for (final mode in ['dark', 'light']) {
+    testWidgets('P07 focus layouts $mode', (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(390, 844);
+      addTearDown(t.view.reset);
+      final poster = await renderVinylFixture(t);
+      final track = song.copyWith(albumCover: poster.path);
+      await t.runAsync(() async {
+        await settings.setTheme(mode);
+        await settings.setUseDynamicPlayerColors(false);
+        await settings.setVisualizerArtworkGradient(false);
+        await settings.setVisualizerStyle('particleOrb');
+        await history.addPlayed(track);
+      });
+      player.currentTrack = track;
+      player.updateTransport(playing: false);
+      await phone(t, const PlayerDesignSettingsPage());
+      const choices = [PlayerDesign.visualizer, PlayerDesign.lyricsFocus];
+      for (final design in choices) {
+        final label = playerDesignNames[design.index];
+        await t.tap(find.bySemanticsLabel('Preview $label'));
+        await t.pumpAndSettle();
+        expect(find.text(label), findsOneWidget);
+        expect(find.byWidgetPredicate((w) => w is FocusPanel &&
+            w.design == design && w.preview), findsOneWidget);
+        expect(settings.playerDesign, PlayerDesign.current);
+        await capture(t, 'focus-${design.id}-$mode-preview');
+      }
+      expect(player.lyricSeek, isNull);
+      await phone(t, Builder(builder: (ctx) => TextButton(
+        onPressed: () => showLiquidExpandedPlayer(ctx), child: const Text('Open player'))));
+      await t.tap(find.text('Open player'));
+      await t.pumpAndSettle();
+      await t.runAsync(() => settings.setPlayerDesign(PlayerDesign.visualizer));
+      await t.pumpAndSettle();
+      expect(find.byType(ParticleOrbVisualizer), findsOneWidget);
+      await capture(t, 'focus-visualizer-$mode-live');
+      player.updateTransport(playing: true);
+      await t.pump();
+      expect(t.widget<AudioVisualizerView>(find.byType(AudioVisualizerView)).preview, isFalse);
+      await t.pump(const Duration(milliseconds: 200));
+      player.updateTransport(playing: false);
+      await t.pumpAndSettle();
+      await t.runAsync(() => settings.setVisualizerStyle('off'));
+      await t.pumpAndSettle();
+      expect(find.text('Visualizer off'), findsOneWidget);
+      await t.runAsync(() => settings.setPlayerDesign(PlayerDesign.lyricsFocus));
+      await t.pumpAndSettle();
+      expect(find.text('No lyrics available'), findsOneWidget);
+      player.isFetchingLyrics = true;
+      player.updateTransport(playing: false);
+      await t.pump();
+      expect(find.text('Loading lyrics…'), findsOneWidget);
+      player.isFetchingLyrics = false;
+      player.lyrics = [
+        LyricLine(timestamp: const Duration(seconds: 95), text: 'The city falls quiet'),
+        LyricLine(timestamp: const Duration(seconds: 100), text: 'We follow the last light'),
+        LyricLine(timestamp: const Duration(seconds: 108), text: 'Past the river bend'),
+      ];
+      player.currentLyricIndex = 1;
+      player.updateTransport(playing: false);
+      await t.pumpAndSettle();
+      await capture(t, 'focus-lyrics_focus-$mode-live');
+      expect(player.positionNotifier.value.inSeconds, 102);
+      expect(player.currentTrack, same(track));
+      expect([player.playPresses, player.nextPresses, player.previousPresses], [0, 0, 0]);
+      await t.tap(find.text('Past the river bend'));
+      expect(player.lyricSeek, 2);
+      player.lyricSeek = null;
+      player.lyrics = [LyricLine(timestamp: Duration.zero, text: 'Untimed')];
+      player.currentLyricIndex = -1;
+      player.updateTransport(playing: false);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Untimed'));
+      expect(player.lyricSeek, isNull);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
 
   test('P07 sleeve design persistence is independent per theme', () async {
     await settings.setPlayerDesign(PlayerDesign.cassette);

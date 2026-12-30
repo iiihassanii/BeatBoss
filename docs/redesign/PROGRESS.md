@@ -246,3 +246,7 @@ Rollback 1952954. Minimal and Cassette share a sleeve component between the play
 ### P07-04 switch verification
 
 [197927f](https://github.com/iiihassanii/BeatBoss/actions/runs/52716754523) passed 100 focused, 345 full tests and 37 + 13 render cases on Linux with analyzer warnings and infos nonfatal. Inspected 8 updated [preview and live captures](https://github.com/iiihassanii/BeatBoss/actions/runs/52716754523/artifacts/18225679787) among 218 PNGs. Dark and light cards now show the shared base gradient. Cassette reels advanced during playback and stopped when paused or motion was reduced. Switching Cassette to Minimal with the test service playing retained the same track, 102-second position and zero play/next/previous calls. The tests do not establish physical playback continuity or queue integrity on a device. The selector uses sample controls and static reels. Dynamic shaders, video, other app styles and landscape parity remain open. No phase sign-off or release.
+
+### P07-01 Visualizer and Lyrics Focus
+
+Rollback aebd6c0. Two additional portrait Liquid choices use the existing audio visualizer and player lyric state. Settings previews use a resting renderer and sample lyrics. Test active/paused rendering, missing data, timed and untimed lines and transport isolation. Verification pending.
