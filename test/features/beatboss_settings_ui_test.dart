@@ -467,6 +467,9 @@ void main() {
 
   for (final mode in ['dark', 'light']) {
     testWidgets('P07 controls render $mode', (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(390, 844);
+      addTearDown(t.view.reset);
       final poster = await renderVinylFixture(t);
       player.currentTrack = song.copyWith(albumCover: poster.path);
       player.updateTransport(playing: false);
