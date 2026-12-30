@@ -170,3 +170,8 @@ P03 and P04 remain partial. No device or golden approval inferred from Flutter w
 ### P02 through P05 — four concurrent phases
 
 Owner requested four active phases and deferred platform checks to P19. Pre-pass rollback b80e0f9. Verify removal followed by independent redownload, share lyric minimums between rows and sliders, and check RTL labels, contrast and action sizes on all seven styles. Route is Advanced settings → Display & player → Lyrics.
+
+- [8a48000 Linux checks](https://github.com/iiihassanii/BeatBoss/actions/runs/52702959175) passed analysis with nonfatal warnings, 70 focused, 315 full and 28 render tests. [84 images generated](https://github.com/iiihassanii/BeatBoss/actions/runs/52702959175/artifacts/18220816765). Reviewed the 21 affected Lyrics settings captures as contact sheets.
+- P02 (7dee59a) T09 removes a downloaded track from the saved membership while retaining unrelated pending IDs and order. A later independent download remains a single. Wider deletion and rollback coverage stays open.
+- P03 (767511f) and P04 (24f485c) now resolve lyric brightness consistently. Captures show 47% for the two reference layouts and 22% for other styles with karaoke off, and 82% under high contrast. Per-word animation and full player parity still need separate review.
+- P05 (8a48000) Arabic RTL labels and actions are visible on the seven 320 × 640 enlarged-text fixtures. Apply is at least 48 logical pixels tall with foreground/background contrast at least 4.5 in the tested modes. This does not enable an Arabic locale across the app. All four phases remain partial. Continue with further shared surfaces, playback previews and independent download scenarios. Hardware checks remain in P19.
