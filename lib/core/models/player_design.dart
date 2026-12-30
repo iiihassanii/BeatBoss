@@ -5,7 +5,9 @@ enum PlayerDesign {
   reflect('reflect'),
   vinyl('vinyl'),
   minimal('minimal'),
-  cassette('cassette');
+  cassette('cassette'),
+  visualizer('visualizer'),
+  lyricsFocus('lyrics_focus');
 
   const PlayerDesign(this.id);
   final String id;
@@ -16,6 +18,8 @@ enum PlayerDesign {
         'vinyl' => PlayerDesign.vinyl,
         'minimal' => PlayerDesign.minimal,
         'cassette' => PlayerDesign.cassette,
+        'visualizer' => PlayerDesign.visualizer,
+        'lyrics_focus' => PlayerDesign.lyricsFocus,
         _ => PlayerDesign.current,
       };
 }

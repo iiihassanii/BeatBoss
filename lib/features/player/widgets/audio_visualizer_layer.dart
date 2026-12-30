@@ -29,6 +29,7 @@ class AudioVisualizerView extends StatefulWidget {
   final String? styleOverride;
   final AudioMotionPreset motionPreset;
   final bool showWhenOff;
+  final bool preview;
 
   const AudioVisualizerView({
     super.key,
@@ -39,6 +40,7 @@ class AudioVisualizerView extends StatefulWidget {
     this.styleOverride,
     this.motionPreset = AudioMotionPreset.music,
     this.showWhenOff = false,
+    this.preview = false,
   });
 
   static const List<VisualizerStyleOption> styles = [
@@ -198,6 +200,7 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
       ),
       sampleRate: 48000,
     );
+    if (widget.preview) return;
     final player = context.read<AudioPlayerService>();
     _pcmSub = player.pcmStream.listen(
       _onPcmFrame,
@@ -264,6 +267,7 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
   @override
   Widget build(BuildContext context) {
     if (kIsWeb) return const SizedBox.shrink();
+    if (widget.preview && _pcmSub != null) _stopListening();
     var styleId = widget.styleOverride ??
         context.select<SettingsService, String>((s) => s.visualizerStyle);
     if (styleId == 'off') {
@@ -283,13 +287,12 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
 
     if (styleId == 'pixelWater') {
       _stopListening();
-      final player = context.read<AudioPlayerService>();
-      final playing = context.select<AudioPlayerService, bool>(
+      final playing = !widget.preview && context.select<AudioPlayerService, bool>(
         (p) => p.isPlaying && !p.isBuffering,
       );
       final water = PixelWaterVisualizer(
         key: ValueKey(playing),
-        levels: playing ? _levelsFrom(player.pcmStream) : const Stream.empty(),
+        levels: playing ? _levelsFrom(context.read<AudioPlayerService>().pcmStream) : const Stream.empty(),
         colors: colors,
       );
       return widget.height == null
@@ -299,9 +302,9 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
 
     if (styleId == 'particleOrb' || styleId == 'voiceOrb') {
       _stopListening();
-      final player = context.read<AudioPlayerService>();
-      final (mode, trackId) =
-          context.select<AudioPlayerService, (ParticleOrbMode, String?)>(
+      final (mode, trackId) = widget.preview
+          ? (ParticleOrbMode.idle, null)
+          : context.select<AudioPlayerService, (ParticleOrbMode, String?)>(
         (p) => (
           p.isBuffering
               ? ParticleOrbMode.buffering
@@ -313,14 +316,16 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
       );
       final orb = styleId == 'voiceOrb'
           ? LiquidVoiceOrb(
-              levels: _levelsFrom(player.pcmStream),
+              levels: widget.preview ? const Stream<double>.empty()
+                  : _levelsFrom(context.read<AudioPlayerService>().pcmStream),
               mode: mode,
               motionPreset: widget.motionPreset,
               sourceKey: trackId,
               artwork: widget.voiceOrbCoverPalette,
             )
           : ParticleOrbVisualizer(
-              levels: _levelsFrom(player.pcmStream),
+              levels: widget.preview ? const Stream<double>.empty()
+                  : _levelsFrom(context.read<AudioPlayerService>().pcmStream),
               mode: mode,
               colors: colors,
               motionPreset: widget.motionPreset,

@@ -1,3 +1,4 @@
+import '../widgets/focus_panel.dart';
 import '../widgets/player_sleeve.dart';
 import 'dart:math' as math;
 import 'dart:ui';
@@ -678,6 +679,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
     final design = portrait ? settings.playerDesign : PlayerDesign.current;
     final vinyl = design == PlayerDesign.vinyl;
     final reflect = design == PlayerDesign.reflect;
+    final focus = design == PlayerDesign.visualizer || design == PlayerDesign.lyricsFocus;
     final sleeve = design == PlayerDesign.minimal || design == PlayerDesign.cassette;
     final isDark = settings.isDarkMode;
     final fg = vinyl
@@ -1058,6 +1060,22 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                           ),
                                         ),
                                       )
+                                    else if (focus)
+                                      Positioned.fill(
+                                        top: headerTop + 52,
+                                        bottom: 14,
+                                        left: 22,
+                                        right: 22,
+                                        child: RepaintBoundary(
+                                          key: coverTarget,
+                                          child: Center(child: FocusPanel(
+                                            design: design,
+                                            dark: isDark,
+                                            active: visible && snap.isPlaying && !snap.isBuffering,
+                                            artwork: _liquidArt(track.displayImage, 260, 0, isDark),
+                                          )),
+                                        ),
+                                      )
                                     else if (sleeve)
                                       Positioned.fill(
                                         top: headerTop + 52,
@@ -1186,7 +1204,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                           },
                                         ),
                                       ),
-                                    if (!vinyl && !reflect && !sleeve)
+                                    if (!vinyl && !reflect && !sleeve && !focus)
                                       const Positioned(
                                         left: 0,
                                         right: 0,
@@ -1229,7 +1247,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                                     width: 38,
                                                     height: 4,
                                                     decoration: BoxDecoration(
-                                                        color: vinyl || reflect || sleeve
+                                                        color: vinyl || reflect || sleeve || focus
                                                             ? muted
                                                             : Colors.white70,
                                                         borderRadius:
@@ -1253,7 +1271,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                                 ),
                                                 icon: Icon(
                                                     Icons.graphic_eq_rounded,
-                                                    color: vinyl || reflect || sleeve
+                                                    color: vinyl || reflect || sleeve || focus
                                                         ? fg
                                                         : Colors.white),
                                               ),

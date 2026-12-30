@@ -1,3 +1,4 @@
+import '../player/widgets/focus_panel.dart';
 import '../player/widgets/player_sleeve.dart';
 import 'dart:math' as math;
 
@@ -20,7 +21,7 @@ import 'vinyl_design_preview.dart';
 const ice = Color(0xff9fcef9);
 const muted = Color(0xffb6c3d4);
 const navy = Color(0xff0a0d16);
-const playerDesignNames = ['Classic Square', 'Current', 'Reflect', 'Vinyl', 'Minimal', 'Cassette'];
+const playerDesignNames = ['Classic Square', 'Current', 'Reflect', 'Vinyl', 'Minimal', 'Cassette', 'Visualizer', 'Lyrics Focus'];
 const _descriptions = [
   'Square cover, clean backdrop.',
   'Edge-to-edge art with the BeatBoss fade.',
@@ -28,6 +29,8 @@ const _descriptions = [
   'A spinning record with album art and a moving tonearm.',
   'A smaller framed cover with space around the controls.',
   'A tape with your artwork and reels that turn during playback.',
+  'Your visualizer reacts to the music during playback.',
+  'Follow the words and tap a timed line to jump to it.',
 ];
 
 class PlayerDesignDemoCover extends CustomPainter {
@@ -234,13 +237,14 @@ class _PlayerLook extends StatelessWidget {
         ? reflectForeground(dark)
         : (dark ? Colors.white : Colors.black);
     final design = PlayerDesign.values[index];
+    final focus = design == PlayerDesign.visualizer || design == PlayerDesign.lyricsFocus;
     final sleeve = design == PlayerDesign.minimal || design == PlayerDesign.cassette;
-    final chrome = reflect || classic || sleeve ? foreground : Colors.white;
+    final chrome = reflect || classic || sleeve || focus ? foreground : Colors.white;
     final base = LiquidGlassTheme.scaffoldBackground(dark);
     return ColoredBox(
         color: base,
         child: Stack(fit: StackFit.expand, children: [
-          if (sleeve)
+          if (sleeve || focus)
             DecoratedBox(decoration: BoxDecoration(
               gradient: playerSurfaceGradient(dark, scheme.primary),
             )),
@@ -251,6 +255,14 @@ class _PlayerLook extends StatelessWidget {
                 dark: dark, design: design, playing: false,
                 artwork: SettingsPreviewCover(track: track),
               ),
+            ),
+          if (focus)
+            Positioned(
+              left: 22, right: 22, top: 104, bottom: 350,
+              child: Center(child: FocusPanel(
+                dark: dark, design: design, preview: true,
+                artwork: SettingsPreviewCover(track: track),
+              )),
             ),
           if (index == 1) ...[
             Positioned(
@@ -495,7 +507,7 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
     final highlight = palette.action;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final names = rtl
-        ? const ['المربّع الكلاسيكي', 'الغلاف الممتد', 'انعكاس', 'أسطوانة', 'بسيط', 'كاسيت']
+        ? const ['المربّع الكلاسيكي', 'الغلاف الممتد', 'انعكاس', 'أسطوانة', 'بسيط', 'كاسيت', 'المؤثرات', 'الكلمات']
         : playerDesignNames;
     const arabic = TextStyle(fontFamilyFallback: ['PlexArabic']);
     final reduce = BeatBossMotion.reduce(context);
@@ -621,7 +633,9 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
                         ),
                       ),
                     ),
-                    Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Center(child: SizedBox(
+                      width: bounds.maxWidth < 352 ? 176 : 352,
+                      child: Wrap(alignment: WrapAlignment.center, children: [
                       for (var i = 0; i < PlayerDesign.values.length; i++)
                         Semantics(
                           button: true,
@@ -647,7 +661,7 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
                             ),
                           ),
                         ),
-                    ]),
+                    ]))),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 24),
                       child: Column(children: [
@@ -671,6 +685,8 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
                           'أسطوانة دوّارة بذراع متحرّك وصورة الألبوم.',
                           'غلاف صغير بإطار بسيط.',
                           'شريط بغلاف الأغنية وبكرتين تدوران أثناء التشغيل.',
+                          'مؤثرات تتفاعل مع الموسيقى أثناء التشغيل.',
+                          'اضغط على سطر متزامن للانتقال إليه.',
                         ][_index] : _descriptions[_index],
                             textAlign: TextAlign.center,
                             style: arabic.copyWith(color: secondary, fontSize: 14)),
