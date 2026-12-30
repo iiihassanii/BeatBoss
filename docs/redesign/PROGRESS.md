@@ -405,3 +405,9 @@ Owner requested no new images and deferred checks. These boxes track code delive
 - [x] P10-02 Lyrics options → Import lyrics. Preview and import UTF-8 LRC or TXT up to 512 KiB. Store an app-local per-song override. Restore source removes the override, leaving the picked file untouched. Imported text uses original script.
 - [x] P11-03 Fullscreen Visualizer → Lyrics. Toggle the current timed line directly over live effects per theme. Unsynced lines do not masquerade as timed lyrics.
 - [ ] P19 verification deferred by owner. No checks, renders or screenshots for this set. Check compact widths, accessibility, transport and settings parity, all six Home routes including empty history, filtered removal, iOS file picker, persistence, lyric overlay and energy. Code checkboxes do not indicate acceptance. Remaining scope includes freely arranged playback controls, Home section editing, smart playlists, lyric editing and effect families. No merge or release.
+
+### P10–P11 implementation · 2026-12-31 · base e52b8ea
+
+- [x] P10-02 Find in lyrics searches original and displayed text, keeping source indices. Edit imported copies only and preserve timestamp and word tags. No adding or deleting lines or timing edits here.
+- [x] P11-02 Register four more audio-driven scenes (Infinity Tunnel, Analog VU, Galaxy, Fluid Motion) alongside existing halo, wave, ribbon, liquid orb, particle orb and bars. Static settings preview, inactive and reduced motion paths. Analog meter is a level display, not a calibrated hardware instrument.
+- [ ] Deferred to P19 by owner. No tests or images. Check performance, fallbacks and screen readers on device before sign-off.

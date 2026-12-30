@@ -12,6 +12,7 @@ import '../../../core/services/settings_service.dart';
 import 'particle_orb_visualizer.dart';
 import 'liquid_voice_orb.dart';
 import 'pixel_water_visualizer.dart';
+import 'reactive_scene.dart';
 
 class VisualizerStyleOption {
   final String id;
@@ -63,6 +64,10 @@ class AudioVisualizerView extends StatefulWidget {
     VisualizerStyleOption('halo', 'Halo'),
     VisualizerStyleOption('pulseRings', 'Pulse Rings'),
     VisualizerStyleOption('voiceBloom', 'Voice Bloom'),
+    VisualizerStyleOption('infinityTunnel', 'Infinity Tunnel'),
+    VisualizerStyleOption('analogVu', 'Analog VU Meter'),
+    VisualizerStyleOption('galaxy', 'Galaxy'),
+    VisualizerStyleOption('fluidMotion', 'Fluid Motion'),
   ];
 
   static String labelFor(String id) {
@@ -345,6 +350,29 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView>
             Theme.of(context).colorScheme.primary,
             Theme.of(context).colorScheme.secondary,
           ];
+
+    if (ReactiveScene.styles.contains(styleId)) {
+      _stopListening();
+      final live = !widget.preview && !MediaQuery.disableAnimationsOf(context);
+      final (playing, trackId) = live
+          ? context.select<AudioPlayerService, (bool, String?)>(
+              (p) => (p.isPlaying && !p.isBuffering, p.currentTrack?.id))
+          : (false, null);
+      if (!playing) _stopLevels();
+      final scene = ReactiveScene(
+        key: ValueKey((styleId, trackId)),
+        style: styleId,
+        colors: colors,
+        levels: playing
+            ? _levelsFrom(context.read<AudioPlayerService>().pcmStream)
+            : null,
+        motion: widget.motionPreset,
+        lightSurface: widget.lightSurface,
+      );
+      return widget.height == null
+          ? SizedBox.expand(child: scene)
+          : SizedBox(height: widget.height, width: double.infinity, child: scene);
+    }
 
     if (styleId == 'pixelWater') {
       _stopListening();

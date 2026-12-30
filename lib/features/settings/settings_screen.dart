@@ -3378,6 +3378,21 @@ class CustomFuturesSettingsSection extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
+              if (settings.visualizerStyle != 'off')
+                Semantics(
+                  image: true,
+                  label: AudioVisualizerView.labelFor(settings.visualizerStyle),
+                  child: TickerMode(
+                    enabled: false,
+                    child: AudioVisualizerView(
+                      key: ValueKey('effect-preview-${settings.visualizerStyle}'),
+                      preview: true,
+                      styleOverride: settings.visualizerStyle,
+                      height: 156,
+                      lightSurface: !isDark,
+                    ),
+                  ),
+                ),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
