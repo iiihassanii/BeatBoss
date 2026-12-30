@@ -849,6 +849,8 @@ void main() {
   testWidgets(
       'Player Design saves only on confirmation and reopens on that choice',
       (tester) async {
+    // Exercise the real history path without a remote thumbnail cache timer.
+    await tester.runAsync(() => history.addPlayed(song));
     await phone(tester, const SettingsScreen());
     expect(settings.playerDesign, PlayerDesign.current);
     await tester.tap(find.text('Player Design'));

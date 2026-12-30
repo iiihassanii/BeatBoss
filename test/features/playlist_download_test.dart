@@ -322,6 +322,7 @@ void main() {
                   },
                 ),
                 isTrue);
+            expect(settings.individualDownloadIds, {track.id});
             expect(observedAgent, 'FixtureClient/1.0');
             expect(observedCookie, isNull);
             final path = settings.getLocalPath(track.id)!;
@@ -336,6 +337,7 @@ void main() {
                 ),
                 isFalse);
             expect(service.getHttpFailureStatus('failed'), HttpStatus.notFound);
+            expect(settings.individualDownloadIds, {track.id});
             expect(settings.getDownloadedTracksList().map((entry) => entry.id),
                 [track.id]);
           }, _LoopbackHttpOverrides()));
