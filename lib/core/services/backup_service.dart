@@ -226,8 +226,8 @@ class BackupService {
     if (restoreUserData) {
       final data = requireMap(preview.sections['userData']);
       final values = requireMap(data['settings']);
+      settingsService.validateAppearanceBackup(values);
       if ((values.containsKey('ui_style') && values['ui_style'] is! String) ||
-          (values.containsKey('accent_color') && values['accent_color'] is! int) ||
           (data['recentSearches'] != null && data['recentSearches'] is! List) ||
           (data['recentlyPlayed'] != null && data['recentlyPlayed'] is! List)) {
         throw const FormatException('Invalid backup settings or history');

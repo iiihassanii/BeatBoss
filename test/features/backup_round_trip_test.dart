@@ -107,7 +107,15 @@ void main() {
     preview.sections['libraries'] = {
       'meta': {}, 'tracks': {}, 'favorites': {}, 'albums': {},
     };
-    for (final malformed in [null, 'bad', {'accent_color': 'not a color'}]) {
+    for (final malformed in [
+      null,
+      'bad',
+      {'accent_color': 'not a color'},
+      {'card_radius': 'sharp'},
+      {'appearance_v1_aurora': []},
+      {'appearance_v1_liquid': {'lyrics_font_size': 'invalid'}},
+      {'appearance_v1_monolith': {'lyrics_centered': 1}},
+    ]) {
       preview.sections['userData'] = {'settings': malformed};
       await expectLater(
         backup.restoreFromPreview(

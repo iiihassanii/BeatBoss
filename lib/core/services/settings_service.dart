@@ -656,6 +656,39 @@ class SettingsService extends ChangeNotifier {
         _keyKaraokeLyrics: true,
       };
 
+  /// Validate both legacy slots and inactive profiles before replacing any
+  /// selected backup scope. Leave unrecognized fields for newer clients.
+  void validateAppearanceBackup(Map values) {
+    final defaults = _appearanceDefaults(AppUiStyle.beatboss);
+    void check(Map profile) {
+      for (final field in defaults.entries) {
+        if (!profile.containsKey(field.key)) continue;
+        final value = profile[field.key];
+        final expected = field.value;
+        final valid = switch (expected) {
+          double _ => value is num && value.isFinite,
+          int _ => value is int,
+          bool _ => value is bool,
+          String _ => value is String,
+          null => value == null || value is bool,
+          _ => false,
+        };
+        if (!valid) throw const FormatException('Invalid appearance field');
+      }
+    }
+
+    check(values);
+    for (final style in AppUiStyle.values) {
+      final key = _profileKey(style);
+      if (!values.containsKey(key)) continue;
+      final profile = values[key];
+      if (profile is! Map) {
+        throw const FormatException('Invalid appearance profile');
+      }
+      check(profile);
+    }
+  }
+
   int accentForStyle(AppUiStyle style) {
     if (style == uiStyle) return accentColorValue;
     final saved = _box.get(_profileKey(style));
