@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -38,6 +40,28 @@ class HomePlaylistsSection extends StatelessWidget {
       ),
     );
   }
+}
+
+// ShelfSection reads children by index in its ListView.separated builder.
+// Avoid allocating every card and tap callback when a library is large.
+class _OfflineCards extends ListBase<Widget> {
+  _OfflineCards(this._count, this._build);
+
+  final int _count;
+  final Widget Function(int index) _build;
+
+  @override
+  int get length => _count;
+
+  @override
+  Widget operator [](int index) => _build(index);
+
+  @override
+  void operator []=(int index, Widget value) =>
+      throw UnsupportedError('Offline cards are read-only');
+
+  @override
+  set length(int value) => throw UnsupportedError('Offline cards are read-only');
 }
 
 class HomeOfflineSection extends StatelessWidget {
@@ -89,19 +113,17 @@ class HomeOfflineSection extends StatelessWidget {
               onSeeAll: () => DownloadsScreen.openAll(context),
               height: shelfHeight,
               itemWidth: 150,
-              children: [
-                for (final group in shelf.groups.take(16))
-                  Builder(builder: (context) {
-                    final songs = shelf.orderedTracks(group);
-                    return MediaCard(
-                      key: ValueKey('offline-group-${group.id}'),
-                      title: group.name,
-                      subtitle: s.nSongs(songs.length),
-                      imageUrl: songs.first.displayImage,
-                      onTap: () => DownloadsScreen.openPlaylist(context, group),
-                    );
-                  }),
-              ],
+              children: _OfflineCards(shelf.groups.length, (i) {
+                final group = shelf.groups[i];
+                final songs = shelf.orderedTracks(group);
+                return MediaCard(
+                  key: ValueKey('offline-group-${group.id}'),
+                  title: group.name,
+                  subtitle: s.nSongs(songs.length),
+                  imageUrl: songs.first.displayImage,
+                  onTap: () => DownloadsScreen.openPlaylist(context, group),
+                );
+              }),
             ),
           ),
         if (tracks.isNotEmpty)
@@ -114,18 +136,18 @@ class HomeOfflineSection extends StatelessWidget {
               onSeeAll: () => DownloadsScreen.openAll(context),
               height: shelfHeight,
               itemWidth: 150,
-              children: [
-                for (var i = 0; i < tracks.length && i < 16; i++)
-                  MediaCard(
-                    key: ValueKey('offline-track-${tracks[i].id}'),
-                    title: tracks[i].title,
-                    subtitle: tracks[i].artist,
-                    imageUrl: tracks[i].displayImage,
-                    onTap: () => context
-                        .read<AudioPlayerService>()
-                        .playAll(tracks, startIndex: i),
-                  ),
-              ],
+              children: _OfflineCards(tracks.length, (i) {
+                final track = tracks[i];
+                return MediaCard(
+                  key: ValueKey('offline-track-${track.id}'),
+                  title: track.title,
+                  subtitle: track.artist,
+                  imageUrl: track.displayImage,
+                  onTap: () => context
+                      .read<AudioPlayerService>()
+                      .playAll(tracks, startIndex: i),
+                );
+              }),
             ),
           ),
       ],
