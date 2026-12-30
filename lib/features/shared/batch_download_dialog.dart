@@ -129,6 +129,7 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
           if (_stopRequested || !mounted) return;
           if (streamUrl != null && streamUrl.trim().isNotEmpty) {
             final saved = await dlService.downloadTrack(
+              individual: widget.playlist == null,
               track: streamResult!.enrichTrack(track),
               streamUrl: streamUrl,
               streamHeaders: streamResult.headers,

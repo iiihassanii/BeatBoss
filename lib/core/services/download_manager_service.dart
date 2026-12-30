@@ -162,6 +162,27 @@ class DownloadManagerService extends ChangeNotifier {
   /// Download a track
   Future<bool> downloadTrack({
     required Track track,
+    bool individual = true,
+    required String streamUrl,
+    Map<String, String>? streamHeaders,
+    void Function(double progress)? onProgress,
+    void Function(bool success, String? error)? onComplete,
+  }) async {
+    final saved = await _transferTrack(
+      track: track,
+      streamUrl: streamUrl,
+      streamHeaders: streamHeaders,
+      onProgress: onProgress,
+      onComplete: onComplete,
+    );
+    if (saved && individual && !kIsWeb) {
+      await _settingsService.markIndividualDownload(track.id);
+    }
+    return saved;
+  }
+
+  Future<bool> _transferTrack({
+    required Track track,
     required String streamUrl,
     Map<String, String>? streamHeaders,
     void Function(double progress)? onProgress,
@@ -479,13 +500,26 @@ class DownloadManagerService extends ChangeNotifier {
     );
   }
 
+  Future<bool> removeOfflineEntry(String trackId, {String? collectionId}) async {
+    if (kIsWeb) return false;
+    if (await _settingsService.detachSharedDownload(trackId,
+        collectionId: collectionId)) {
+      notifyListeners();
+      return true;
+    }
+    return deleteDownload(trackId);
+  }
+
   /// Delete a downloaded track
   Future<bool> deleteDownload(String trackId) async {
     if (kIsWeb) return false;
-    final path = _settingsService.getLocalPath(trackId);
+    // Never delete an attached local library file with the same track ID.
+    final path = _settingsService.getDownloadedTracks()[trackId];
     if (path == null) return false;
     try {
-      PlatformHelper.deleteFile(path);
+      final sharedPath = _settingsService.getDownloadedTracks().entries.any(
+          (e) => e.key != trackId && e.value == path);
+      if (!sharedPath) PlatformHelper.deleteFile(path);
       await _settingsService.unregisterDownload(trackId);
       notifyListeners();
       return true;

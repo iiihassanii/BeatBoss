@@ -49,9 +49,15 @@ class DownloadsScreen extends StatelessWidget {
     final shelf = OfflineShelf(
       all,
       selected == null ? settings.getDownloadedPlaylists() : const [],
+      individual: settings.individualDownloadIds,
     );
     final groups = shelf.groups;
-    final allForView = selected == null ? all : shelf.orderedTracks(selected);
+    final allForView = selected == null
+        ? all
+        : shelf.orderedTracks(settings.getDownloadedPlaylists().firstWhere(
+            (entry) => entry.id == selected.id,
+            orElse: () => DownloadedPlaylist(id: selected.id, name: selected.name),
+          ));
     final loose = selected == null ? shelf.singles : allForView;
 
     return Scaffold(
@@ -153,7 +159,7 @@ class DownloadsScreen extends StatelessWidget {
                             removeLabel: s.deleteDownload,
                             onRemove: () => context
                                 .read<DownloadManagerService>()
-                                .deleteDownload(track.id),
+                                .removeOfflineEntry(track.id, collectionId: selected?.id),
                           ),
                         ));
                   },

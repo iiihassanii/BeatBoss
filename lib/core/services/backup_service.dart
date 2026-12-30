@@ -60,6 +60,7 @@ class BackupService {
   /// or overwritten across devices.
   static const Set<String> _excludedDeviceKeys = {
     SettingsService.appearanceStage,
+    SettingsService.individualDownloadsKey,
     'download_location',
     'downloaded_tracks',
     'downloaded_tracks_meta',

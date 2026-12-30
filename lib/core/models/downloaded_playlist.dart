@@ -30,7 +30,8 @@ class DownloadedPlaylist {
 /// Read-only view of verified local files. Preserve snapshot order, including
 /// tracks shared by several collections, without duplicating files.
 class OfflineShelf {
-  OfflineShelf(List<Track> available, Iterable<DownloadedPlaylist> snapshots)
+  OfflineShelf(List<Track> available, Iterable<DownloadedPlaylist> snapshots,
+      {Set<String> individual = const {}})
       : _byId = {for (final track in available) track.id: track} {
     final members = <String>{};
     for (final group in snapshots) {
@@ -40,7 +41,7 @@ class OfflineShelf {
     }
     singles = [
       for (final track in available)
-        if (!members.contains(track.id)) track,
+        if (individual.contains(track.id) || !members.contains(track.id)) track,
     ];
   }
 

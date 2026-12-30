@@ -66,7 +66,8 @@ class HomeOfflineSection extends StatelessWidget {
         ),
       );
     }
-    final shelf = OfflineShelf(available, settings.getDownloadedPlaylists());
+    final shelf = OfflineShelf(available, settings.getDownloadedPlaylists(),
+        individual: settings.individualDownloadIds);
     final tracks = shelf.singles;
     // Keep the square cover and gap fixed. Scale only the space reserved
     // for MediaCard's two caption lines, including their line spacing.

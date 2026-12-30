@@ -926,6 +926,53 @@ class SettingsService extends ChangeNotifier {
     }
   }
 
+  static const individualDownloadsKey = 'downloaded_singles_v1';
+
+  // Never infer explicit individual intent from a legacy path or album tag.
+  Set<String> get individualDownloadIds {
+    final raw = _box.get(individualDownloadsKey);
+    return raw is List ? raw.whereType<String>().toSet() : <String>{};
+  }
+
+  Future<void> markIndividualDownload(String id) async {
+    if (!getDownloadedTracks().containsKey(id)) return;
+    final ids = individualDownloadIds;
+    if (!ids.add(id)) return;
+    await _box.put(individualDownloadsKey, ids.toList());
+    notifyListeners();
+  }
+
+  /// Detach only the selected owner when another owner keeps this file.
+  /// False means the caller still needs to remove the last physical copy.
+  Future<bool> detachSharedDownload(String id, {String? collectionId}) async {
+    final records = _downloadedPlaylistRecords();
+    final singles = individualDownloadIds;
+    final groups = getDownloadedPlaylists().where((p) => p.trackIds.contains(id));
+    if (collectionId == null) {
+      if (groups.isEmpty) return false;
+      if (singles.remove(id)) {
+        await _box.put(individualDownloadsKey, singles.toList());
+        notifyListeners();
+      }
+      return true;
+    }
+    if (!groups.any((group) => group.id == collectionId)) return true;
+    if (!singles.contains(id) && !groups.any((p) => p.id != collectionId)) {
+      return false;
+    }
+    final record = Map<String, dynamic>.from(records[collectionId] as Map);
+    final remaining = (record['trackIds'] as List).where((v) => v != id).toList();
+    if (remaining.isEmpty) {
+      records.remove(collectionId);
+    } else {
+      record['trackIds'] = remaining;
+      records[collectionId] = record;
+    }
+    await _box.put(_keyDownloadedPlaylists, jsonEncode(records));
+    notifyListeners();
+    return true;
+  }
+
   Future<void> registerDownload(String trackId, String filePath,
       {Track? track}) async {
     final downloads = getDownloadedTracks();
@@ -1020,6 +1067,10 @@ class SettingsService extends ChangeNotifier {
 
   Future<void> unregisterDownload(String trackId) async {
     final downloads = getDownloadedTracks();
+    final singles = individualDownloadIds;
+    if (singles.remove(trackId)) {
+      await _box.put(individualDownloadsKey, singles.toList());
+    }
     downloads.remove(trackId);
     _downloadedTracksCache = Map<String, String>.from(downloads);
     _downloadFileExistsCache.remove(trackId);
@@ -1088,6 +1139,7 @@ class SettingsService extends ChangeNotifier {
     }
     await _box.put(_keyDownloadedTracks, '{}');
     await _box.delete(_keyDownloadedPlaylists);
+    await _box.delete(individualDownloadsKey);
     _downloadedTracksCache = null;
     _downloadFileExistsCache.clear();
     notifyListeners();

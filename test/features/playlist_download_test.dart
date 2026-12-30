@@ -85,6 +85,7 @@ class _Downloads extends DownloadManagerService {
 
   @override
   Future<bool> downloadTrack({
+    bool individual = true,
     required Track track,
     required String streamUrl,
     Map<String, String>? streamHeaders,
