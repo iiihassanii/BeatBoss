@@ -10,7 +10,7 @@ Development branch: redesign/ios-integration. Base: reflect-ios-intel at 5380b57
 | P03 | Stable IDs, shared cover, accent and lyric defaults, theme-aware transitions | Remaining layout, typography and system policies |
 | P04 | Real QuickPickTile, MediaCard cover drafts and lyric rows in settings | Remaining preview controls and goldens |
 | P05 | Gallery, Home layouts, shared artwork frames, menus, sheets and contrast | Check all seven across routes, overlays and text scales |
-| P06 | Not started | Six new visual identities |
+| P06 | AMOLED and Monochrome collection header candidates | Routing, persistence, remaining identities and page coverage |
 | P07 | Existing player design, vinyl and seekbar persistence | Eight designs, control editing and gestures |
 | P08 | Home ordering, downloads, quick picks | Six configurable layouts and navigation |
 | P09 | Import dialog width fix only | Core library and playlist redesign |
@@ -175,3 +175,12 @@ Owner requested four active phases and deferred platform checks to P19. Pre-pass
 - P02 (7dee59a) T09 removes a downloaded track from the saved membership while retaining unrelated pending IDs and order. A later independent download remains a single. Wider deletion and rollback coverage stays open.
 - P03 (767511f) and P04 (24f485c) now resolve lyric brightness consistently. Captures show 47% for the two reference layouts and 22% for other styles with karaoke off, and 82% under high contrast. Per-word animation and full player parity still need separate review.
 - P05 (8a48000) Arabic RTL labels and actions are visible on the seven 320 × 640 enlarged-text fixtures. Apply is at least 48 logical pixels tall with foreground/background contrast at least 4.5 in the tested modes. This does not enable an Arabic locale across the app. All four phases remain partial. Continue with further shared surfaces, playback previews and independent download scenarios. Hardware checks remain in P19.
+
+## Five concurrent phases, 2026-12-30
+
+[Linux checks at 26ae8f1](https://github.com/iiihassanii/BeatBoss/actions/runs/52704328086) passed 80 focused and 325 full tests, plus 28 + 7 render cases. Analysis treats warnings and infos as nonfatal.
+- P02 8ce9a34 deduplicates physical file size and clears stale ownership on download reset. Retention through the last reference has regression coverage.
+- P03 6b521dc adds theme-specific preview palettes with high contrast.
+- P04 48e0ebe resets design drafts across theme changes and guards save.
+- P05 26ae8f1 applies palettes and RTL action labels. Inspected 28 picker images across seven styles. Some headings appeared as blocks and early frames lacked artwork. Follow up with the bundled fonts and a settled artwork frame.
+- P06 first two collection treatments are isolated for review. Neither is selectable yet. Native checks remain queued for P19.

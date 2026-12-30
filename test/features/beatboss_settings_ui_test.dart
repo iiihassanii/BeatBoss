@@ -158,6 +158,12 @@ void main() {
       ('Google Sans Flex', 'GoogleSansFlex.ttf'),
       ('CupertinoSystemText', 'GoogleSansFlex.ttf'),
       ('CupertinoSystemDisplay', 'GoogleSansFlex.ttf'),
+      if (Platform.environment.containsKey('BEATBOSS_REVIEW_FONTS')) ...[
+        ('Inter', 'InterVariable.ttf'),
+        ('Manrope', 'Manrope-Variable.ttf'),
+        ('Fraunces', 'Fraunces-Variable.ttf'),
+        ('NotoNaskhArabic', 'NotoNaskhArabic-Variable.ttf'),
+      ],
       ('Roboto', 'GoogleSansFlex.ttf'),
       ('PlexArabic', 'PlexArabic-Regular.ttf'),
       ('SpaceMono', 'SpaceMono-Regular.ttf'),
@@ -1216,6 +1222,9 @@ void main() {
           await precacheImage(FileImage(poster),
               t.element(find.byType(PlayerDesignSettingsPage))).timeout(const Duration(seconds: 5));
         });
+        await t.pumpAndSettle();
+        // Allow asynchronous file-backed artwork to reach the painted frame.
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
         await t.pumpAndSettle();
         await capture(t, 'picker-${style.storageId}-$mode');
         final button = find.text(rtl ? 'محدّد' : 'Selected', skipOffstage: false);

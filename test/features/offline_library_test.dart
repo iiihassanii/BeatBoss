@@ -16,6 +16,9 @@ import 'package:beatboss/features/shared/batch_download_dialog.dart';
 import 'package:beatboss/features/shared/quick_pick_tile.dart';
 import 'package:beatboss/features/shared/cover_frame.dart';
 import 'package:beatboss/features/shared/media_card.dart';
+import 'package:beatboss/features/shared/collection_hero.dart';
+import 'package:beatboss/features/settings/player_design_settings.dart'
+    show PlayerDesignDemoCover;
 import 'package:beatboss/features/settings/cover_choices.dart';
 import 'package:beatboss/features/settings/lyrics_appearance_page.dart';
 import 'package:beatboss/features/lyrics/lyrics_screen.dart' show LyricsSample;
@@ -201,6 +204,69 @@ void main() {
       final data = (await picture.toByteData(format: ui.ImageByteFormat.png))!;
       picture.dispose();
       await File('$output/$name.png').writeAsBytes(data.buffer.asUint8List());
+    });
+  }
+
+  for (final treatment in CollectionTreatment.values) {
+    testWidgets('P06 collection header ${treatment.name}', (t) async {
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetDevicePixelRatio);
+      addTearDown(t.view.resetPhysicalSize);
+      for (final mode in ['dark', 'light', 'rtl']) {
+        final rtl = mode == 'rtl';
+        final dark = mode != 'light';
+        t.view.physicalSize = rtl ? const Size(320, 640) : const Size(390, 844);
+        var plays = 0;
+        var shuffles = 0;
+        final play = rtl ? 'تشغيل' : 'Play';
+        final shuffle = rtl ? 'تشغيل عشوائي' : 'Shuffle';
+        await t.pumpWidget(MaterialApp(
+          theme: dark ? ThemeData.dark() : ThemeData.light(),
+          home: Scaffold(
+            backgroundColor: dark ? Colors.black : Colors.white,
+            body: SingleChildScrollView(
+              child: RepaintBoundary(
+                key: imageKey,
+                child: Builder(builder: (context) => Directionality(
+                  textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+                  child: MediaQuery(
+                    data: MediaQuery.of(context).copyWith(
+                      highContrast: rtl,
+                      textScaler: TextScaler.linear(rtl ? 1.4 : 1),
+                    ),
+                    child: CollectionHero(
+                      treatment: treatment,
+                      title: rtl ? 'بعد منتصف الليل' : 'After Midnight',
+                      category: rtl ? 'قائمة تشغيل' : 'PLAYLIST',
+                      byline: rtl ? '١٢ أغنية · ٤٣ دقيقة' : '12 tracks · 43 min',
+                      artwork: const CustomPaint(painter: PlayerDesignDemoCover()),
+                      playLabel: play,
+                      shuffleLabel: shuffle,
+                      onPlay: () => plays++,
+                      onShuffle: () => shuffles++,
+                    ),
+                  ),
+                )),
+              ),
+            ),
+          ),
+        ));
+        await t.pumpAndSettle();
+        await capture(t, 'collection-${treatment.name}-$mode');
+        final title = find.text(rtl ? 'بعد منتصف الليل' : 'After Midnight');
+        final art = find.byWidgetPredicate((w) =>
+            w is CustomPaint && w.painter is PlayerDesignDemoCover);
+        expect(t.getTopLeft(title).dy < t.getTopLeft(art).dy,
+            treatment == CollectionTreatment.monochrome);
+        await t.ensureVisible(find.text(play));
+        await t.pumpAndSettle();
+        await t.tap(find.text(play));
+        await t.tap(find.byTooltip(shuffle));
+        await t.pumpAndSettle();
+        expect([plays, shuffles], [1, 1]);
+        expect(player.queued, isNull);
+        expect(t.takeException(), isNull);
+      }
     });
   }
 
