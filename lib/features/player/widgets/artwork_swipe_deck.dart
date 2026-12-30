@@ -10,6 +10,7 @@ import 'package:flutter/physics.dart';
 class ArtworkSwipeDeck extends StatefulWidget {
   final String trackKey;
   final TrackSwipe swipe;
+  final VoidCallback? onDoubleTap;
   final VoidCallback onNext;
   final VoidCallback onPrevious;
   final Widget child;
@@ -17,6 +18,7 @@ class ArtworkSwipeDeck extends StatefulWidget {
   const ArtworkSwipeDeck({
     super.key,
     required this.trackKey,
+    this.onDoubleTap,
     this.swipe = TrackSwipe.standard,
     required this.onNext,
     required this.onPrevious,
@@ -165,7 +167,14 @@ class _ArtworkSwipeDeckState extends State<ArtworkSwipeDeck>
 
   @override
   Widget build(BuildContext context) {
-    if (widget.swipe == TrackSwipe.off) return widget.child;
+    if (widget.swipe == TrackSwipe.off) {
+      if (widget.onDoubleTap == null) return widget.child;
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onDoubleTap: widget.onDoubleTap,
+        child: widget.child,
+      );
+    }
     final progress = (_dragDx.abs() / _deckWidth).clamp(0.0, 1.0);
     final opacity = (1.0 - progress * 0.45).clamp(0.0, 1.0);
     final scale = (1.0 - progress * 0.06).clamp(0.92, 1.0);
@@ -183,6 +192,7 @@ class _ArtworkSwipeDeckState extends State<ArtworkSwipeDeck>
       },
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
+        onDoubleTap: widget.onDoubleTap,
         onHorizontalDragStart: _onDragStart,
         onHorizontalDragUpdate: _onDragUpdate,
         onHorizontalDragEnd: _onDragEnd,

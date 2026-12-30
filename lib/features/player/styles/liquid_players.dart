@@ -1034,6 +1034,10 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                         bottom: -52,
                                         child: ArtworkSwipeDeck(
                                           swipe: settings.trackSwipe,
+                                          onDoubleTap: settings.doubleTapCover
+                                              ? () => context.read<LocalLibraryService>().toggleFavourite(track,
+                                                  addonService: context.read<AddonService>())
+                                              : null,
                                           trackKey: track.id,
                                           onNext: player.nextTrack,
                                           onPrevious: player.previousTrack,
@@ -1096,6 +1100,10 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                         right: 22,
                                         child: ArtworkSwipeDeck(
                                           swipe: settings.trackSwipe,
+                                          onDoubleTap: settings.doubleTapCover
+                                              ? () => context.read<LocalLibraryService>().toggleFavourite(track,
+                                                  addonService: context.read<AddonService>())
+                                              : null,
                                           trackKey: track.id,
                                           onNext: player.nextTrack,
                                           onPrevious: player.previousTrack,
@@ -1118,6 +1126,10 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                         right: 17,
                                         child: ArtworkSwipeDeck(
                                           swipe: settings.trackSwipe,
+                                          onDoubleTap: settings.doubleTapCover
+                                              ? () => context.read<LocalLibraryService>().toggleFavourite(track,
+                                                  addonService: context.read<AddonService>())
+                                              : null,
                                           trackKey: track.id,
                                           onNext: player.nextTrack,
                                           onPrevious: player.previousTrack,
@@ -1177,6 +1189,10 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                                   ),
                                                   child: ArtworkSwipeDeck(
                                                     swipe: settings.trackSwipe,
+                                                    onDoubleTap: settings.doubleTapCover
+                                                        ? () => context.read<LocalLibraryService>().toggleFavourite(track,
+                                                            addonService: context.read<AddonService>())
+                                                        : null,
                                                     trackKey: track.id,
                                                     onNext: player.nextTrack,
                                                     onPrevious:

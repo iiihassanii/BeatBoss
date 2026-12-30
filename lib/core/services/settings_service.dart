@@ -239,6 +239,9 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const _doubleTapCover = 'double_tap_cover_v1';
+  bool get doubleTapCover => _initialized && _box.get(_doubleTapCover) == true;
+
   static const _extraControls = 'player_extras_v1';
   static const _trackSwipe = 'track_swipe_v1';
 
@@ -247,10 +250,11 @@ class SettingsService extends ChangeNotifier {
   TrackSwipe get trackSwipe =>
       TrackSwipe.read(_initialized ? _box.get(_trackSwipe) : null);
 
-  Future<void> setPlayerControls(List<ExtraControl> actions, TrackSwipe swipe) async {
+  Future<void> setPlayerControls(List<ExtraControl> actions, TrackSwipe swipe, {bool? doubleTap}) async {
     await _box.putAll({
       _extraControls: actions.toSet().map((e) => e.id).join(','),
       _trackSwipe: swipe.id,
+      if (doubleTap != null) _doubleTapCover: doubleTap,
     });
     notifyListeners();
   }
@@ -715,6 +719,7 @@ class SettingsService extends ChangeNotifier {
         _keyLiquidDockTint: 0.0,
         _keyCardRadius: 12.0,
         _offlineLayout: OfflineLayout.groupsFirst.id,
+        _doubleTapCover: false,
         _extraControls: 'lyrics,queue',
         _trackSwipe: TrackSwipe.standard.id,
         _keyMiniDesign: 'theme',

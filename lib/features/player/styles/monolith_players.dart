@@ -1113,6 +1113,10 @@ class _MonolithExpandedPlayerSheet extends StatelessWidget {
                     // Square Artwork with vibrant glow (same proportions as classic player)
                     ArtworkSwipeDeck(
                       swipe: settings.trackSwipe,
+                      onDoubleTap: settings.doubleTapCover
+                          ? () => context.read<LocalLibraryService>().toggleFavourite(track,
+                              addonService: context.read<AddonService>())
+                          : null,
                       trackKey: track.id,
                       onNext: player.nextTrack,
                       onPrevious: player.previousTrack,

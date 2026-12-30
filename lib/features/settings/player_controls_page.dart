@@ -15,16 +15,17 @@ class PlayerControlsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
     return _Editor(key: ValueKey(settings.uiStyle), style: settings.uiStyle,
-        original: settings.extraControls, swipe: settings.trackSwipe);
+        doubleTap: settings.doubleTapCover, original: settings.extraControls, swipe: settings.trackSwipe);
   }
 }
 
 class _Editor extends StatefulWidget {
-  const _Editor({super.key, required this.style, required this.original, required this.swipe});
+  const _Editor({super.key, required this.style, required this.doubleTap, required this.original, required this.swipe});
 
   final AppUiStyle style;
   final List<ExtraControl> original;
   final TrackSwipe swipe;
+  final bool doubleTap;
 
   @override
   State<_Editor> createState() => _EditorState();
@@ -33,6 +34,7 @@ class _Editor extends StatefulWidget {
 class _EditorState extends State<_Editor> {
   late List<ExtraControl> items = [...widget.original];
   late TrackSwipe swipe = widget.swipe;
+  late bool doubleTap = widget.doubleTap;
   bool saving = false;
   String? feedback;
 
@@ -49,7 +51,7 @@ class _EditorState extends State<_Editor> {
     if (saving || settings.uiStyle != widget.style) return;
     setState(() => saving = true);
     try {
-      await settings.setPlayerControls(items, swipe);
+      await settings.setPlayerControls(items, swipe, doubleTap: doubleTap);
       if (mounted && settings.uiStyle == widget.style) Navigator.maybePop(context);
     } finally {
       if (mounted) setState(() => saving = false);
@@ -71,7 +73,7 @@ class _EditorState extends State<_Editor> {
     void showHint(String label) => setState(() => feedback = label);
     final colors = Theme.of(context).colorScheme;
     final accent = AppTheme.labelAccent(colors.primary, colors.surface);
-    final changed = !listEquals(items, widget.original) || swipe != widget.swipe;
+    final changed = doubleTap != widget.doubleTap || !listEquals(items, widget.original) || swipe != widget.swipe;
     final hint = switch (swipe) {
       TrackSwipe.standard => 'Left skips forward · Right goes back',
       TrackSwipe.reverse => 'Left goes back · Right skips forward',
@@ -86,6 +88,8 @@ class _EditorState extends State<_Editor> {
                 Semantics(liveRegion: true, child: Text(feedback!)),
               if (canSwipe) ArtworkSwipeDeck(
                 key: ValueKey(swipe), swipe: swipe, trackKey: 'preview',
+                onDoubleTap: covers && doubleTap
+                    ? () => showHint('Favourite toggled · Preview only') : null,
                 onNext: () => setState(() => feedback = 'Next track'),
                 onPrevious: () => setState(() => feedback = 'Previous track'),
                 child: SizedBox(width: double.infinity, child: Padding(
@@ -171,6 +175,16 @@ class _EditorState extends State<_Editor> {
                 ],
               ]),
           ],
+          if (covers) SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Double-tap cover to favourite'),
+            subtitle: const Text('Try it above. Applies to swipeable artwork only.'),
+            value: doubleTap,
+            onChanged: saving ? null : (value) => setState(() {
+              doubleTap = value;
+              feedback = value ? 'Double-tap here to try' : null;
+            }),
+          ),
         ])),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -178,6 +192,7 @@ class _EditorState extends State<_Editor> {
               style: TextButton.styleFrom(foregroundColor: accent),
               onPressed: saving ? null : () => setState(() {
                 items = [...ExtraControl.defaults];
+                if (covers) doubleTap = false;
                 if (canSwipe) swipe = TrackSwipe.standard;
                 feedback = null;
               }),

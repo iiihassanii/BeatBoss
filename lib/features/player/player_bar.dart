@@ -1334,6 +1334,10 @@ class _ExpandedMobilePlayer extends StatelessWidget {
                     builder: (context) {
                       final artBox = ArtworkSwipeDeck(
                       swipe: settings.trackSwipe,
+                      onDoubleTap: settings.doubleTapCover
+                          ? () => context.read<LocalLibraryService>().toggleFavourite(track,
+                              addonService: context.read<AddonService>())
+                          : null,
                     trackKey: track.id,
                     onNext: player.nextTrack,
                     onPrevious: player.previousTrack,

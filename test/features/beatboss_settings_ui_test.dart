@@ -461,6 +461,20 @@ void main() {
       expect(settings.extraControls, ExtraControl.defaults);
       expect(player.timerRequest, isNull);
       await capture(t, 'pinned-$mode');
+      await t.scrollUntilVisible(find.byType(SwitchListTile), 100,
+          scrollable: find.descendant(of: find.byType(ListView),
+              matching: find.byType(Scrollable)).first);
+      await t.pumpAndSettle();
+      await t.tap(find.byType(SwitchListTile));
+      await t.pumpAndSettle();
+      await t.tap(preview);
+      await t.pump(const Duration(milliseconds: 90));
+      await t.tap(preview);
+      await t.pumpAndSettle();
+      expect(find.text('Favourite toggled · Preview only'), findsOneWidget);
+      expect(local.liked, isEmpty);
+      expect(settings.doubleTapCover, isFalse);
+      await capture(t, 'gesture-$mode');
     });
   }
 
@@ -727,6 +741,16 @@ void main() {
       expect(t.widget<PlayerShortcuts>(find.byType(PlayerShortcuts)).items, expected);
       expect(t.getCenter(find.byTooltip('Queue')).dx, lessThan(t.getCenter(find.byTooltip('Lyrics')).dx));
       await capture(t, 'controls-$mode-live');
+      await t.runAsync(() => settings.setPlayerControls(expected, TrackSwipe.off,
+          doubleTap: true));
+      await t.pumpAndSettle();
+      final deck = find.byType(ArtworkSwipeDeck);
+      await t.tap(deck);
+      await t.pump(const Duration(milliseconds: 90));
+      await t.tap(deck);
+      await t.pumpAndSettle();
+      expect(local.isFavourite(song.id), isTrue);
+      expect(player.playPresses, 0);
       await t.runAsync(() => settings.setPlayerControls([], TrackSwipe.off));
       await t.pumpAndSettle();
       expect(find.byIcon(Icons.lyrics_outlined), findsNothing);
