@@ -2887,6 +2887,27 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
         );
 
+    final transferActions = <Widget>[
+      IconButton(
+        icon: const Icon(Icons.download_rounded),
+        color: isDark ? Colors.white70 : Colors.black54,
+        tooltip: s.downloadAll,
+        onPressed: () {
+          showDialog(
+            context: context,
+            builder: playlistDownloadDialog,
+          );
+        },
+      ),
+      if (local)
+        IconButton(
+          icon: const Icon(Icons.cloud_upload_outlined),
+          color: AppTheme.primaryGreen,
+          tooltip: s.syncToCloud,
+          onPressed: () => _handleSync(context, downloadTracks),
+        ),
+    ];
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
       child: Column(
@@ -2907,35 +2928,41 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   onPressed: onBack,
                 ),
               SizedBox(width: liquid ? 12 : 6),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      library.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: isDark ? Colors.white : Colors.black,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
+              if (header != null && hasTracks) ...[
+                const Spacer(),
+                if (!liquid) ...[
+                  ...transferActions,
+                ],
+              ] else
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        library.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: isDark ? Colors.white : Colors.black,
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      [
-                        local ? s.localPlaylistLabel : s.cloudPlaylistLabel,
-                        if (tracks != null) s.nSongs(tracks.length),
-                        if (durLabel.isNotEmpty) durLabel,
-                      ].join(' · '),
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: isDark ? Colors.white54 : Colors.black54,
+                      const SizedBox(height: 2),
+                      Text(
+                        [
+                          local ? s.localPlaylistLabel : s.cloudPlaylistLabel,
+                          if (tracks != null) s.nSongs(tracks.length),
+                          if (durLabel.isNotEmpty) durLabel,
+                        ].join(' · '),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: isDark ? Colors.white54 : Colors.black54,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
               if (hasTracks)
                 IconButton(
                   tooltip: rtl ? 'ترويسة قائمة التشغيل' : 'Playlist header',
@@ -2970,7 +2997,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ],
             ],
           ),
-          if (hasTracks && (header == null || !liquid)) ...[
+          if (hasTracks && header == null) ...[
             const SizedBox(height: 14),
             Wrap(
               spacing: 10,
@@ -2989,7 +3016,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     onTap: () => player.playAllShuffled(tracks),
                   ),
                 ] else ...[
-                  if (header == null) ...[
                   ElevatedButton.icon(
                     onPressed: () => player.playAll(tracks),
                     icon: const Icon(Icons.play_arrow_rounded, size: 20),
@@ -3023,25 +3049,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           borderRadius: BorderRadius.circular(20)),
                     ),
                   ),
-                  ],
-                  IconButton(
-                    icon: const Icon(Icons.download_rounded),
-                    color: isDark ? Colors.white70 : Colors.black54,
-                    tooltip: s.downloadAll,
-                    onPressed: () {
-                      showDialog(
-                        context: context,
-                        builder: playlistDownloadDialog,
-                      );
-                    },
-                  ),
-                  if (local)
-                    IconButton(
-                      icon: const Icon(Icons.cloud_upload_outlined),
-                      color: AppTheme.primaryGreen,
-                      tooltip: s.syncToCloud,
-                      onPressed: () => _handleSync(context, tracks),
-                    ),
+                  ...transferActions,
                 ],
               ],
             ),

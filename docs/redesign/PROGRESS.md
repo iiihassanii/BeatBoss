@@ -216,3 +216,5 @@ Baseline and rollback before this batch: 413ae72. Initial checks below.
 ### P02–P06 playlist integration in progress
 
 Rollback: 17b12f4. Reuse appearance_v1 profiles with stable header IDs, preserving the original layout when no override exists. Add a choice sheet for populated library playlists. Preview and list use CollectionHero with the playlist's own title and cover. Verify persistence separately from UI with the Hive fixture. The six header options are not app-wide styles.
+
+[9efe495](https://github.com/iiihassanii/BeatBoss/actions/runs/52709410900) passed 89 focused, 334 full and 35 + 7 render checks. Reviewed 12 [library images](https://github.com/iiihassanii/BeatBoss/actions/runs/52709410900/artifacts/18224295669): matched header widths, but duplicate title and actions consumed vertical space. Move transfer actions to the toolbar and leave a single visible title when a custom header is active. Extend the route fixture to light and enlarged RTL.

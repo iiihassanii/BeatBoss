@@ -195,7 +195,7 @@ void main() {
             theme: dark
                 ? AppTheme.buildDarkTheme(uiStyle: settings.uiStyle, fontFamily: reviewFamily())
                 : AppTheme.buildLightTheme(uiStyle: settings.uiStyle, fontFamily: reviewFamily()),
-            home: content is MotionScope ? content : Scaffold(
+            home: content is MotionScope || content is LibraryScreen ? content : Scaffold(
               appBar: AppBar(
                   title:
                       Text(content is DownloadsScreen ? 'Downloads' : 'Home')),
@@ -244,20 +244,24 @@ void main() {
     expect(settings.playlistHeader, CollectionTreatment.monochrome);
   });
 
-  testWidgets('P06 collection route previews, applies and resets', (t) async {
+  for (final mode in ['dark', 'light', 'rtl']) {
+  testWidgets('P06 collection route previews, applies and resets $mode', (t) async {
+    final rtl = mode == 'rtl';
     await installPhoneSize(t);
+    if (rtl) await t.binding.setSurfaceSize(const Size(320, 640));
     settings.simulateHeader = true;
     final id = (await t.runAsync(() async {
+      await settings.setTheme(mode == 'light' ? 'light' : 'dark');
       await settings.setUiStyle(AppUiStyle.beatboss);
       final library = await local.createLibrary('Evening Drive');
       await local.addTrackToLibrary(library.id, one);
       await local.addTrackToLibrary(library.id, two);
       return library.id;
     }))!;
-    await t.pumpWidget(app(LibraryScreen(openLocalPlaylistId: id)));
+    await t.pumpWidget(app(LibraryScreen(openLocalPlaylistId: id), dark: mode != 'light', rtlLarge: rtl));
     await t.pumpAndSettle();
     Future<void> open() async {
-      await t.tap(find.byTooltip('Playlist header'));
+      await t.tap(find.byTooltip(rtl ? 'ترويسة قائمة التشغيل' : 'Playlist header'));
       await t.pumpAndSettle();
       expect(find.byType(PlaylistHeaderPicker), findsOneWidget);
     }
@@ -269,33 +273,41 @@ void main() {
     expect(settings.playlistHeader, isNull);
     for (final option in CollectionTreatment.values) {
       await open();
+      await t.ensureVisible(find.text(option.label));
+      await t.pumpAndSettle();
       await t.tap(find.text(option.label));
       await t.pumpAndSettle();
       final draft = find.descendant(of: find.byType(PlaylistHeaderPicker),
           matching: find.byType(CollectionHero));
       expect(t.widget<CollectionHero>(draft).treatment, option);
       final width = t.getSize(draft).width;
-      await capture(t, 'choice-${option.id}');
-      await t.tap(find.text('Apply'));
+      await t.ensureVisible(find.descendant(of: draft,
+          matching: find.byWidgetPredicate((w) => w is FilledButton)));
+      await t.pumpAndSettle();
+      await capture(t, 'choice-$mode-${option.id}');
+      await t.tap(find.text(rtl ? 'تطبيق' : 'Apply'));
       await t.pumpAndSettle();
       expect(settings.playlistHeader, option);
       final applied = find.byType(CollectionHero);
       expect(t.widget<CollectionHero>(applied).treatment, option);
       expect(t.getSize(applied).width, width);
       expect(player.queued, isNull);
-      await capture(t, 'applied-${option.id}');
+      expect(find.text('Evening Drive'), findsOneWidget);
+      await capture(t, 'applied-$mode-${option.id}');
     }
     final live = t.widget<CollectionHero>(find.byType(CollectionHero));
     live.onPlay();
     expect(player.queued, ['one', 'two']);
     await open();
-    await t.tap(find.text('Restore default'));
+    await t.tap(find.text(rtl ? 'استعادة الافتراضي' : 'Restore default'));
     await t.pumpAndSettle();
     expect(settings.playlistHeader, isNull);
     expect(find.byType(CollectionHero), findsNothing);
     expect(t.takeException(), isNull);
     await t.pumpWidget(const SizedBox());
   });
+
+  }
 
   for (final treatment in CollectionTreatment.values) {
     testWidgets('P06 collection header ${treatment.name}', (t) async {
