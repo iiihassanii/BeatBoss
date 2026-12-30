@@ -70,4 +70,54 @@ void main() {
       expect(restored.getLibraryTracks('b').single.id, '2');
     });
   }
+
+  test('P09 playlist folder expands in place with partial legacy ordering',
+      () async {
+    final root = await Directory.systemTemp.createTemp('beatboss-disband-');
+    addTearDown(() async {
+      await Hive.close();
+      await root.delete(recursive: true);
+    });
+
+    Hive.init(root.path);
+    final meta = await Hive.openBox('local_libraries_meta');
+    for (final id in ['a', 'b', 'c', 'd', 'e', 'f']) {
+      await meta.put(id, {'name': id});
+    }
+    await meta.put('__playlist_folders__', [
+      {
+        'id': 'keep',
+        'name': 'Keep',
+        'playlistIds': ['a', 'b'],
+      },
+      {
+        'id': 'expand',
+        'name': 'Expand',
+        'playlistIds': ['d', 'c', 'd', 'deleted'],
+      },
+    ]);
+    await meta.put('__playlist_order__', ['f', 'f']);
+    final library = LocalLibraryService();
+    await library.init();
+    List<String> rows(LocalLibraryService service) => service
+        .getTopLevelPlaylistEntries()
+        .map((row) => row.folder?.id ?? row.playlist!.id)
+        .toList();
+    expect(rows(library), ['f', 'keep', 'expand', 'e']);
+
+    await library.disbandFolder('expand');
+    final expected = ['f', 'keep', 'd', 'c', 'e'];
+    expect(meta.get('__playlist_order__'), expected);
+    expect(rows(library), expected);
+    library.dispose();
+    await Hive.close();
+
+    Hive.init(root.path);
+    final restored = LocalLibraryService();
+    addTearDown(restored.dispose);
+    await restored.init();
+    expect(rows(restored), expected);
+    expect(restored.getFolders().single.playlistIds, ['a', 'b']);
+    expect(restored.getLibraries(), hasLength(6));
+  });
 }

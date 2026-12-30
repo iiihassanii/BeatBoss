@@ -404,18 +404,27 @@ class LocalLibraryService extends ChangeNotifier {
     final folders = getFolders();
     final idx = folders.indexWhere((f) => f.id == folderId);
     if (idx < 0) return;
-    final f = folders.removeAt(idx);
-    await _saveFolders(folders);
-
-    final order = _getRawOrder();
-    final pos = order.indexOf(folderId);
-    if (pos >= 0) {
-      order.removeAt(pos);
-      order.insertAll(pos, f.playlistIds);
-    } else {
-      order.addAll(f.playlistIds);
+    // Older saves can have a partial order or repeated folder IDs. Expand
+    // the row in place using the same resolved order the user saw.
+    final entries = getTopLevelPlaylistEntries();
+    final removed = folders.removeAt(idx);
+    final stillGrouped = {for (final f in folders) ...f.playlistIds};
+    final order = <String>{};
+    for (final entry in entries) {
+      if (entry.folder?.id == folderId) {
+        for (final id in removed.playlistIds) {
+          if (!stillGrouped.contains(id) && _readLibrary(id) != null) {
+            order.add(id);
+          }
+        }
+      } else {
+        order.add(entry.folder?.id ?? entry.playlist!.id);
+      }
     }
-    await _saveRawOrder(order);
+    await _metaBox.putAll({
+      _foldersMetaKey: folders.map((folder) => folder.toJson()).toList(),
+      _orderMetaKey: order.toList(),
+    });
     notifyListeners();
   }
 
