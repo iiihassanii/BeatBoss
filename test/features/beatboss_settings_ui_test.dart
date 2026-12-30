@@ -1,3 +1,5 @@
+import 'package:beatboss/features/player/player_seekbar.dart';
+import 'package:beatboss/features/settings/seekbar_choices.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -272,6 +274,91 @@ void main() {
       }
     });
   }
+
+  test('P07 seekbar IDs persist independently across theme changes', () async {
+    await settings.setUiStyle(AppUiStyle.beatboss);
+    for (final choice in PlayerSeekBar.styles) {
+      await settings.setSeekbarStyle(choice.id);
+      await settings.setUiStyle(AppUiStyle.aurora);
+      expect(settings.seekbarStyle, 'normal');
+      await settings.setUiStyle(AppUiStyle.beatboss);
+      await settings.reloadFromStorage();
+      expect(settings.seekbarStyle, choice.id);
+    }
+  });
+
+  for (final mode in ['dark', 'light']) {
+    testWidgets('P07 seekbar choices $mode', (t) async {
+      await t.runAsync(() async {
+        await settings.setUiStyle(AppUiStyle.beatboss);
+        await settings.setTheme(mode);
+      });
+      final saved = <String>[];
+      await phone(t, SingleChildScrollView(child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: SeekbarChoices(
+          current: 'normal',
+          thickness: 3.5,
+          amplitude: 3.5,
+          onApply: saved.add,
+        ),
+      )), size: const Size(320, 640));
+      final bar = find.byType(PlayerSeekBar);
+      for (final item in PlayerSeekBar.styles) {
+        await t.tap(find.text(item.label));
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 350));
+        expect(t.widget<PlayerSeekBar>(bar).style, item.id);
+        expect(saved, isEmpty);
+        await capture(t, 'seek-$mode-${item.id}');
+      }
+      await t.tap(find.text('Reset'));
+      await t.pumpAndSettle();
+      expect(t.widget<PlayerSeekBar>(bar).style, 'normal');
+      await t.tap(find.text('Dots'));
+      await t.pumpAndSettle();
+      await t.tap(find.text(MaterialLocalizations.of(t.element(bar)).cancelButtonLabel));
+      await t.pumpAndSettle();
+      expect(t.widget<PlayerSeekBar>(bar).style, 'normal');
+      await t.tap(find.text('Segmented'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Apply'));
+      await t.pumpAndSettle();
+      expect(saved, ['segmented']);
+      expect(t.takeException(), isNull);
+    });
+  }
+
+  testWidgets('P07 seekbar drags clamp and vertical scroll does not seek', (t) async {
+    for (final style in ['dots', 'rounded', 'thin', 'segmented', 'wavy']) {
+      final positions = <int>[];
+      await t.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(
+        child: Column(children: [
+          PlayerSeekBar(style: style, value: 500, bufferedValue: 700,
+              isDark: false, isPlaying: false, seed: 'test', onChanged: positions.add),
+          const SizedBox(height: 1300),
+        ]),
+      ))));
+      final bar = find.byType(PlayerSeekBar);
+      await t.ensureVisible(bar);
+      await t.pumpAndSettle();
+      expect(t.getSize(bar).height, greaterThanOrEqualTo(44));
+      final center = t.getCenter(bar);
+      await t.tapAt(center);
+      expect(positions.single, 500);
+      await t.dragFrom(center, const Offset(1000, 0));
+      expect(positions.last, 1000);
+      await t.dragFrom(center, const Offset(-1000, 0));
+      expect(positions.last, 0);
+      positions.clear();
+      final gesture = await t.startGesture(center);
+      await t.pump(const Duration(milliseconds: 180));
+      await gesture.moveBy(const Offset(0, -130));
+      await gesture.up();
+      await t.pumpAndSettle();
+      expect(positions, isEmpty);
+    }
+  });
 
   testWidgets('Settings expose everyday choices and preserve advanced settings',
       (tester) async {

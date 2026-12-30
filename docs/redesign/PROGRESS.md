@@ -11,7 +11,7 @@ Development branch: redesign/ios-integration. Base: reflect-ios-intel at 5380b57
 | P04 | Real QuickPickTile, MediaCard cover drafts and lyric rows in settings | Remaining preview controls and goldens |
 | P05 | Gallery, Home layouts, shared artwork frames, menus, sheets and contrast | Check all seven across routes, overlays and text scales |
 | P06 | Six collection header candidates | Routing, persistence, remaining identities and page coverage |
-| P07 | Existing player design, vinyl and seekbar persistence | Eight designs, control editing and gestures |
+| P07 | Player design, vinyl and seekbar choices with isolated draft | Eight designs, control editing and gestures |
 | P08 | Home ordering, downloads, quick picks | Six configurable layouts and navigation |
 | P09 | Import dialog width fix only | Core library and playlist redesign |
 | P10 | Local lyric preview, draft, reset and RTL | Layouts, import/export and timing |
@@ -226,3 +226,7 @@ Rollback: 17b12f4. Reuse appearance_v1 profiles with stable header IDs, preservi
 Owner update, 2026-12-30: leave further Arabic font work and visual sign-off until the very last design pass in P19. Keep existing RTL functionality and regression coverage. d8fdb94 and 02a3c90 were already on the branch when this priority changed.
 
 [02a3c90 Linux CI](https://github.com/iiihassanii/BeatBoss/actions/runs/52710757478) passed 91 focused tests, 336 full tests and 37 + 7 render cases, with nonfatal analyzer warnings and infos. [188 PNGs](https://github.com/iiihassanii/BeatBoss/actions/runs/52710757478/artifacts/18225005183). Reviewed 12 light/dark picker images. All 12 applied light/dark images were unchanged from the reviewed 8462ee6 renders. Real Hive test checks isolated values across six profiles, reload and reset. Route tests use simulated writes, a local playlist with fallback artwork, and a playback spy. They check Cancel, Apply, Reset, matched widths, single title and original track order. Check cloud playlists, actual artwork, audio and VoiceOver on device before final acceptance. The picker controls headers only. Seven app themes remain active. Rollback preceding playlist integration: 17b12f4.
+
+### P07-02 independent seekbar work
+
+Baseline ce43ea0. Thin, Rounded, Dots and Segmented join the existing styles. The normal ID remains Classic. Preserve the legacy waveform ID as explicitly decorative peaks. There is no real amplitude input to this widget. Real waveform support remains open. The shared settings preview defers changes until Apply and keeps scrubbing local. Guard against vertical-scroll seeks and stop wave animation under reduced motion. Tests and visual verification pending. P06 full theme routing and P19 Arabic typography remain open.
