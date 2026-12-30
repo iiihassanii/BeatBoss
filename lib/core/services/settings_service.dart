@@ -1076,17 +1076,24 @@ class SettingsService extends ChangeNotifier {
     _downloadFileExistsCache.remove(trackId);
     await _box.put(_keyDownloadedTracks, jsonEncode(downloads));
 
-    // Retain the playlist order while any member remains, but a fully
-    // removed download group should not reappear on an unrelated download.
-    final storedPlaylists = getDownloadedPlaylists();
-    final remainingPlaylists = storedPlaylists.where(
-      (playlist) => playlist.trackIds.any(downloads.containsKey),
-    );
-    if (remainingPlaylists.length != storedPlaylists.length) {
-      await _box.put(_keyDownloadedPlaylists, jsonEncode({
-        for (final playlist in remainingPlaylists) playlist.id: playlist.toJson(),
-      }));
+    // An explicit removal must not rejoin a still-saved collection when the
+    // same song is later downloaded on its own. Preserve unrelated pending IDs.
+    final records = _downloadedPlaylistRecords();
+    var changed = false;
+    for (final entry in records.entries.toList()) {
+      final record = entry.value;
+      if (record is! Map) continue;
+      final ids = record['trackIds'];
+      if (ids is! List || !ids.contains(trackId)) continue;
+      final kept = ids.where((id) => id != trackId).toList();
+      if (kept.any(downloads.containsKey)) {
+        records[entry.key] = {...record, 'trackIds': kept};
+      } else {
+        records.remove(entry.key);
+      }
+      changed = true;
     }
+    if (changed) await _box.put(_keyDownloadedPlaylists, jsonEncode(records));
 
     // Remove meta
     final meta = getDownloadedTracksMeta();

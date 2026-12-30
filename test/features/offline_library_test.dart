@@ -204,6 +204,22 @@ void main() {
     });
   }
 
+  test('T09 redownloading a removed track does not rejoin its collection', () async {
+    await save(one);
+    await save(two);
+    await settings.saveDownloadedPlaylist(group);
+    expect(await downloads.removeOfflineEntry(one.id, collectionId: group.id), isTrue);
+    await save(one);
+    await settings.markIndividualDownload(one.id);
+    await settings.reloadFromStorage();
+    final retained = settings.getDownloadedPlaylists().single;
+    expect(retained.trackIds, ['two', 'missing']);
+    final shelf = OfflineShelf(settings.getAvailableDownloadedTracks(), [retained],
+        individual: settings.individualDownloadIds);
+    expect(shelf.orderedTracks(retained).single.id, two.id);
+    expect(shelf.singles.single.id, one.id);
+  });
+
   test('T09 single and two collections retain one copy until last removal', () async {
     await save(one);
     await save(two);
