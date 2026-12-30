@@ -117,7 +117,7 @@ class _HorizontalScrollWrapperState extends State<HorizontalScrollWrapper> {
               ),
           ],
         );
-        final wrapActions = !isDesktop &&
+        final wrapActions = constraints.maxWidth <= 600 &&
             widget.trailing != null &&
             MediaQuery.textScalerOf(context).scale(20) > 24;
 

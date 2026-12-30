@@ -242,8 +242,10 @@ void main() {
       testWidgets('Home offline and quick picks render in ${style.name} $variant',
           (tester) async {
         final size = Size(rtlLarge ? 320 : 390, 780);
-        await tester.binding.setSurfaceSize(size);
-        addTearDown(() => tester.binding.setSurfaceSize(null));
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = size;
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
         await tester.runAsync(() async {
           await settings.setUiStyle(style);
           await save(one);
@@ -277,6 +279,7 @@ void main() {
           expect(tester.getSize(find.byType(Scaffold)), size);
           if (rtlLarge) {
             final context = tester.element(find.byType(HomeOfflineSection));
+            expect(MediaQuery.sizeOf(context), size);
             final scroll = Scrollable.of(context).position;
             scroll.jumpTo(scroll.maxScrollExtent);
             await tester.pumpAndSettle();

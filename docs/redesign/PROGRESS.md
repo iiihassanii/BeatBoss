@@ -81,3 +81,5 @@ Inspected all 14 [fixture renders](https://github.com/iiihassanii/BeatBoss/actio
 
 - [421ec3c retest](https://github.com/iiihassanii/BeatBoss/actions/runs/52660426591) passed 41 focused, 287 full and 14 render cases. Inspected both RTL appearances across all seven styles. No caption overflow. Monolith split the word Downloaded inside the header to fit See all. Check adaptive action placement and capture the bottom of the scrollable fixture too.
 - [Simulator attempt 2](https://github.com/iiihassanii/BeatBoss/actions/runs/52619916973/attempts/2) was also cancelled after 15 minutes with zero steps. No native compilation or execution. A macOS runner for the updated branch and an iPhone are still required.
+
+- [33de41e header test](https://github.com/iiihassanii/BeatBoss/actions/runs/52660864468) caught the action still beside a broken word. The test constrained the rendering surface but left the wider default test view. Set an explicit 1× phone view and assert MediaQuery size. Use the shelf's local width for wrapping.
