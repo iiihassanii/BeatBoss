@@ -42,7 +42,7 @@ class BackupService {
   static const _libFavsBoxName = 'local_favorites';
   static const _libAlbumsBoxName = 'local_saved_albums';
   static const _jsPluginsBoxName = 'js_plugins_box';
-  static const _jsStorageBoxName = 'js_plugin_storage_box';
+
 
   static const Set<String> _addonSettingsExactKeys = {
     'addons_list',
@@ -59,6 +59,8 @@ class BackupService {
   /// Device/OS-specific download & cache path keys that must not be exported
   /// or overwritten across devices.
   static const Set<String> _excludedDeviceKeys = {
+    'user', // serialized account includes the bearer token
+    'private_listening_v1',
     SettingsService.appearanceStage,
     SettingsService.individualDownloadsKey,
     'download_location',
@@ -75,8 +77,17 @@ class BackupService {
       k.startsWith('addon_') ||
       k.startsWith('addonSettings_');
 
+  // Keep opaque provider configuration (including API keys) device-local.
+  static bool _portableAddonKey(String k) =>
+      _isAddonSettingsKey(k) && !k.startsWith('addon_settings_') &&
+      !k.startsWith('addonSettings_') && !_privateKey(k);
+
+  static bool _privateKey(String k) => RegExp(
+      r'token|password|secret|credential|api[_-]?key|cookie|auth[_-]?header',
+      caseSensitive: false).hasMatch(k);
+
   static bool _isUserDataSettingsKey(String k) =>
-      !_isAddonSettingsKey(k) && !_excludedDeviceKeys.contains(k);
+      !_isAddonSettingsKey(k) && !_excludedDeviceKeys.contains(k) && !_privateKey(k);
 
   Future<Box> _openBox(String name) async {
     return Hive.isBoxOpen(name) ? Hive.box(name) : await Hive.openBox(name);
@@ -129,11 +140,12 @@ class BackupService {
     if (includeAddons) {
       final settingsBox = await _openBox(_settingsBoxName);
       final jsPluginsBox = await _openBox(_jsPluginsBoxName);
-      final jsStorageBox = await _openBox(_jsStorageBoxName);
+
       sections['addons'] = {
-        'settings': _dumpBox(settingsBox, filter: _isAddonSettingsKey),
+        'settings': _dumpBox(settingsBox, filter: _portableAddonKey),
         'jsPlugins': _dumpBox(jsPluginsBox),
-        'jsPluginStorage': _dumpBox(jsStorageBox),
+        'jsPluginStorage': <String, dynamic>{},
+        'storagePolicy': 'deviceOnly',
       };
     }
 
@@ -254,18 +266,18 @@ class BackupService {
           Map<String, dynamic>.from(preview.sections['addons'] as Map);
       final settingsBox = await _openBox(_settingsBoxName);
       final oldAddonKeys = settingsBox.keys
-          .where((k) => _isAddonSettingsKey(k.toString()))
+          .where((k) => _portableAddonKey(k.toString()))
           .toList(growable: false);
       await settingsBox.deleteAll(oldAddonKeys);
       if (addons['settings'] is Map) {
         final map = Map<String, dynamic>.from(addons['settings'] as Map);
         for (final entry in map.entries) {
-          if (!_isAddonSettingsKey(entry.key)) continue;
+          if (!_portableAddonKey(entry.key)) continue;
           await settingsBox.put(entry.key, entry.value);
         }
       }
       await _restoreBox(_jsPluginsBoxName, addons['jsPlugins']);
-      await _restoreBox(_jsStorageBoxName, addons['jsPluginStorage']);
+      // Even a legacy export must never replace private plugin storage.
       await JsPluginService.instance.init(
         settingsService: settingsService,
         addonService: addonService,
