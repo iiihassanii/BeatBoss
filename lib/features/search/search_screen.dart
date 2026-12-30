@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../core/services/imported_lyrics.dart';
 import '../../core/services/local_library_service.dart';
 import 'local_match.dart';
+import 'local_mixes.dart';
 import 'search_layout.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -101,7 +102,8 @@ class SearchScreenState extends State<SearchScreen> {
         final candidates = [
           if (current != null) current,
           ...player.queue,
-          ...context.read<HistoryService>().recentlyPlayed,
+          if (!_private && !context.read<SettingsService>().privateListening)
+            ...context.read<HistoryService>().recentlyPlayed,
           ..._localSource(),
         ];
         final seen = <(String?, String)>{};
@@ -179,7 +181,9 @@ class SearchScreenState extends State<SearchScreen> {
     final provider = service.activeAddonId;
     final remote = submit && provider != null &&
         (_scope == _Scope.all || _scope == _Scope.provider);
-    if (submit && !_private) context.read<HistoryService>().addSearch(query);
+    if (submit && !_private && !context.read<SettingsService>().privateListening) {
+      context.read<HistoryService>().addSearch(query);
+    }
     var localError = false;
     try {
       _local = LocalMatch.rank(query, _localSource());
@@ -212,6 +216,18 @@ class SearchScreenState extends State<SearchScreen> {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(children: [
+        if (!_private && _scope != _Scope.lyrics)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 8),
+            child: ActionChip(
+              avatar: const Icon(Icons.auto_awesome, size: 18),
+              label: Text(ar ? 'خلطات محلية' : 'Local mixes'),
+              onPressed: () {
+                _focusNode.unfocus();
+                showLocalMixes(context);
+              },
+            ),
+          ),
         for (final source in _Scope.values)
             Padding(padding: const EdgeInsetsDirectional.only(end: 8),
               child: ChoiceChip(
@@ -724,7 +740,8 @@ class SearchScreenState extends State<SearchScreen> {
 
     if (_results == null) {
       final history = context.watch<HistoryService>();
-      final recents = _private ? const <String>[] : history.recentSearches;
+      final recents = _private || context.read<SettingsService>().privateListening
+          ? const <String>[] : history.recentSearches;
 
       if (recents.isEmpty) {
         return Center(

@@ -1153,6 +1153,7 @@ class SettingsService extends ChangeNotifier {
   }
 
   Future<void> addToPlayHistory(Track track) async {
+    if (privateListening) return;
     final history = getPlayHistory();
     // Remove if already exists
     history.removeWhere((t) => t.id == track.id);
@@ -1574,7 +1575,15 @@ class SettingsService extends ChangeNotifier {
       _box.get(_keyRecProvider, defaultValue: 'ytmusic');
 
   /// A recommendation source is switched on (not [recSourceOff]).
-  bool get recSourceEnabled => recProviderId != recSourceOff;
+  bool get privateListening =>
+      _initialized && _box.get('private_listening_v1') == true;
+
+  Future<void> setPrivateListening(bool enabled) async {
+    await _box.put('private_listening_v1', enabled);
+    notifyListeners();
+  }
+
+  bool get recSourceEnabled => !privateListening && recProviderId != recSourceOff;
 
   /// Autoplay is effectively on: its own switch, and a source to ask.
   bool get autoplayActive => autoplaySimilar && recSourceEnabled;

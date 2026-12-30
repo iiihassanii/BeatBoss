@@ -447,3 +447,11 @@ Owner requested no new images and deferred checks. These boxes track code delive
 - [x] P13 Timer adds 5/10/90 and custom 1–1440 minutes, optional last ten-second fade gated by bit-perfect mode. End of queue is still open.
 - [x] P15 Restore defaults for Home, library/search/queue, player, lyrics, motion or all known appearance slots of the active theme. Named confirmation, no global reset or media deletion.
 - [ ] Deferred: preview/live comparisons, theme switch isolation after restart, source retry and shared files, fade cancellation and interruption, reset persistence. No validation run.
+
+### P09/P12/P13/P15 · follow-up work
+
+- [x] P09 Local playlist statistics and offline-only filter. Counts include attached local files and registered downloads, excluding temporary streaming cache.
+- [x] P13 Select upcoming occurrences, remove in one operation and undo together. Active item excluded.
+- [x] P15 Account user record, private preference, token-like keys, opaque add-on settings and JS storage excluded from new exports and protected on restore. Add-ons start unchecked. Installed plugin code, provider URLs and library metadata may still contain sensitive information. This is not encrypted export. Old clients may clear plugin storage on importing the v1 placeholder. Use the updated client for restore.
+- [x] P12 Global Private listening suppresses new player history, local searches, playback scrobbles and Discord updates, with conservative suppression for the rest of a track. Does not erase prior data or hide network requests. Local mixes use a separate opt-in and 35-day available counts. Mood requires tags, artist radio uses the same artist, weekly uses locally available tracks from familiar artists. Unavailable and ambiguous matches excluded.
+- [ ] P19 pending: check filters against actual files, duplicates during autoplay, privacy transitions, disabled providers, sensitive exports and legacy round trips. Neither runtime tests nor screenshots taken for this batch.

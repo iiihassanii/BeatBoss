@@ -183,6 +183,8 @@ class AudioPlayerService with ChangeNotifier {
   final DiscordRpcService _discordRpcService; // Discord
   final SettingsService? _settingsService;
   bool _hasScrobbled = false;
+  bool _privateTrack = false;
+  bool get _skipHistory => _privateTrack || _settingsService?.privateListening == true;
   String _lastDiscordPrefsKey = '';
 
   AudioPlayerService({
@@ -215,6 +217,11 @@ class AudioPlayerService with ChangeNotifier {
   }
 
   void _onSettingsChanged() {
+    if (_settingsService?.privateListening == true && !_privateTrack) {
+      _privateTrack = true;
+      _listeningCounter.reset();
+      _updateDiscordPresence(debounced: false);
+    }
     if (_sleepFadeEnabled && _settingsService?.bitPerfectMode == true) {
       // Keep the deadline, but stop writing transient gain changes immediately.
       _sleepFadeEnabled = false;
@@ -287,7 +294,8 @@ class AudioPlayerService with ChangeNotifier {
         _duration = event.duration;
         if (_currentTrack?.id != previousId || previousTrack?.addonId != track.addonId) {
           _listeningCounter.reset();
-          DiagnosticLogService.logInfo(
+          _privateTrack = _settingsService?.privateListening == true;
+          if (!_skipHistory) DiagnosticLogService.logInfo(
             'Track changed: ${track.title} - ${track.artist} (id=${track.id}, addon=${track.addonId})',
           );
           _loadingNewTrack = true;
@@ -297,11 +305,12 @@ class AudioPlayerService with ChangeNotifier {
           _providerAddonId = null;
 
           _fetchLyrics(track);
-          _historyService.addPlayed(track);
-
           _hasScrobbled = false;
-          _lastFmService.updateNowPlaying(track);
-          _listenBrainzService?.updateNowPlaying(track);
+          if (!_skipHistory) {
+            _historyService.addPlayed(track);
+            _lastFmService.updateNowPlaying(track);
+            _listenBrainzService?.updateNowPlaying(track);
+          }
           _updateDiscordPresence(debounced: true);
           if (_sleepAfterCurrentTrack && previousId != null) {
             _sleepAfterCurrentTrack = false;
@@ -310,7 +319,7 @@ class AudioPlayerService with ChangeNotifier {
         } else if (previousTrack?.albumCover != track.albumCover &&
             track.albumCover != null &&
             track.albumCover!.trim().isNotEmpty) {
-          _historyService.addPlayed(track);
+          if (!_skipHistory) _historyService.addPlayed(track);
           _updateDiscordPresence(debounced: true);
         }
       } else {
@@ -345,14 +354,14 @@ class AudioPlayerService with ChangeNotifier {
       _position = _loadingNewTrack ? Duration.zero : pos;
       final lyricChanged = _updateCurrentLyric();
       final listeningTrack = _currentTrack;
-      if (_listeningCounter.sample(pos,
+      if (!_skipHistory && _listeningCounter.sample(pos,
           playing: _isPlaying && !_isBuffering && !_loadingNewTrack) &&
           listeningTrack != null) {
         _historyService.recordListeningPlay(listeningTrack,
           artistPhoto: _addonService.cachedArtistArtwork(listeningTrack.addonId, listeningTrack.artistId));
       }
 
-      if (!_hasScrobbled && _currentTrack != null && _duration.inSeconds > 30) {
+      if (!_skipHistory && !_hasScrobbled && _currentTrack != null && _duration.inSeconds > 30) {
         final thresholdSeconds = (_duration.inSeconds / 2).clamp(0, 240).toDouble();
         if (pos.inSeconds >= thresholdSeconds) {
           _hasScrobbled = true;
@@ -916,7 +925,7 @@ class AudioPlayerService with ChangeNotifier {
 
   void _performDiscordUpdate() {
     final s = _settingsService;
-    if (s != null && !s.discordRpcEnabled) {
+    if (_skipHistory || (s != null && !s.discordRpcEnabled)) {
       _discordRpcService.clearPresence();
       return;
     }

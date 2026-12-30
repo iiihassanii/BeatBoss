@@ -269,6 +269,16 @@ class SettingsScreen extends StatelessWidget {
                           strings.playbackSection,
                           'Crossfade, gapless and sleep timer',
                           const _GeneralSettingsPage()),
+                      SwitchListTile.adaptive(
+                        secondary: const Icon(Icons.visibility_off_outlined),
+                        title: Text(Localizations.localeOf(context).languageCode == 'ar'
+                            ? 'استماع خاص' : 'Private listening'),
+                        subtitle: Text(Localizations.localeOf(context).languageCode == 'ar'
+                            ? 'يوقف تسجيل الاستماع الجديد والمشاركة التلقائية. طلبات التشغيل تبقى ظاهرة للمصدر. يتوقف حفظ عمليات البحث الجديدة أيضاً.'
+                            : 'Pause new listening history, scrobbling and Discord activity. Playback requests still reach sources. New searches are not saved locally.'),
+                        value: settings.privateListening,
+                        onChanged: settings.setPrivateListening,
+                      ),
                       row(
                         CupertinoIcons.waveform,
                         const Color(0xFF5869B0),

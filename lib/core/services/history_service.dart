@@ -15,6 +15,26 @@ class HistoryService with ChangeNotifier {
   ListeningSummary listeningSummary(int days, {DateTime? now}) =>
       summarizeListening(_plays, now: now ?? DateTime.now(), days: days);
 
+  /// Read-only, in-memory counts for opted-in discovery. The stored stats
+  /// contain title and artist only, so callers must skip ambiguous versions.
+  Map<(String, String), ({int count, DateTime last})> localPlayCounts(
+      DateTime now) {
+    final cutoff = now.subtract(const Duration(days: 35));
+    final counts = <(String, String), ({int count, DateTime last})>{};
+    for (final play in _plays) {
+      if (play.at.isBefore(cutoff) || play.at.isAfter(now)) continue;
+      final key = (play.title.trim().toLowerCase(), play.artist.trim().toLowerCase());
+      if (key.$1.isEmpty || key.$2.isEmpty) continue;
+      final previous = counts[key];
+      counts[key] = (
+        count: (previous?.count ?? 0) + 1,
+        last: previous == null || play.at.isAfter(previous.last)
+            ? play.at : previous.last,
+      );
+    }
+    return Map.unmodifiable(counts);
+  }
+
   void recordListeningPlay(Track track, {String? artistPhoto}) {
     if (track.isPodcast) return;
     final now = DateTime.now();
