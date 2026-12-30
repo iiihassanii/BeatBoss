@@ -127,7 +127,7 @@ void main() {
     };
   }
 
-  Widget app(Widget content, {bool dark = true}) => MultiProvider(
+  Widget app(Widget content, {bool dark = true, bool rtlLarge = false}) => MultiProvider(
         providers: [
           ChangeNotifierProvider<SettingsService>.value(value: settings),
           ChangeNotifierProvider.value(value: local),
@@ -138,6 +138,18 @@ void main() {
           key: imageKey,
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
+            builder: (context, child) {
+              if (!rtlLarge) return child!;
+              return Directionality(
+                textDirection: TextDirection.rtl,
+                child: MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                    textScaler: TextScaler.linear(1.4),
+                  ),
+                  child: child!,
+                ),
+              );
+            },
             theme: dark
                 ? AppTheme.buildDarkTheme(uiStyle: settings.uiStyle, fontFamily: reviewFamily())
                 : AppTheme.buildLightTheme(uiStyle: settings.uiStyle, fontFamily: reviewFamily()),
@@ -225,6 +237,17 @@ void main() {
   });
 
   for (final style in AppUiStyle.values) {
+    const offlineContent = const SingleChildScrollView(
+            padding: EdgeInsets.symmetric(horizontal: 20),
+            child: Column(children: [
+              QuickPickGrid(tiles: [
+                QuickPickTile(title: 'First light', playing: true),
+                QuickPickTile(title: 'آخر الليل'),
+              ]),
+              HomeOfflineSection(),
+            ]),
+          );
+
     testWidgets('Home offline and quick picks render in ${style.name}',
         (tester) async {
       await installPhoneSize(tester);
@@ -237,16 +260,7 @@ void main() {
       for (final dark in [true, false]) {
         await tester.runAsync(() => settings.setTheme(dark ? 'dark' : 'light'));
         await tester.pumpWidget(app(
-          const SingleChildScrollView(
-            padding: EdgeInsets.symmetric(horizontal: 20),
-            child: Column(children: [
-              QuickPickGrid(tiles: [
-                QuickPickTile(title: 'First light', playing: true),
-                QuickPickTile(title: 'آخر الليل'),
-              ]),
-              HomeOfflineSection(),
-            ]),
-          ),
+          offlineContent,
           dark: dark,
         ));
         await tester.pumpAndSettle();
@@ -257,6 +271,38 @@ void main() {
         expect(find.text('آخر الليل'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await capture(tester, 'offline-${style.name}-${dark ? "dark" : "light"}');
+      }
+    });
+
+    testWidgets('Home offline and quick picks render at narrow RTL large type in ${style.name}',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 780));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.runAsync(() async {
+        await settings.setUiStyle(style);
+        await save(one);
+        await save(three);
+        await settings.saveDownloadedPlaylist(group);
+      });
+      for (final dark in [true, false]) {
+        await tester.runAsync(() => settings.setTheme(dark ? 'dark' : 'light'));
+        await tester.pumpWidget(app(
+          offlineContent,
+          dark: dark,
+          rtlLarge: true,
+        ));
+        await tester.pumpAndSettle();
+        expect(find.text(group.name), findsOneWidget);
+        expect(find.text('1 song'), findsOneWidget);
+        expect(find.text(three.title), findsOneWidget);
+        expect(find.text(one.title), findsNothing);
+        expect(find.text('آخر الليل'), findsOneWidget);
+        final context = tester.element(find.byType(HomeOfflineSection));
+        expect(Directionality.of(context), TextDirection.rtl);
+        expect(MediaQuery.textScalerOf(context).scale(10), closeTo(14, 0.01));
+        expect(tester.getSize(find.byType(Scaffold)).width, 320);
+        expect(tester.takeException(), isNull);
+        await capture(tester, 'rtl-large-${style.name}-${dark ? "dark" : "light"}');
       }
     });
   }
