@@ -47,6 +47,7 @@ abstract final class LyricsDefaults {
   static const minSize = 14.0;
   static const maxSize = 30.0;
   static const dim = 0.22;
+  static const highContrastDim = 0.82;
   static const minDim = 0.10;
   static const maxDim = 0.55;
   static const karaoke = true;

@@ -1033,7 +1033,7 @@ class _LyricRowState extends State<_LyricRow>
                         ? widget.dimOpacity.clamp(.38, .7)
                         : widget.dimOpacity)));
 
-    final targetAlpha = highContrast ? normalAlpha.clamp(.82, 1.0) : normalAlpha;
+    final targetAlpha = highContrast ? normalAlpha.clamp(LyricsDefaults.highContrastDim, 1.0) : normalAlpha;
     final textAlign = widget.centered ? TextAlign.center : TextAlign.start;
 
     // Keep layout fontSize constant across active/inactive states so lines never
@@ -1089,7 +1089,7 @@ class _LyricRowState extends State<_LyricRow>
               style: textStyle,
               activeColor: activeColor,
               dimmedColor:
-                  baseColor.withValues(alpha: highContrast ? .82 : (activeKaraoke ? .58 : .42)),
+                  baseColor.withValues(alpha: highContrast ? LyricsDefaults.highContrastDim : (activeKaraoke ? .58 : .42)),
             )
           : AnimatedDefaultTextStyle(
               duration: transition,
@@ -1102,7 +1102,7 @@ class _LyricRowState extends State<_LyricRow>
 
     Widget lineContent;
     if (widget.dualScript && hasOverride) {
-      final origAlpha = highContrast ? .82 : (targetAlpha * 0.62).clamp(0.12, 0.72);
+      final origAlpha = highContrast ? LyricsDefaults.highContrastDim : (targetAlpha * 0.62).clamp(0.12, 0.72);
       final origStyle = textStyle.copyWith(
         fontSize: layoutFontSize * 0.84,
         fontWeight: widget.isActive ? FontWeight.w600 : FontWeight.w500,
@@ -1116,7 +1116,7 @@ class _LyricRowState extends State<_LyricRow>
               textAlign: textAlign,
               style: origStyle,
               activeColor: baseColor.withValues(alpha: highContrast ? 1 : 0.74),
-              dimmedColor: baseColor.withValues(alpha: highContrast ? .82 : 0.30),
+              dimmedColor: baseColor.withValues(alpha: highContrast ? LyricsDefaults.highContrastDim : 0.30),
             )
           : AnimatedDefaultTextStyle(
               duration: transition,
