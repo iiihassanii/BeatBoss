@@ -59,6 +59,7 @@ class BackupService {
   /// Device/OS-specific download & cache path keys that must not be exported
   /// or overwritten across devices.
   static const Set<String> _excludedDeviceKeys = {
+    SettingsService.appearanceStage,
     'download_location',
     'downloaded_tracks',
     'downloaded_tracks_meta',

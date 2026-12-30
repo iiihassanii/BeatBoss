@@ -147,6 +147,7 @@ class SettingsService extends ChangeNotifier {
 
   Future<void> init() async {
     _box = await Hive.openBox(_boxName);
+    await _stageLegacyAppearance();
     _initialized = true;
     AppTheme.accentColor = Color(accentColorValue);
     AppTheme.uiStyle = uiStyle;
@@ -164,6 +165,7 @@ class SettingsService extends ChangeNotifier {
   }
 
   Future<void> reloadFromStorage() async {
+    await _stageLegacyAppearance();
     _downloadedTracksCache = null;
     _downloadFileExistsCache.clear();
     AppTheme.accentColor = Color(accentColorValue);
@@ -620,6 +622,36 @@ class SettingsService extends ChangeNotifier {
 
   AppUiStyle get uiStyle => uiStyleFromString(
       _box.get(_keyUiStyle, defaultValue: 'beatboss') as String?);
+
+  static const appearanceStage = 'appearance_migration_stage_v1';
+
+  // Rebuild a partial stage from legacy slots. The profile itself is the
+  // commit marker, and old clients keep reading their original keys.
+  Future<void> _stageLegacyAppearance() async {
+    final raw = _box.get(_keyUiStyle);
+    if (raw != null && raw is! String) return;
+    final style = uiStyleFromString(raw as String?);
+    if (raw != null && raw != style.storageId) return;
+    final target = _profileKey(style);
+    if (!_box.containsKey(target)) {
+      final values = _appearanceDefaults(style);
+      if (!values.keys.any(_box.containsKey)) return;
+      values.updateAll((key, fallback) => _box.get(key) ?? fallback);
+      try {
+        validateAppearanceBackup(values);
+      } on FormatException {
+        return;
+      }
+      await _box.put(appearanceStage, values);
+      final staged = _box.get(appearanceStage);
+      if (staged is! Map || !mapEquals(staged, values)) return;
+      if (_box.get(_keyUiStyle) != raw || _box.containsKey(target)) return;
+      await _box.put(target, values);
+      final saved = _box.get(target);
+      if (saved is! Map || !mapEquals(saved, values)) return;
+    }
+    if (_box.containsKey(appearanceStage)) await _box.delete(appearanceStage);
+  }
 
   String _profileKey(AppUiStyle style) => 'appearance_v1_${style.storageId}';
 

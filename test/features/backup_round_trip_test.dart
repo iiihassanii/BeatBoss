@@ -208,4 +208,53 @@ void main() {
     expect(settings.lyricsCentered, isFalse);
     expect(settings.karaokeLyrics, isFalse);
   });
+
+  test('T01 stage recovery preserves legacy keys and existing overrides', () async {
+    const key = 'appearance_v1_liquid';
+    const stage = SettingsService.appearanceStage;
+    final initial = box.get(key) as Map;
+    expect(initial['accent_color'], 0xff112233);
+    expect(initial['player_design'], 'vinyl');
+    expect(initial.containsKey('player_volume'), isFalse);
+    final downloads = box.get('downloaded_playlists');
+    final paths = box.get('downloaded_tracks');
+
+    Future<void> restart() async {
+      settings.dispose();
+      await box.close();
+      settings = SettingsService();
+      await settings.init();
+      box = Hive.box('beatboss_settings');
+    }
+
+    // Interrupted before promotion. Rebuild from authoritative legacy keys.
+    await box.delete(key);
+    await box.put(stage, {'accent_color': 1});
+    final preview = await snapshot();
+    expect(preview.sections['userData']['settings'].containsKey(stage), isFalse);
+    await restart();
+    expect(box.get(key), initial);
+    expect(box.containsKey(stage), isFalse);
+
+    // Interrupted after promotion. Never overwrite a committed profile.
+    final promoted = {...initial, 'future': 'keep'};
+    await box.put(key, promoted);
+    await box.put(stage, initial);
+    await restart();
+    await restart();
+    expect(box.get(key), promoted);
+    expect(box.containsKey(stage), isFalse);
+    expect(box.get('accent_color'), 0xff112233);
+    expect(box.get('player_design'), 'vinyl');
+    expect(box.get('downloaded_tracks'), paths);
+    expect(box.get('downloaded_playlists'), downloads);
+    expect(await media.readAsBytes(), [1, 2, 3]);
+  });
+
+  test('T01 an unknown style is never migrated into BeatBoss', () async {
+    await box.put('ui_style', 'future-glass');
+    await settings.reloadFromStorage();
+    expect(box.containsKey('appearance_v1_beatboss'), isFalse);
+    expect(box.get('ui_style'), 'future-glass');
+  });
 }
