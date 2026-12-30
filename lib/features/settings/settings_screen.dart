@@ -508,6 +508,9 @@ class _SettingsSearchState extends State<_SettingsSearch> {
       (s.themeAndColors, current, 'accent colors لون ألوان', const _ColorThemeSettingsPage()),
       (arabic ? 'تنزيلات الرئيسية' : 'Downloads on Home', current,
           'home offline collections songs الرئيسية تنزيلات أغاني', const HomeDownloadsPage()),
+      if (!kIsWeb && (defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.android))
+        ('Player controls', current, 'shortcuts swipes إيماءات اختصارات', const PlayerControlsPage()),
       (s.lyrics, current, 'lyrics karaoke كلمات كاريوكي', const LyricsAppearancePage()),
       (s.seekbarStyle, current, 'seekbar موجة شريط التقدم',
           const _AppearanceSettingsPage(advanced: true)),

@@ -1076,6 +1076,18 @@ void main() {
     expect(find.text('private song'), findsNothing);
   });
 
+  testWidgets('settings search opens shortcuts without changing playback', (tester) async {
+    await phone(tester, const SettingsScreen());
+    await tester.tap(find.byKey(const Key('settings-search')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'اختصارات');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Player controls'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PlayerControlsPage), findsOneWidget);
+    expect(player.playPresses, 0);
+  });
+
   testWidgets('settings search matches Arabic and opens the lyric editor',
       (tester) async {
     await phone(tester, const SettingsScreen());
