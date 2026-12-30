@@ -457,6 +457,48 @@ class LocalLibraryService extends ChangeNotifier {
     return MusicLibrary(id: id, name: name, trackCount: 0);
   }
 
+  /// Copy playlist records, keeping references to the original media files.
+  /// A copy is a top-level local playlist, even if the source is in a folder.
+  Future<MusicLibrary?> duplicateLibrary(String sourceId, String name) async {
+    final title = name.trim();
+    if (title.isEmpty || _readLibrary(sourceId) == null) return null;
+    final source = _tracksBox.get(sourceId, defaultValue: const []);
+    if (source is! List || source.any((row) => row is! Map)) return null;
+    final tracks = [
+      for (final row in source) Map<String, dynamic>.from(row as Map),
+    ];
+    final cover = getLibraryArtwork(sourceId);
+    final prefix = 'local_copy_${DateTime.now().microsecondsSinceEpoch}';
+    var id = prefix;
+    var suffix = 0;
+    while (_metaBox.containsKey(id) || _tracksBox.containsKey(id)) {
+      id = '${prefix}_${++suffix}';
+    }
+
+    // Publish only after the independent track list has been written.
+    await _tracksBox.put(id, tracks);
+    try {
+      final order = <String>[];
+      for (final row in getTopLevelPlaylistEntries()) {
+        order.add(row.folder?.id ?? row.playlist!.id);
+        if (row.playlist?.id == sourceId ||
+            (row.folder?.playlistIds.contains(sourceId) ?? false)) {
+          if (!order.contains(id)) order.add(id);
+        }
+      }
+      if (!order.contains(id)) order.add(id);
+      await _metaBox.putAll({
+        id: {'name': title, if (cover != null) 'coverPath': cover},
+        _orderMetaKey: order,
+      });
+    } catch (_) {
+      await _tracksBox.delete(id);
+      rethrow;
+    }
+    notifyListeners();
+    return MusicLibrary(id: id, name: title, trackCount: tracks.length);
+  }
+
   Future<bool> updateLibrary(String libraryId, String newName) async {
     if (!_metaBox.containsKey(libraryId)) return false;
 

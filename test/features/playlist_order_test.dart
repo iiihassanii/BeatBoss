@@ -239,4 +239,61 @@ void main() {
     expect(rows.first.playlist!.id, 'd');
     expect(rows.last.folder!.id, 'keep');
   });
+
+  test('P09 duplicate copies local records and artwork independently',
+      () async {
+    final root = await Directory.systemTemp.createTemp('beatboss-duplicate-');
+    addTearDown(() async {
+      await Hive.close();
+      await root.delete(recursive: true);
+    });
+    Hive.init(root.path);
+    final meta = await Hive.openBox('local_libraries_meta');
+    final tracks = await Hive.openBox('local_library_tracks');
+    await meta.put('source', {'name': 'Night', 'coverPath': 'night.png'});
+    await meta.put('empty', {'name': 'Empty'});
+    await meta.put('__playlist_folders__', [
+      {'id': 'folder', 'name': 'Music', 'playlistIds': ['source']},
+    ]);
+    await meta.put('__playlist_order__', ['folder', 'empty']);
+    await tracks.put('source', [
+      for (final id in ['b', 'a'])
+        {...Track(id: id, title: 'Echo', artist: 'Demo').toJson(),
+          'futureField': id},
+    ]);
+    final library = LocalLibraryService();
+    await library.init();
+    var events = 0;
+    library.addListener(() => events++);
+    expect(await library.duplicateLibrary('missing', 'Copy'), isNull);
+    expect(await library.duplicateLibrary('source', '  '), isNull);
+    expect(events, 0);
+    final copy = (await library.duplicateLibrary('source', '  Dawn  '))!;
+    expect(events, 1);
+    expect(copy.id, isNot('source'));
+    expect(copy.name, 'Dawn');
+    expect(copy.trackCount, 2);
+    expect(meta.get('__playlist_order__'), ['folder', copy.id, 'empty']);
+    expect(library.getFolders().single.playlistIds, ['source']);
+    expect(tracks.get(copy.id).first['futureField'], 'b');
+    expect(library.getLibraryTracks(copy.id).map((t) => t.id), ['b', 'a']);
+    expect(library.getLibraryArtwork(copy.id), 'night.png');
+    await library.removeTrackFromLibrary(copy.id, 'b');
+    await library.setLibraryArtwork(copy.id, 'day.png');
+    final empty = (await library.duplicateLibrary('empty', 'Silence'))!;
+    expect(empty.trackCount, 0);
+    expect(empty.id, isNot(copy.id));
+    library.dispose();
+    await Hive.close();
+
+    Hive.init(root.path);
+    final restored = LocalLibraryService();
+    addTearDown(restored.dispose);
+    await restored.init();
+    expect(restored.getLibraryTracks('source').map((t) => t.id), ['b', 'a']);
+    expect(restored.getLibraryTracks(copy.id).single.id, 'a');
+    expect(restored.getLibraryArtwork('source'), 'night.png');
+    expect(restored.getLibraryArtwork(copy.id), 'day.png');
+    expect(restored.getLibrary(empty.id)!.trackCount, 0);
+  });
 }

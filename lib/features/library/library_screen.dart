@@ -2110,7 +2110,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         : (isDark ? Colors.white38 : Colors.black38),
                   ),
                   onSelected: (value) async {
-                    if (value == 'rename') {
+                    if (value == 'duplicate' && isLocal) {
+                      await _duplicatePlaylist(lib);
+                    } else if (value == 'rename') {
                       _showEditLibraryDialog(lib, isLocal);
                     } else if (value == 'change_cover' && isLocal) {
                       final res = await FilePicker.platform.pickFiles(
@@ -2174,6 +2176,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         ],
                       ),
                     ),
+                    if (isLocal)
+                      PopupMenuItem(
+                        value: 'duplicate',
+                        child: Row(children: [
+                          const Icon(Icons.copy_rounded, size: 18),
+                          const SizedBox(width: 10),
+                          Flexible(child: Text(
+                            Localizations.localeOf(context).languageCode == 'ar'
+                                ? 'نسخ قائمة التشغيل'
+                                : 'Duplicate playlist',
+                          )),
+                        ]),
+                      ),
                     if (isLocal)
                       const PopupMenuItem(
                         value: 'change_cover',
@@ -3212,6 +3227,66 @@ class _LibraryScreenState extends State<LibraryScreen> {
         );
       },
     );
+  }
+
+  Future<void> _duplicatePlaylist(MusicLibrary lib) async {
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final s = AppStrings.of(context);
+    final label = ar ? 'نسخ قائمة التشغيل' : 'Duplicate playlist';
+    var name = ar ? 'نسخة من ${lib.name}' : '${lib.name} (copy)';
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, refresh) {
+          void submit() {
+            if (name.trim().isNotEmpty) Navigator.pop(dialogContext, name.trim());
+          }
+
+          return AlertDialog(
+            scrollable: true,
+            title: Text(label),
+            content: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(ar
+                  ? 'ستظهر النسخة في قوائم التشغيل المحلية بدون تكرار ملفات الصوت.'
+                  : 'The copy appears in Local Playlists and uses the same audio files.'),
+              const SizedBox(height: 16),
+              TextFormField(
+                initialValue: name,
+                decoration: InputDecoration(labelText: s.libraryNameLabel),
+                autofocus: true,
+                textInputAction: TextInputAction.done,
+                onChanged: (value) => refresh(() => name = value),
+                onFieldSubmitted: (_) => submit(),
+              ),
+            ]),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(s.cancel),
+              ),
+              FilledButton(
+                onPressed: name.trim().isEmpty ? null : submit,
+                child: Text(ar ? 'نسخ' : 'Duplicate'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (result == null || !mounted) return;
+    MusicLibrary? copy;
+    try {
+      copy = await context.read<LocalLibraryService>().duplicateLibrary(lib.id, result);
+    } catch (_) {
+      // Storage failures and missing source playlists share a safe message.
+    }
+    if (!mounted) return;
+    if (copy == null) {
+      AppToast.show(context, ar ? 'تعذر نسخ القائمة' : 'Could not duplicate playlist',
+          isError: true);
+      return;
+    }
+    AppToast.show(context, ar ? 'تم إنشاء ${copy.name}' : 'Created ${copy.name}');
   }
 
   void _showEditLibraryDialog(MusicLibrary lib, bool isLocal) {
