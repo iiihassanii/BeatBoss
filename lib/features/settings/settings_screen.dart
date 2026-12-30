@@ -44,7 +44,7 @@ import '../../core/utils/beatboss_haptics.dart';
 import '../../core/utils/platform_helper.dart';
 import 'package:silky_scroll/silky_scroll.dart';
 import '../addons/addons_screen.dart';
-import '../player/player_seekbar.dart';
+import 'seekbar_choices.dart';
 import '../player/widgets/audio_visualizer_layer.dart';
 import '../player/widgets/particle_orb_visualizer.dart'
     show VisualizerBackdropStyle;
@@ -1206,7 +1206,7 @@ class _AppearanceSettingsPage extends StatefulWidget {
 }
 
 class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
-  int _previewValue = 420;
+
   bool _importingFont = false;
 
   Future<void> _pickAndImportFont(SettingsService settings) async {
@@ -1549,49 +1549,12 @@ class _AppearanceSettingsPageState extends State<_AppearanceSettingsPage> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: (isDark ? Colors.white : Colors.black)
-                            .withValues(alpha: 0.04),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: PlayerSeekBar(
-                        style: settings.seekbarStyle,
-                        value: _previewValue,
-                        bufferedValue: 740,
-                        seed: 'settings_preview',
-                        isDark: isDark,
-                        isPlaying: true,
-                        trackHeight: settings.seekbarHeight,
-                        wavyAmplitude: settings.wavyAmplitude,
-                        onChanged: (v) => setState(() => _previewValue = v),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final style in PlayerSeekBar.styles)
-                          ChoiceChip(
-                            label: Text(style.label),
-                            selected: settings.seekbarStyle == style.id,
-                            selectedColor: AppTheme.primaryGreen
-                                .withValues(alpha: isDark ? 0.22 : 0.18),
-                            labelStyle: TextStyle(
-                              fontWeight: settings.seekbarStyle == style.id
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              color: settings.seekbarStyle == style.id
-                                  ? AppTheme.primaryGreen
-                                  : (isDark ? Colors.white70 : Colors.black87),
-                            ),
-                            onSelected: (_) =>
-                                settings.setSeekbarStyle(style.id),
-                          ),
-                      ],
+                    SeekbarChoices(
+                      key: ValueKey(settings.uiStyle),
+                      current: settings.seekbarStyle,
+                      thickness: settings.seekbarHeight,
+                      amplitude: settings.wavyAmplitude,
+                      onApply: settings.setSeekbarStyle,
                     ),
                     const SizedBox(height: 8),
                   ],
