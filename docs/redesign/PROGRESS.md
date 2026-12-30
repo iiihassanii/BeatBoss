@@ -323,3 +323,5 @@ Rollback ddc25cd. Add four optional Liquid portrait shortcuts, isolated drafts a
 - P10-02 Reset selection and auto-scroll anchors on lyric source replacement for the same track.
 - P11-04 Stop PCM subscriptions, detach renderers and cancel the inactivity timer when TickerMode is disabled. This scope excludes arbitrary offscreen widgets outside a disabled ticker subtree.
 - Await CI and image review. No release or phase closure.
+
+[ed5a010](https://github.com/iiihassanii/BeatBoss/actions/runs/52762193629) found two issues. A muted TickerMode can mean a deliberately frozen visible preview, so retain its static frame without PCM. Scroll to materialize the lazy timer row before tapping in compact tests.

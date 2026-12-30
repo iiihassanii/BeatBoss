@@ -450,7 +450,9 @@ void main() {
       final preview = find.byType(ArtworkSwipeDeck);
       final top = t.getTopLeft(preview);
       final timer = find.byKey(const ValueKey('edit-timer'));
-      await t.ensureVisible(timer);
+      await t.scrollUntilVisible(timer, 120,
+          scrollable: find.descendant(of: find.byType(ListView),
+              matching: find.byType(Scrollable)).first);
       await t.pumpAndSettle();
       await t.tap(find.descendant(of: timer, matching: find.byType(Text)));
       await t.pumpAndSettle();

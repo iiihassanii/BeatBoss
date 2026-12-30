@@ -271,7 +271,8 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
     if (kIsWeb) return const SizedBox.shrink();
     // A covered route or disabled tab can remain mounted indefinitely.
     // Drop the renderer as well as its PCM feed until it becomes visible.
-    if (!TickerMode.of(context)) {
+    // A visible paused or reduced-motion preview still needs its static frame.
+    if (!widget.preview && !TickerMode.of(context)) {
       _stopListening();
       _orbSource = null;
       _orbLevels = null;
