@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../core/services/imported_lyrics.dart';
 import '../../core/services/local_library_service.dart';
 import 'local_match.dart';
 import 'package:flutter/cupertino.dart';
@@ -26,7 +27,7 @@ import 'package:silky_scroll/silky_scroll.dart';
 import '../shared/addon_detail_screen.dart';
 import '../shared/horizontal_scroll_wrapper.dart';
 
-enum _Scope { all, library, downloads, provider }
+enum _Scope { all, library, downloads, lyrics, provider }
 
 /// Search Screen - searches active addon and displays unified results
 class SearchScreen extends StatefulWidget {
@@ -64,16 +65,72 @@ class SearchScreenState extends State<SearchScreen> {
   }
 
   Iterable<Track> _localSource() sync* {
-    if (_scope == _Scope.all || _scope == _Scope.downloads) {
+    if (_scope == _Scope.all || _scope == _Scope.lyrics || _scope == _Scope.downloads) {
       yield* context.read<SettingsService>().getAvailableDownloadedTracks();
     }
-    if (_scope == _Scope.all || _scope == _Scope.library) {
+    if (_scope == _Scope.all || _scope == _Scope.lyrics || _scope == _Scope.library) {
       final library = context.read<LocalLibraryService>();
       yield* library.getFavourites();
       for (final list in library.getLibraries()) {
         yield* library.getLibraryTracks(list.id);
       }
     }
+  }
+
+  // Strip timing and LRC metadata directly. Expanding repeated timestamps
+  // into playback lines could multiply a long verse many times.
+  static final _lineTags = RegExp(
+    r'\[(?:\d+:\d+\.?\d*|(?:ar|al|ti|au|by|offset|length|re|ve):[^\]\r\n]*)\]',
+    caseSensitive: false,
+  );
+  static final _wordTags = RegExp(r'<\d+:\d+\.?\d*>');
+
+  Future<void> _searchLyrics(String raw, int request) async {
+    setState(() {
+      _isLoading = true;
+      _results = AddonSearchResult();
+    });
+    final matches = <Track>[];
+    var failed = false;
+    try {
+      final phrase = LocalMatch.normalize(raw);
+      if (phrase.isNotEmpty) {
+        final player = context.read<AudioPlayerService>();
+        final current = player.currentTrack;
+        // Snapshot before yielding. The queue may change during a search.
+        final candidates = [
+          if (current != null) current,
+          ...player.queue,
+          ...context.read<HistoryService>().recentlyPlayed,
+          ..._localSource(),
+        ];
+        final seen = <(String?, String)>{};
+        final budget = Stopwatch()..start();
+        for (final track in candidates) {
+          if (budget.elapsedMilliseconds >= 5) {
+            await Future<void>.delayed(Duration.zero);
+            if (!mounted || request != _generation) return;
+            budget.reset();
+          }
+          // Use the same identity as the import store, even for tracks
+          // that share a provider's remote ID across local copies.
+          if (!seen.add((track.addonId, track.id))) continue;
+          final source = await ImportedLyrics.read(track);
+          if (!mounted || request != _generation) return;
+          if (source == null) continue;
+          final text = source.replaceAll(_lineTags, ' ').replaceAll(_wordTags, '');
+          if (LocalMatch.normalize(text).contains(phrase)) matches.add(track);
+        }
+      }
+    } catch (_) {
+      failed = true;
+    }
+    if (!mounted || request != _generation) return;
+    setState(() {
+      _local = LocalMatch.merge(matches);
+      _failed = failed;
+      _isLoading = false;
+    });
   }
 
   void _invalidate() {
@@ -113,6 +170,11 @@ class SearchScreenState extends State<SearchScreen> {
     }
     _invalidate();
     final request = _generation;
+    // Never pass a lyric phrase to an addon or the search history.
+    if (_scope == _Scope.lyrics) {
+      await _searchLyrics(query, request);
+      return;
+    }
     final service = context.read<AddonService>();
     final provider = service.activeAddonId;
     final remote = submit && provider != null &&
@@ -157,11 +219,13 @@ class SearchScreenState extends State<SearchScreen> {
                   _Scope.all => ar ? 'الكل' : 'All sources',
                   _Scope.library => ar ? 'المكتبة' : 'Library',
                   _Scope.downloads => ar ? 'التنزيلات' : 'Downloads',
+                  _Scope.lyrics => ar ? 'الكلمات المستوردة' : 'Imported lyrics',
                   _Scope.provider => ar ? 'المصدر' : 'Provider',
                 }),
                 selected: _scope == source,
                 onSelected: (_) {
                   if (source == _scope) return;
+                  if (_scope == _Scope.lyrics) _searchController.clear();
                   _scope = source;
                   _changed(_searchController.text);
                   if (source == _Scope.provider) _focusNode.requestFocus();
@@ -308,6 +372,7 @@ class SearchScreenState extends State<SearchScreen> {
               Flexible(child: _buildAddonSelector(context, addonService, isDark))
             else
               const Spacer(),
+            if (_scope != _Scope.lyrics)
             IconButton(
               key: const Key('private-search'),
               tooltip: Localizations.localeOf(context).languageCode == 'ar'
@@ -618,6 +683,20 @@ class SearchScreenState extends State<SearchScreen> {
           label: Text(Localizations.localeOf(context).languageCode == 'ar'
               ? 'تعذّر البحث. حاول مرة أخرى'
               : 'Search failed. Try again'),
+        ),
+      );
+    }
+
+    if (_scope == _Scope.lyrics && _results == null) {
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Text(
+            Localizations.localeOf(context).languageCode == 'ar'
+                ? 'ابحث بعبارة من كلمات LRC أو TXT المستوردة لأغاني المكتبة والتنزيلات وقائمة التشغيل الحالية وآخر الأغاني. لا تُحفظ العبارة في السجل ولا تُرسل إلى أي مصدر.'
+                : 'Search imported LRC or TXT for songs in your library, downloads, queue and recent plays. Phrases stay out of search history and are never sent to providers.',
+            textAlign: TextAlign.center,
+          ),
         ),
       );
     }

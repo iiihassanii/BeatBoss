@@ -21,8 +21,8 @@ Development branch: redesign/ios-integration. Base: reflect-ios-intel at 5380b57
 | P14 | Shared collection / standalone projection | Separate ownership records, retry and deletion scenarios |
 | P15 | Arabic / English settings lookup | Provider and backup controls |
 | P16 | System motion reduction and RTL scale origin and directional artwork controls | VoiceOver, localization and hardware feedback |
-| P17 | Not started | Native integration review and hardware validation |
-| P18 | Not started | Performance captures, diagnostics and energy measurement |
+| P17 | CarPlay / Dynamic Island feasibility | Native integration review and hardware validation |
+| P18 | Opt-in timing and cache page | Performance captures, diagnostics and energy measurement |
 | P19 | Linux analysis, focused and full Flutter suites | Resolve failures and verify iOS and Android targets |
 
 [Branch checks](https://github.com/iiihassanii/BeatBoss/actions/workflows/redesign-checks.yml). Inspect results at the exact candidate SHA before signing off. No simulator, physical iOS or Android results yet.
@@ -430,3 +430,12 @@ Owner requested no new images and deferred checks. These boxes track code delive
 - [x] P13 Undo for removal of one nonplaying occurrence with accessible button and swipe. Later queue mutations invalidate the undo. Removing the active track still skips. Reorder uses insertion indices.
 - [x] P14 Show available/total in partial collections. Keep a member as a standalone song, or release individual ownership without deleting the collection copy.
 - [ ] Deferred to P19 by owner: provider privacy and stale results, duplicate queue entries during shuffle/autoplay, actual audio position, offline retention and removal after relaunch. No tests, captures or images for this batch.
+
+### P15–P18 · source changes only
+
+- [x] P16-01/02 Playback settings → Motion & haptics. Per-theme timing multiplier for MotionScope callers and theme changes. Preview uses MotionPress. Shared haptic helper uses selectable strength and manual test. Global reduce motion respects stricter system choices. Transparency and whole-route audits remain open.
+- [x] P15-01 Settings search grouped by current style, mixed scope and global. Direct entries for mini player, supported Liquid design, audio, logs, icon, motion and visualizer.
+- [x] P17-03 [iOS capabilities](IOS_CAPABILITIES.md) describes entitlement, scene, extension and playback gaps. No CarPlay or Live Activity implementation claimed.
+- [x] P18-03 Advanced settings → Performance monitor. Opt-in local sampling only while the monitor route is visible. Frame build/raster percentiles and image cache snapshot. This does not measure other routes or energy.
+- [x] P12 Imported lyrics source searches local LRC/TXT for identifiable tracks in reachable collections, current track, queue and recent history. No provider submission or search history for this source.
+- [ ] P19 pending: Flutter toolchain checks, actual devices, interaction and accessibility review, hardware feedback, restoration, frame profiling and all screenshot comparisons. No new checks run. No merge or release.
