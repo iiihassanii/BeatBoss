@@ -423,3 +423,10 @@ Owner requested no new images and deferred checks. These boxes track code delive
 
 - [x] Settings → Library layout. Per-theme classic grid, compact list, large artwork or minimal list, alongside the original theme layout. Grid adapts its requested columns to width and text scaling. Edit spacing, reorder and hide hub sections. Preview uses the same HubTiles with sample counts. Tune button remains available even with no visible entries.
 - [ ] These layouts apply to the library hub. Inside playlists the original song rows remain. Artists, smart lists and bulk track actions are separate tasks. Preview currently shows up to four sample categories. No testing or screenshots by request.
+
+### P12–P14 · implementation pending acceptance
+
+- [x] P12 Local search while typing across playlists, favourites and downloads, Arabic normalization, limited typo tolerance, source filters and provider/ID merging. Remote search requires explicit submission. Keep private history off and retain local matches on provider errors.
+- [x] P13 Undo for removal of one nonplaying occurrence with accessible button and swipe. Later queue mutations invalidate the undo. Removing the active track still skips. Reorder uses insertion indices.
+- [x] P14 Show available/total in partial collections. Keep a member as a standalone song, or release individual ownership without deleting the collection copy.
+- [ ] Deferred to P19 by owner: provider privacy and stale results, duplicate queue entries during shuffle/autoplay, actual audio position, offline retention and removal after relaunch. No tests, captures or images for this batch.

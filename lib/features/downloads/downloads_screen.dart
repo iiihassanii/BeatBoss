@@ -45,19 +45,27 @@ class DownloadsScreen extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final liquid = settings.uiStyle == AppUiStyle.liquid;
     final all = settings.getAvailableDownloadedTracks();
-    final selected = playlist;
+    final requested = playlist;
+    final playlists = settings.getDownloadedPlaylists();
+    final selected = requested == null
+        ? null
+        : playlists.firstWhere(
+            (entry) => entry.id == requested.id,
+            orElse: () => DownloadedPlaylist(id: requested.id, name: requested.name),
+          );
+    final individual = settings.individualDownloadIds;
+    final arabic = s.code == 'ar' ||
+        Localizations.localeOf(context).languageCode == 'ar';
+    String availability(int available, int total) => arabic
+        ? 'متاح بدون إنترنت $available من $total'
+        : '$available of $total available offline';
     final shelf = OfflineShelf(
       all,
-      selected == null ? settings.getDownloadedPlaylists() : const [],
-      individual: settings.individualDownloadIds,
+      selected == null ? playlists : const [],
+      individual: individual,
     );
     final groups = shelf.groups;
-    final allForView = selected == null
-        ? all
-        : shelf.orderedTracks(settings.getDownloadedPlaylists().firstWhere(
-            (entry) => entry.id == selected.id,
-            orElse: () => DownloadedPlaylist(id: selected.id, name: selected.name),
-          ));
+    final allForView = selected == null ? all : shelf.orderedTracks(selected);
     final loose = selected == null ? shelf.singles : allForView;
 
     return Scaffold(
@@ -87,7 +95,11 @@ class DownloadsScreen extends StatelessWidget {
                               final size = snapshot.data;
                               return Text(
                                 [
-                                  s.nSongs(allForView.length),
+                                  if (selected != null &&
+                                      allForView.length < selected.trackIds.length)
+                                    availability(allForView.length, selected.trackIds.length)
+                                  else
+                                    s.nSongs(allForView.length),
                                   if (size != null)
                                     '${(size / (1024 * 1024)).toStringAsFixed(1)} MB',
                                 ].join(' · '),
@@ -122,7 +134,9 @@ class DownloadsScreen extends StatelessWidget {
                               color: scheme.primary, size: 27),
                           title: Text(group.name,
                               maxLines: 1, overflow: TextOverflow.ellipsis),
-                          subtitle: Text(s.nSongs(songs.length)),
+                          subtitle: Text(songs.length < group.trackIds.length
+                              ? availability(songs.length, group.trackIds.length)
+                              : s.nSongs(songs.length)),
                           trailing: const Icon(Icons.chevron_right_rounded),
                           onTap: () => openPlaylist(context, group),
                         );
@@ -137,31 +151,56 @@ class DownloadsScreen extends StatelessWidget {
                       },
                     ),
                   ),
-                  if (loose.isNotEmpty) const _SectionHeading('Songs'),
+                  if (loose.isNotEmpty)
+                    _SectionHeading(arabic ? 'الأغاني' : 'Songs'),
                 ],
                 SliverList.builder(
                   itemCount: loose.length,
                   itemBuilder: (context, index) {
                     final track = loose[index];
+                    final tile = TrackListTile(
+                      key: ValueKey(track.id),
+                      track: track,
+                      tracks: loose,
+                      index: index,
+                      onPlay: () => context
+                          .read<AudioPlayerService>()
+                          .playAll(loose, startIndex: index),
+                      removeLabel: s.deleteDownload,
+                      onRemove: () => context
+                          .read<DownloadManagerService>()
+                          .removeOfflineEntry(track.id, collectionId: selected?.id),
+                    );
+                    final kept = individual.contains(track.id);
                     return reveal(
-                        ('track', track.id),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 2),
-                          child: TrackListTile(
-                            key: ValueKey(track.id),
-                            track: track,
-                            tracks: loose,
-                            index: index,
-                            onPlay: () => context
-                                .read<AudioPlayerService>()
-                                .playAll(loose, startIndex: index),
-                            removeLabel: s.deleteDownload,
-                            onRemove: () => context
-                                .read<DownloadManagerService>()
-                                .removeOfflineEntry(track.id, collectionId: selected?.id),
-                          ),
-                        ));
+                      ('track', track.id),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 2),
+                        child: selected == null
+                            ? tile
+                            : Row(
+                                children: [
+                                  Expanded(child: tile),
+                                  IconButton(
+                                    isSelected: kept,
+                                    icon: const Icon(Icons.bookmark_add_outlined),
+                                    selectedIcon: Icon(Icons.bookmark_rounded,
+                                        color: scheme.primary),
+                                    tooltip: kept
+                                        ? (arabic
+                                            ? 'إزالة من الأغاني المنفردة فقط'
+                                            : 'Remove from individual downloads only')
+                                        : (arabic
+                                            ? 'احتفظ بها كأغنية منفردة أيضاً'
+                                            : 'Also keep as an individual download'),
+                                    onPressed: () => _toggleIndividual(
+                                        context, settings, track.id, kept, arabic),
+                                  ),
+                                ],
+                              ),
+                      ),
+                    );
                   },
                 ),
                 if (selected == null)
@@ -187,6 +226,35 @@ class DownloadsScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  // Changing this preference must never delete or re-download the file.
+  Future<void> _toggleIndividual(BuildContext context, SettingsService settings,
+      String id, bool kept, bool arabic) async {
+    final messenger = ScaffoldMessenger.of(context);
+    String feedback;
+    try {
+      if (kept) {
+        if (!await settings.detachSharedDownload(id)) return;
+        feedback = arabic
+            ? 'تظل الأغنية متاحة ضمن المجموعة'
+            : 'Still available in the collection';
+      } else {
+        await settings.markIndividualDownload(id);
+        if (!settings.individualDownloadIds.contains(id)) return;
+        feedback = arabic
+            ? 'تم حفظها أيضاً ضمن الأغاني المنفردة'
+            : 'Also saved in Songs';
+      }
+    } catch (_) {
+      feedback = arabic
+          ? 'تعذر تحديث التنزيلات'
+          : 'Could not update downloads';
+    }
+    if (!context.mounted || !messenger.mounted) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(feedback)));
   }
 }
 
