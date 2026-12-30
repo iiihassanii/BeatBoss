@@ -20,6 +20,7 @@ import 'dash_service_stub.dart'
 import 'dash_stream_audio_source.dart';
 import 'download_manager_service.dart';
 import 'hrir_service.dart';
+import 'pending_resume.dart';
 import 'queue_model.dart';
 import 'playback_transition.dart';
 import 'settings_service.dart';
@@ -190,10 +191,7 @@ class AppAudioHandler {
   Timer? _positionTimer;
   DashStreamProxy? _dashProxy;
 
-  // Autoplay / radio
-  Duration? _pendingRestorePosition;
-  String? _pendingRestoreTrackId;
-  Duration _restoredDuration = Duration.zero;
+  final _resume = PendingResume();
   DateTime _lastSessionSaveAt = DateTime.fromMillisecondsSinceEpoch(0);
   Box? _sessionBox;
   static const String _sessionBoxName = 'beatboss_playback_session';
@@ -221,10 +219,10 @@ class AppAudioHandler {
       }
       final tracksToSave = _q.tracks.take(200).map((t) => t.toJson()).toList();
       final clampedIndex = _q.currentIndex.clamp(0, tracksToSave.length - 1);
-      final pos = _pendingRestorePosition ??
+      final pos = _resume.position ??
           (_playerInstance?.state.position ?? Duration.zero);
-      final dur = _restoredDuration > Duration.zero
-          ? _restoredDuration
+      final dur = _resume.duration > Duration.zero
+          ? _resume.duration
           : (_playerInstance?.state.duration ?? Duration.zero);
       await box.put('session', {
         'tracks': tracksToSave,
@@ -237,8 +235,13 @@ class AppAudioHandler {
 
   Future<void> restoreSession() async {
     if (_q.isNotEmpty || _currentSourcePath != null) return;
+    final generation = _queueGeneration;
     try {
       final box = await _ensureSessionBox();
+      // A queue request can win while Hive opens, including an empty queue.
+      if (generation != _queueGeneration ||
+          _q.isNotEmpty ||
+          _currentSourcePath != null) return;
       final raw = box?.get('session');
       if (raw is! Map) return;
       final rawTracks = raw['tracks'];
@@ -257,19 +260,18 @@ class AppAudioHandler {
       final posMs = ((raw['positionMs'] as num?)?.toInt() ?? 0).clamp(0, 86400000);
       final durMs = ((raw['durationMs'] as num?)?.toInt() ?? 0).clamp(0, 86400000);
 
-      _pendingRestorePosition = Duration(milliseconds: posMs);
-      _restoredDuration = Duration(milliseconds: durMs);
+      final position = Duration(milliseconds: posMs);
+      final duration = Duration(milliseconds: durMs);
       _q.replace(tracks, index: idx);
-      _broadcastQueue();
       final current = _q.current;
-      _pendingRestoreTrackId = current?.id;
-      if (current != null) {
-        _currentTrackController.add(
-          CurrentTrackEvent(track: current, duration: _restoredDuration),
-        );
-      }
+      if (current == null) return;
+      _resume.restore(current.id, position, duration);
+      _broadcastQueue();
+      _currentTrackController.add(
+        CurrentTrackEvent(track: current, duration: duration),
+      );
       _broadcastState();
-      _positionController.add(_pendingRestorePosition!);
+      _positionController.add(position);
     } catch (_) {}
   }
   AutoplaySupplier? autoplaySupplier;
@@ -716,13 +718,13 @@ class AppAudioHandler {
     final isBuffering = s?.buffering ?? false;
     final position = _isSwitchingTrack
         ? Duration.zero
-        : (_currentSourcePath == null && _pendingRestorePosition != null
-            ? _pendingRestorePosition!
+        : (_currentSourcePath == null && _resume.position != null
+            ? _resume.position!
             : (s?.position ?? Duration.zero));
     final rawDur = s?.duration ?? Duration.zero;
     final duration = rawDur > Duration.zero
         ? rawDur
-        : (_currentSourcePath == null ? _restoredDuration : Duration.zero);
+        : (_currentSourcePath == null ? _resume.duration : Duration.zero);
     final buffered = _isSwitchingTrack ? Duration.zero : (s?.buffer ?? Duration.zero);
 
     _playbackController.add(
@@ -1167,9 +1169,8 @@ class AppAudioHandler {
     Track? seed,
   }) async {
     _failureStreak = 0;
-    _pendingRestorePosition = null;
-    _pendingRestoreTrackId = null;
-    _restoredDuration = Duration.zero;
+    _resume.clear();
+    if (tracks.isEmpty) _lastRequestId++;
     _queueGeneration++;
     _pendingAutoplay = null;
     _autoplayRetryAfter = null;
@@ -1421,14 +1422,7 @@ class AppAudioHandler {
       if (_userSeeds.length > 5) _userSeeds.removeAt(0);
     }
 
-    final isRestoringThisTrack = _currentSourcePath == null &&
-        _pendingRestorePosition != null &&
-        _pendingRestoreTrackId == track.id;
-    if (!isRestoringThisTrack) {
-      _pendingRestorePosition = null;
-      _pendingRestoreTrackId = null;
-      _restoredDuration = Duration.zero;
-    }
+    _resume.select(track.id, hasSource: _currentSourcePath != null);
     _isSwitchingTrack = true;
     _currentStreamResult = null;
     _resolvedProviderAddonId = null;
@@ -1642,15 +1636,14 @@ class AppAudioHandler {
               ),
               play: true,
             );
-            final restorePos = _pendingRestorePosition;
-            _pendingRestorePosition = null;
-            _pendingRestoreTrackId = null;
-            _restoredDuration = Duration.zero;
+            if (requestId != _lastRequestId) return;
+            final restorePos = _resume.take(track.id);
             if (restorePos != null && restorePos > Duration.zero) {
               try {
                 await _player.seek(restorePos);
               } catch (_) {}
             }
+            if (requestId != _lastRequestId) return;
             _isSwitchingTrack = false;
             _failureStreak = 0;
             _broadcastState();
@@ -1683,10 +1676,8 @@ class AppAudioHandler {
         ),
         play: true,
       );
-      final restorePos = _pendingRestorePosition;
-      _pendingRestorePosition = null;
-      _pendingRestoreTrackId = null;
-      _restoredDuration = Duration.zero;
+      if (requestId != _lastRequestId) return;
+      final restorePos = _resume.take(track.id);
       if (restorePos != null && restorePos > Duration.zero) {
         try {
           await _player.seek(restorePos);
@@ -2229,6 +2220,7 @@ class AppAudioHandler {
   Future<void> removeFromQueue(int index) async {
     if (index < 0 || index >= _q.length) return;
     final wasCurrent = _q.removeAt(index);
+    if (wasCurrent) _resume.clear();
     _broadcastQueue();
     if (wasCurrent) {
       if (_q.isEmpty) {

@@ -53,3 +53,11 @@ Compared the four complete files at 69c7a42 with ee46748. All four were byte-for
 Added regression cases for a 350 × 62 Liquid mini bar (Play, Next, then transparent top padding), timer sheet (15 minutes), and track menu (Play Next). They use the production controls, a fake player, and an iOS platform override. Check the Redesign checks workflow for actual results. [Native baseline](https://github.com/iiihassanii/BeatBoss/actions/runs/52619916973) is separately tracked. No physical device result.
 
 - [First T16 run](https://github.com/iiihassanii/BeatBoss/actions/runs/52620214864) passed the timer and track menu cases. The mini-bar case opened the modal but reported a 26 px controls column and timed out. The fixture had a portrait layout constraint and a landscape test view. Pin both view and surface to 390 × 844 at 1× and sample after the transition rather than waiting for continuous artwork to settle. No production control was changed.
+
+- [T16 Linux recheck at 03185e6](https://github.com/iiihassanii/BeatBoss/actions/runs/52620710605) passed 27 focused checks and the 273-test suite. The timer and menu mounted under transparent Material. The transport taps triggered their own commands without expanding, and the padding tap opened the expanded player. Device behavior remains pending.
+- [iOS baseline attempt 1](https://github.com/iiihassanii/BeatBoss/actions/runs/52619916973/attempts/1) was cancelled after 15 minutes without an assigned runner or any build steps. Requested a retry. No Xcode result.
+
+### P01-02 — T07 restored position
+
+- Captured the production one-shot restore state in PendingResume. Five tests exercise A at 80 seconds, B before Play, same-ID replacement, non-matching completion, and an already open source. Explicit queue replacement and current-item removal clear the pending state. Recheck queue generation after Hive opens and request identity after both native opens before seeking. No change to the stored session schema.
+- These are Dart state checks. Real player seek, metadata, and rapid queue replacement on device still need T07/T08. No additional upstream patch adopted.
