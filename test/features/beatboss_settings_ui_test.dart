@@ -98,6 +98,8 @@ class _Player extends ChangeNotifier implements AudioPlayerService {
   @override
   bool get isPodcastPlaying => false;
   @override
+  String? get currentResolvedAddonTrackId => null;
+  @override
   String? get currentProviderAddonId => null;
   @override
   String? get providerAddonName => null;
@@ -508,6 +510,8 @@ void main() {
         expect([player.nextPresses, player.previousPresses, player.playPresses], [0,0,0]);
         expect(t.takeException(), isNull);
         await t.pumpWidget(const SizedBox());
+        // Complete flutter_cache_manager's one-shot cleanup after teardown.
+        await t.pump(const Duration(seconds: 11));
       });
     }
   }
