@@ -52,6 +52,11 @@ abstract final class LyricsDefaults {
   static const maxDim = 0.55;
   static const karaoke = true;
 
+  static double minimumDim({required bool reference, required bool karaoke}) {
+    if (reference) return .47;
+    return karaoke ? .38 : minDim;
+  }
+
   static bool centered(AppUiStyle style) => !style.hasReferenceLyrics;
 }
 

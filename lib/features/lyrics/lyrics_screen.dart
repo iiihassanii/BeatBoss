@@ -1027,11 +1027,13 @@ class _LyricRowState extends State<_LyricRow>
             ? 1.0
             : (_hovered
                 ? (widget.dimOpacity + 0.30).clamp(0.42, 0.85)
-                : (widget.referenceLayout
-                    ? widget.dimOpacity.clamp(.47, .8)
-                    : (karaoke
-                        ? widget.dimOpacity.clamp(.38, .7)
-                        : widget.dimOpacity)));
+                : widget.dimOpacity.clamp(
+                    LyricsDefaults.minimumDim(
+                      reference: widget.referenceLayout,
+                      karaoke: karaoke,
+                    ),
+                    LyricsDefaults.maxDim,
+                  ));
 
     final targetAlpha = highContrast ? normalAlpha.clamp(LyricsDefaults.highContrastDim, 1.0) : normalAlpha;
     final textAlign = widget.centered ? TextAlign.center : TextAlign.start;
