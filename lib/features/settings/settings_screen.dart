@@ -205,12 +205,12 @@ class SettingsScreen extends StatelessWidget {
                             'App icon',
                             'Choose your Home Screen icon',
                             const _AppIconsSettingsPage()),
-                      if (mobile && (isLiquid || settings.miniDesign != null))
+                      if (mobile)
                         row(
                             Icons.tune_rounded,
                             const Color(0xFF5869B0),
                             'Player controls',
-                            isLiquid ? 'Shortcuts and track swipes' : 'Mini Player swipes',
+                            'Now Playing shortcuts and available gestures',
                             const PlayerControlsPage()),
                     ],
                   ),

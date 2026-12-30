@@ -1,3 +1,4 @@
+import '../widgets/live_player_shortcuts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../now_playing_story.dart';
 import '../../shared/universal_image.dart';
@@ -1111,6 +1112,7 @@ class _MonolithExpandedPlayerSheet extends StatelessWidget {
                     ),
                     // Square Artwork with vibrant glow (same proportions as classic player)
                     ArtworkSwipeDeck(
+                      swipe: settings.trackSwipe,
                       trackKey: track.id,
                       onNext: player.nextTrack,
                       onPrevious: player.previousTrack,
@@ -1331,28 +1333,7 @@ class _MonolithExpandedPlayerSheet extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 14),
-                    // Bottom Actions (Lyrics & Queue icons)
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        IconButton(
-                          onPressed: () => showModalBottomSheet(
-                            context: context,
-                            isScrollControlled: true,
-                            backgroundColor: Colors.transparent,
-                            builder: (_) => const LyricsScreen(),
-                          ),
-                          icon: Icon(Icons.lyrics_outlined,
-                              size: 22, color: muted),
-                        ),
-                        const SizedBox(width: 56),
-                        IconButton(
-                          onPressed: () => QueueScreen.open(context),
-                          icon: Icon(Icons.queue_music,
-                              size: 23, color: muted),
-                        ),
-                      ],
-                    ),
+                    LivePlayerShortcuts(color: muted),
                   ],
                 );
                   },

@@ -95,6 +95,18 @@ class _Player extends ChangeNotifier implements AudioPlayerService {
   }
 
   @override
+  bool get isPodcastPlaying => false;
+  @override
+  String? get currentProviderAddonId => null;
+  @override
+  String? get providerAddonName => null;
+  @override
+  String? get qualityLabel => null;
+  @override
+  String? get qualityDetail => null;
+  @override
+  Never? get qualityTier => null;
+  @override
   bool get shuffleEnabled => false;
   @override
   LoopMode get loopMode => LoopMode.off;
@@ -421,6 +433,58 @@ void main() {
       }
     });
     return poster;
+  }
+
+  for (final style in AppUiStyle.values.where((s) => s != AppUiStyle.liquid)) {
+    for (final mode in ['dark', 'light']) {
+      testWidgets('P07 controls render ${style.name} $mode', (t) async {
+        t.view.devicePixelRatio = 1;
+        t.view.physicalSize = const Size(390, 844);
+        addTearDown(t.view.reset);
+        final poster = await renderVinylFixture(t);
+        player.currentTrack = song.copyWith(albumCover: poster.path);
+        player.updateTransport(playing: false);
+        const expected = [ExtraControl.queue, ExtraControl.lyrics,
+            ExtraControl.timer, ExtraControl.stats];
+        await t.runAsync(() async {
+          await settings.setUiStyle(style);
+          await settings.setTheme(mode);
+          await settings.setUseDynamicPlayerColors(false);
+          await settings.setVisualizerArtworkGradient(false);
+          await settings.setMiniDesign(MiniPlayerDesign.floating);
+          await settings.setPlayerControls(expected, TrackSwipe.reverse);
+        });
+        final row = find.byType(PlayerShortcuts);
+        await phone(t, const PlayerControlsPage());
+        expect(t.widget<PlayerShortcuts>(row).items, expected);
+        await t.tap(find.byKey(const ValueKey('shortcut-timer')));
+        await t.pumpAndSettle();
+        expect(player.timerRequest, isNull);
+        await capture(t, 'cross-$mode-preview-${style.name}');
+        await t.pumpWidget(const SizedBox());
+        await phone(t, const Center(child: PlayerBar()));
+        await t.tap(find.text('Night Signals'));
+        await t.pumpAndSettle();
+        for (var i = 0; i < 35; i++) {
+          if (t.widgetList<RawImage>(find.byType(RawImage)).any((w) => w.image != null)) break;
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+          await t.pump(const Duration(milliseconds: 30));
+        }
+        await t.pump(const Duration(milliseconds: 500));
+        await t.pumpAndSettle();
+        expect(t.widget<PlayerShortcuts>(row).items, expected);
+        expect(t.getCenter(find.byKey(const ValueKey('shortcut-queue'))).dx,
+            lessThan(t.getCenter(find.byKey(const ValueKey('shortcut-lyrics'))).dx));
+        await capture(t, 'cross-$mode-live-${style.name}');
+        await t.runAsync(() => settings.setPlayerControls([], TrackSwipe.off));
+        await t.pumpAndSettle();
+        expect(t.widget<PlayerShortcuts>(row).items, isEmpty);
+        expect(find.byKey(const ValueKey('shortcut-timer')), findsNothing);
+        expect([player.nextPresses, player.previousPresses, player.playPresses], [0,0,0]);
+        expect(t.takeException(), isNull);
+        await t.pumpWidget(const SizedBox());
+      });
+    }
   }
 
   test('P07 controls persist ordering and hidden state by theme', () async {

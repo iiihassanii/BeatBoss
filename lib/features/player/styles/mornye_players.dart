@@ -1,3 +1,4 @@
+import '../widgets/live_player_shortcuts.dart';
 import 'dart:math' as math;
 import '../now_playing_story.dart';
 import 'dart:ui';
@@ -19,7 +20,6 @@ import '../../../core/services/local_library_service.dart';
 import '../../../core/services/settings_service.dart';
 import '../../../core/services/web_pip.dart';
 import '../../../core/theme/mornye_theme.dart';
-import '../../lyrics/lyrics_screen.dart';
 import '../../queue/queue_list.dart';
 import '../../queue/queue_screen.dart';
 import '../../queue/queue_widgets.dart';
@@ -1005,38 +1005,11 @@ PopupMenuItem(
                     ],
                   );
 
-                  final bottomRow = Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      IconButton(
-                        icon: Icon(CupertinoIcons.quote_bubble,
-                            color: muted, size: 22),
-                        onPressed: () => showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (_) => const LyricsScreen(),
-                        ),
-                      ),
-                      IconButton(
-                        icon: Icon(CupertinoIcons.text_badge_plus,
-                            color: muted, size: 24),
-                        tooltip: AppStrings.of(context).addToLibrary,
-                        onPressed: () =>
-                            showAddTracksToLibrarySheet(context, [track]),
-                      ),
-                      IconButton(
-                        icon:
-                            Icon(Icons.airplay_rounded, color: muted, size: 22),
-                        onPressed: () => openCastOutputSwitcher(context),
-                      ),
-                      IconButton(
-                        icon: Icon(Icons.format_list_bulleted_rounded,
-                            color: muted, size: 22),
-                        onPressed: () => QueueScreen.open(context),
-                      ),
-                    ],
-                  );
+    final bottomRow = LivePlayerShortcuts(
+      color: muted,
+      onAdd: () => showAddTracksToLibrarySheet(context, [track]),
+      onOutput: () => openCastOutputSwitcher(context),
+    );
 
                   if (isLandscapeMobile) {
                     return Row(

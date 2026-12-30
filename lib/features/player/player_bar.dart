@@ -1,3 +1,4 @@
+import 'widgets/live_player_shortcuts.dart';
 import '../../core/models/mini_player_design.dart';
 import 'widgets/mini_strip.dart';
 import 'dart:math' as math;
@@ -23,7 +24,6 @@ import '../../core/services/local_library_service.dart';
 import '../../core/services/addon_service.dart';
 import '../../core/services/youtube_music_addon_handler.dart';
 import '../../core/services/ytmusic_innertube.dart';
-import '../lyrics/lyrics_screen.dart';
 import '../queue/queue_screen.dart';
 import '../queue/queue_widgets.dart';
 import 'widgets/sleep_timer_sheet.dart';
@@ -1332,6 +1332,7 @@ class _ExpandedMobilePlayer extends StatelessWidget {
                   Builder(
                     builder: (context) {
                       final artBox = ArtworkSwipeDeck(
+                      swipe: settings.trackSwipe,
                     trackKey: track.id,
                     onNext: player.nextTrack,
                     onPrevious: player.previousTrack,
@@ -1879,72 +1880,13 @@ PopupMenuItem(
 
                       SizedBox(height: isSmallScreen ? 12 : 20),
 
-                      // Bottom Actions (Lyrics, Favourite, Queue)
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Center(
-                              child: IconButton(
-                                icon: Icon(Icons.lyrics_outlined,
-                                    color: secondaryColor),
-                                tooltip: 'Lyrics',
-                                onPressed: () {
-                                  showModalBottomSheet(
-                                      context: context,
-                                      isScrollControlled: true,
-                                      backgroundColor: Colors.transparent,
-                                      useSafeArea: settings.uiStyle.hasReferenceLyrics,
-                                      builder: (_) => const LyricsScreen());
-                                },
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: Center(
-                              child: Consumer<LocalLibraryService>(
-                                builder: (context, localLibrary, child) {
-                                  final isFav =
-                                      localLibrary.isFavourite(track.id);
-    return Container(
-                                    padding: const EdgeInsets.all(8),
-                                    decoration: BoxDecoration(
-                                      color: isDark
-                                          ? Colors.white.withOpacity(0.05)
-                                          : Colors.black.withOpacity(0.05),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: IconButton(
-                                      icon: Icon(isFav
-                                          ? Icons.favorite
-                                          : Icons.favorite_border),
-                                      color: isFav
-                                          ? scheme.primary
-                                          : secondaryColor,
-                                      iconSize: 32,
-                                      onPressed: () {
-                                        localLibrary.toggleFavourite(track,
-                                            addonService:
-                                                context.read<AddonService>());
-                                      },
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: Center(
-                              child: IconButton(
-                                icon: Icon(Icons.queue_music,
-                                    color: secondaryColor),
-                                tooltip: 'Queue',
-                                onPressed: () {
-                                  QueueScreen.open(context);
-                                },
-                              ),
-                            ),
-                          ),
-                        ],
+                      Consumer<LocalLibraryService>(
+                        builder: (context, library, _) => LivePlayerShortcuts(
+                          color: secondaryColor,
+                          liked: library.isFavourite(track.id),
+                          onFavourite: () => library.toggleFavourite(track,
+                              addonService: context.read<AddonService>()),
+                        ),
                       ),
                     ],
                   );

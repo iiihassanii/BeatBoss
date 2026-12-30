@@ -58,7 +58,13 @@ class _EditorState extends State<_Editor> {
 
   @override
   Widget build(BuildContext context) {
-    final liquid = widget.style == AppUiStyle.liquid;
+    final mornye = widget.style == AppUiStyle.mornye;
+    final covers = !mornye && widget.style != AppUiStyle.aurora;
+    final favourite = covers && widget.style != AppUiStyle.monolith &&
+        widget.style != AppUiStyle.liquid;
+    final mini = context.watch<SettingsService>().miniDesign != null;
+    final canSwipe = covers || mini;
+    void showHint(String label) => setState(() => feedback = label);
     final colors = Theme.of(context).colorScheme;
     final accent = AppTheme.labelAccent(colors.primary, colors.surface);
     final changed = !listEquals(items, widget.original) || swipe != widget.swipe;
@@ -76,7 +82,9 @@ class _EditorState extends State<_Editor> {
             color: Color.alphaBlend(accent.withValues(alpha: .09), colors.surface),
             borderRadius: BorderRadius.circular(22),
             child: Padding(padding: const EdgeInsets.all(12), child: Column(children: [
-              ArtworkSwipeDeck(
+              if (!canSwipe && feedback != null)
+                Semantics(liveRegion: true, child: Text(feedback!)),
+              if (canSwipe) ArtworkSwipeDeck(
                 key: ValueKey(swipe), swipe: swipe, trackKey: 'preview',
                 onNext: () => setState(() => feedback = 'Next track'),
                 onPrevious: () => setState(() => feedback = 'Previous track'),
@@ -90,17 +98,20 @@ class _EditorState extends State<_Editor> {
                   ]),
                 )),
               ),
-              if (liquid)
-                PlayerShortcuts(items: items, color: colors.onSurface,
+              PlayerShortcuts(items: items, color: colors.onSurface, style: widget.style,
+                    onFavourite: favourite ? () => showHint('Favourite') : null,
+                    onAdd: mornye ? () => showHint('Add to library') : null,
+                    onOutput: mornye ? () => showHint('Audio output') : null,
                     onAction: (action) => setState(() => feedback = action.label)),
             ])),
           ),
           const SizedBox(height: 12),
           const Text('Try the controls above. Your music keeps playing.'),
           const SizedBox(height: 20),
+          if (canSwipe) ...[
           Text('Track swipes', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 6),
-          Text(liquid ? 'On swipeable covers and custom Mini Players.'
+          Text(covers ? 'On swipeable covers and custom Mini Players.'
               : 'On custom Mini Players. The original theme bar keeps its own gestures.'),
           const SizedBox(height: 8),
           Wrap(spacing: 8, children: [
@@ -111,7 +122,8 @@ class _EditorState extends State<_Editor> {
                     feedback = null;
                   })),
           ]),
-          if (liquid) ...[
+          ],
+          ...[
             const SizedBox(height: 20),
             Text('Now Playing shortcuts', style: Theme.of(context).textTheme.titleMedium),
             const Text('Choose and order the buttons below the portrait playback controls.'),
@@ -151,8 +163,8 @@ class _EditorState extends State<_Editor> {
             TextButton(
               style: TextButton.styleFrom(foregroundColor: accent),
               onPressed: saving ? null : () => setState(() {
-                if (liquid) items = [...ExtraControl.defaults];
-                swipe = TrackSwipe.standard;
+                items = [...ExtraControl.defaults];
+                if (canSwipe) swipe = TrackSwipe.standard;
                 feedback = null;
               }),
               child: const Text('Reset'),

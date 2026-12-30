@@ -1,3 +1,4 @@
+import '../widgets/live_player_shortcuts.dart';
 import 'dart:math' as math;
 
 import '../now_playing_story.dart';
@@ -18,7 +19,6 @@ import '../../../core/services/settings_service.dart';
 import '../../../core/services/web_pip.dart';
 import '../../../core/theme/aurora_icons.dart';
 import '../../../core/theme/aurora_theme.dart';
-import '../../lyrics/lyrics_screen.dart';
 import '../../queue/queue_list.dart';
 import '../../queue/queue_screen.dart';
 import '../../queue/queue_widgets.dart';
@@ -989,27 +989,7 @@ PopupMenuItem(
             ],
           );
 
-          final bottomRow = Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              IconButton(
-                icon: Icon(Broken.message_text, color: muted, size: 22),
-                tooltip: AppStrings.of(context).lyrics,
-                onPressed: () => showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
-                  builder: (_) => const LyricsScreen(),
-                ),
-              ),
-              const SizedBox(width: 24),
-              IconButton(
-                icon: Icon(Broken.row_vertical, color: muted, size: 22),
-                tooltip: AppStrings.of(context).queue,
-                onPressed: () => QueueScreen.open(context),
-              ),
-            ],
-          );
+    final bottomRow = LivePlayerShortcuts(color: muted);
 
           return Container(
             decoration: BoxDecoration(
