@@ -320,6 +320,7 @@ class _LyricsListState extends State<LyricsList> {
   ScrollController? _activeScrollController;
   int _prevIndex = -1;
   String? _prevTrackId;
+  List<LyricLine>? _previousLyrics;
   final Map<int, GlobalKey> _itemKeys = {};
   final Set<int> _selectedCardIndices = {};
   DateTime? _pauseAutoScrollUntil;
@@ -598,8 +599,12 @@ class _LyricsListState extends State<LyricsList> {
         context.select<SettingsService, String>((s) => s.lyricsScriptMode);
     final track = player.currentTrack;
 
-    if (track?.id != _prevTrackId) {
+    // A provider reload replaces the lyrics list even on the same track.
+    // Selection and scroll anchors belong to the old lines, not their indices.
+    if (track?.id != _prevTrackId || !identical(player.lyrics, _previousLyrics)) {
       _prevTrackId = track?.id;
+      _previousLyrics = player.lyrics;
+      _pauseAutoScrollUntil = null;
       _itemKeys.clear();
       _selectedCardIndices.clear();
       _prevIndex = -1;

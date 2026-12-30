@@ -36,7 +36,8 @@ class _LyricsPlayer extends ChangeNotifier implements AudioPlayerService {
   final seeks = <int>[];
 
   @override
-  Track? get currentTrack => null;
+  final Track currentTrack =
+      Track(id: 'fixture', title: 'Night Signals', artist: 'Studio Demo');
   @override
   int get currentLyricIndex => -1;
   @override
@@ -46,11 +47,18 @@ class _LyricsPlayer extends ChangeNotifier implements AudioPlayerService {
   @override
   Duration get effectiveLyricPosition => const Duration(seconds: 7);
   @override
-  final lyrics = <LyricLine>[
+  List<LyricLine> lyrics = [
     LyricLine(timestamp: Duration.zero, text: 'Plain text'),
     LyricLine(timestamp: Duration.zero, hasTimestamp: true, text: 'Opening'),
     LyricLine(timestamp: const Duration(seconds: 12), text: 'Second verse'),
   ];
+
+  void playbackTick() => notifyListeners();
+
+  void replaceLyrics(List<LyricLine> lines) {
+    lyrics = lines;
+    notifyListeners();
+  }
 
   @override
   Future<void> seekToLyric(int index) async {
@@ -108,6 +116,22 @@ void main() {
       await tester.tap(find.text('Second verse'));
       await tester.pumpAndSettle();
       expect(player.seeks, [1, 2]);
+
+      // Keep selection during ordinary player updates, but discard stale
+      // indices if another provider replaces lyrics for this same track.
+      await tester.longPress(find.text('Second verse'));
+      await tester.pumpAndSettle();
+      player.playbackTick();
+      await tester.pumpAndSettle();
+      expect(find.text('1 selected'), findsOneWidget);
+      player.replaceLyrics([
+        LyricLine(timestamp: const Duration(seconds: 3), text: 'New line'),
+      ]);
+      await tester.pumpAndSettle();
+      expect(find.text('Create Card'), findsNothing);
+      await tester.tap(find.text('New line'));
+      await tester.pumpAndSettle();
+      expect(player.seeks, [1, 2, 0]);
     });
   }
 }
