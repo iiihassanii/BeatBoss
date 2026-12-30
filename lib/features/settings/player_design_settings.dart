@@ -9,6 +9,7 @@ import '../../core/models/player_design.dart';
 import '../../core/models/models.dart';
 import '../../core/services/settings_service.dart';
 import '../../core/theme/liquid_theme.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/beatboss_haptics.dart';
 import '../player/widgets/reflect_appearance.dart';
 import '../shared/beatboss_motion.dart';
@@ -397,15 +398,26 @@ class _PlayerLook extends StatelessWidget {
   }
 }
 
-class PlayerDesignSettingsPage extends StatefulWidget {
+class PlayerDesignSettingsPage extends StatelessWidget {
   const PlayerDesignSettingsPage({super.key});
 
   @override
-  State<PlayerDesignSettingsPage> createState() =>
-      _PlayerDesignSettingsPageState();
+  Widget build(BuildContext context) {
+    final style = context.select<SettingsService, AppUiStyle>((s) => s.uiStyle);
+    return _DesignCarousel(key: ValueKey(style), style: style);
+  }
 }
 
-class _PlayerDesignSettingsPageState extends State<PlayerDesignSettingsPage> {
+class _DesignCarousel extends StatefulWidget {
+  const _DesignCarousel({required super.key, required this.style});
+
+  final AppUiStyle style;
+
+  @override
+  State<_DesignCarousel> createState() => _PlayerDesignSettingsPageState();
+}
+
+class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
   late final PageController _pager;
   late int _index;
   bool _saving = false;
@@ -428,13 +440,14 @@ class _PlayerDesignSettingsPageState extends State<PlayerDesignSettingsPage> {
       _pager.jumpToPage(index);
     } else {
       _pager.animateToPage(index,
-          duration: const Duration(milliseconds: 280),
+          duration: MotionScope.resolve(context, const Duration(milliseconds: 280)),
           curve: Curves.easeOutCubic);
     }
   }
 
   Future<void> _save(PlayerDesign design) async {
     final settings = context.read<SettingsService>();
+    if (_saving || settings.uiStyle != widget.style) return;
     setState(() => _saving = true);
     BeatBossHaptics.tap(settings);
     try {
