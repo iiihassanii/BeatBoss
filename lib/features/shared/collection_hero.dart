@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 /// Candidate collection treatments. Keep out of the active style selector
 /// until the corresponding routes and persisted overrides are implemented.
-enum CollectionTreatment { amoled, monochrome }
+enum CollectionTreatment { amoled, monochrome, retroAnalog, softTouch, cyberpunk, soft3d }
 
 /// A single collection header for Home, detail pages and isolated previews.
 /// Callers provide artwork and actions. This widget never reads playback.
@@ -35,19 +35,30 @@ class CollectionHero extends StatelessWidget {
     final mono = treatment == CollectionTreatment.monochrome;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final contrast = MediaQuery.highContrastOf(context);
-    final paper = dark
-        ? (mono && !contrast ? const Color(0xff141414) : Colors.black)
-        : (mono && !contrast ? const Color(0xfff1f1ef) : Colors.white);
+    final retro = treatment == CollectionTreatment.retroAnalog;
+    final soft = treatment == CollectionTreatment.softTouch;
+    final cyber = treatment == CollectionTreatment.cyberpunk;
+    final raised = treatment == CollectionTreatment.soft3d;
+    final flat = contrast || MediaQuery.disableAnimationsOf(context);
+    final (night, day, bright, deep) = switch (treatment) {
+      CollectionTreatment.amoled => (0xff000000, 0xffffffff, 0xff91f9d6, 0xff005d47),
+      CollectionTreatment.monochrome => (0xff141414, 0xfff1f1ef, 0xffffffff, 0xff000000),
+      CollectionTreatment.retroAnalog => (0xff282019, 0xffffedcd, 0xffffa46d, 0xff942e0c),
+      CollectionTreatment.softTouch => (0xff312528, 0xfffff3ec, 0xffffbbba, 0xff89364e),
+      CollectionTreatment.cyberpunk => (0xff0b0c20, 0xffedf1ff, 0xff69ffed, 0xff3726af),
+      CollectionTreatment.soft3d => (0xff22263b, 0xffe9eefa, 0xffbcbaff, 0xff493a9c),
+    };
+    final paper = contrast
+        ? (dark ? Colors.black : Colors.white)
+        : Color(dark ? night : day);
     final ink = dark ? Colors.white : Colors.black;
-    final accent = mono || contrast
-        ? ink
-        : dark ? const Color(0xff91f9d6) : const Color(0xff005d47);
+    final accent = contrast ? ink : Color(dark ? bright : deep);
     final secondary = contrast ? ink : Color.lerp(paper, ink, .72)!;
-    final align = mono ? TextAlign.start : TextAlign.center;
+    final align = mono || retro || cyber || soft ? TextAlign.start : TextAlign.center;
 
     TextStyle type(double size, FontWeight weight, Color color) => TextStyle(
       fontSize: size,
-      fontFamily: 'Inter',
+      fontFamily: retro || cyber ? 'SpaceMono' : soft ? 'Fraunces' : 'Inter',
       fontFamilyFallback: const ['PlexArabic'],
       fontWeight: weight,
       color: color,
@@ -57,14 +68,26 @@ class CollectionHero extends StatelessWidget {
     final heading = Semantics(
       header: true,
       child: Text(title, textAlign: align,
-          style: type(mono ? 40 : 27, FontWeight.w800, ink)),
+          style: type(mono ? 40 : soft ? 34 : 27, FontWeight.w800, ink)),
     );
     final caption = Text(byline, textAlign: align,
         style: type(15, FontWeight.w500, secondary));
     final label = Text(category, textAlign: align,
         style: type(13, FontWeight.w700, accent));
-    final edge = RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(mono ? 0 : 32));
+    final OutlinedBorder edge = cyber
+        ? BeveledRectangleBorder(borderRadius: BorderRadius.circular(12))
+        : RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(mono ? 0 : retro ? 6 : raised ? 18 : 32));
+    Widget sleeve(double size, double radius) => SizedBox.square(
+      dimension: size,
+      child: ClipRRect(borderRadius: BorderRadius.circular(radius), child: artwork),
+    );
+    final relief = raised && !flat ? [
+      BoxShadow(color: Colors.black.withValues(alpha: dark ? .50 : .17),
+          offset: const Offset(5, 7), blurRadius: 12),
+      BoxShadow(color: Colors.white.withValues(alpha: dark ? .09 : .95),
+          offset: const Offset(-4, -4), blurRadius: 10),
+    ] : null;
 
     return Material(
       color: paper,
@@ -98,6 +121,82 @@ class CollectionHero extends StatelessWidget {
                 Expanded(child: caption),
               ]),
               Divider(height: 36, color: ink),
+            ] else if (retro) ...[
+              Row(children: [
+                Icon(Icons.album, color: accent, size: 30),
+                const SizedBox(width: 12),
+                Expanded(child: label),
+                for (var i = 0; i < 9; i++)
+                  Container(width: 3, height: i % 4 == 0 ? 18 : 10,
+                      margin: const EdgeInsetsDirectional.only(start: 4), color: accent),
+              ]),
+              Divider(color: ink, height: 28),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                sleeve(96, 4),
+                const SizedBox(width: 16),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [heading, const SizedBox(height: 10), caption])),
+              ]),
+              Divider(color: ink, height: 32),
+            ] else if (soft) ...[
+              label,
+              const SizedBox(height: 10),
+              heading,
+              const SizedBox(height: 20),
+              AspectRatio(
+                aspectRatio: 1.55,
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(90), topRight: Radius.circular(90),
+                    bottomLeft: Radius.circular(22), bottomRight: Radius.circular(22)),
+                  child: FittedBox(fit: BoxFit.cover, child: sleeve(340, 0)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              caption,
+              const SizedBox(height: 20),
+            ] else if (cyber) ...[
+              Row(children: [
+                Container(color: accent, width: 5, height: 22),
+                const SizedBox(width: 10),
+                Expanded(child: label),
+                Icon(Icons.graphic_eq, color: accent),
+              ]),
+              const SizedBox(height: 14),
+              DecoratedBox(
+                decoration: ShapeDecoration(shape: BeveledRectangleBorder(
+                  side: BorderSide(color: accent, width: 2),
+                  borderRadius: BorderRadius.circular(28))),
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: ClipPath(
+                    clipper: ShapeBorderClipper(shape: BeveledRectangleBorder(
+                        borderRadius: BorderRadius.circular(22))),
+                    child: AspectRatio(aspectRatio: 1.4,
+                        child: FittedBox(fit: BoxFit.cover, child: sleeve(340, 0))),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              heading,
+              const SizedBox(height: 8),
+              caption,
+              const SizedBox(height: 20),
+            ] else if (raised) ...[
+              Center(child: DecoratedBox(
+                decoration: BoxDecoration(shape: BoxShape.circle, color: paper,
+                    border: Border.all(color: flat ? ink : secondary.withValues(alpha: .25)),
+                    boxShadow: relief),
+                child: Padding(padding: const EdgeInsets.all(12),
+                    child: sleeve(196, 98)),
+              )),
+              const SizedBox(height: 28),
+              label,
+              const SizedBox(height: 8),
+              heading,
+              const SizedBox(height: 6),
+              caption,
+              const SizedBox(height: 24),
             ] else ...[
               label,
               const SizedBox(height: 22),
@@ -127,6 +226,8 @@ class CollectionHero extends StatelessWidget {
                   label: Text(playLabel, style: type(16, FontWeight.w700, paper)),
                   style: FilledButton.styleFrom(
                     backgroundColor: accent,
+                    elevation: relief == null ? 0 : 6,
+                    shadowColor: Colors.black54,
                     foregroundColor: paper,
                     minimumSize: const Size(48, 52),
                     shape: edge,

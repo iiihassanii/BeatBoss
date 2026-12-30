@@ -10,7 +10,7 @@ Development branch: redesign/ios-integration. Base: reflect-ios-intel at 5380b57
 | P03 | Stable IDs, shared cover, accent and lyric defaults, theme-aware transitions | Remaining layout, typography and system policies |
 | P04 | Real QuickPickTile, MediaCard cover drafts and lyric rows in settings | Remaining preview controls and goldens |
 | P05 | Gallery, Home layouts, shared artwork frames, menus, sheets and contrast | Check all seven across routes, overlays and text scales |
-| P06 | AMOLED and Monochrome collection header candidates | Routing, persistence, remaining identities and page coverage |
+| P06 | Six collection header candidates | Routing, persistence, remaining identities and page coverage |
 | P07 | Existing player design, vinyl and seekbar persistence | Eight designs, control editing and gestures |
 | P08 | Home ordering, downloads, quick picks | Six configurable layouts and navigation |
 | P09 | Import dialog width fix only | Core library and playlist redesign |
@@ -194,3 +194,12 @@ P05 image review found the extra fonts fixed body copy, but four English heading
 ### P05-03 follow-up verification
 
 [fd0b0bc Linux run](https://github.com/iiihassanii/BeatBoss/actions/runs/52705615264) passed analysis with nonfatal warnings and infos, 82 focused, 327 full, and 30 + 7 render cases. [118 PNGs](https://github.com/iiihassanii/BeatBoss/actions/runs/52705615264/artifacts/18220983803) retained for seven days. Reviewed 28 picker captures across seven styles. English headings now read Player Design in dark and light, and the active card shows the fixture cover before scrolling. Arabic headings and selected actions are visible in the enlarged RTL fixtures after scrolling to the action. The design name Current remains English. All six collection PNGs match the reviewed 78e8ca1 images byte for byte. These are Flutter widget fixtures on Linux. Full route checks, device typography, VoiceOver and iOS native playback are outstanding. No phase signed off.
+
+### P02–P06 implementation pass, 2026-12-30
+
+Baseline and rollback before this batch: 413ae72. Checks pending.
+- P02-04 adds two reloads after removing an album owner when a separate single uses the same file.
+- P03-03 uses the palette ink for the primary action under high contrast.
+- P04-03 exposes the current preview name as a live heading.
+- P05-03 localizes four picker names and their accessibility labels in the RTL fixture.
+- P06-02 adds Retro Analog, Soft Touch, Cyberpunk and Soft 3D header candidates. The gallery stays at seven active styles. The six candidates are isolated from persisted settings while route integration is outstanding.

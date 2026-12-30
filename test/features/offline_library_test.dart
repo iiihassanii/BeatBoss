@@ -257,7 +257,15 @@ void main() {
         final art = find.byWidgetPredicate((w) =>
             w is CustomPaint && w.painter is PlayerDesignDemoCover);
         expect(t.getTopLeft(title).dy < t.getTopLeft(art).dy,
-            treatment == CollectionTreatment.monochrome);
+            treatment == CollectionTreatment.monochrome ||
+                treatment == CollectionTreatment.softTouch);
+        final playButton = find.byWidgetPredicate((w) => w is FilledButton);
+        expect(t.getSize(playButton).height, greaterThanOrEqualTo(48));
+        final style = t.widget<FilledButton>(playButton).style!;
+        final bg = style.backgroundColor!.resolve({})!.computeLuminance();
+        final fg = style.foregroundColor!.resolve({})!.computeLuminance();
+        expect((bg > fg ? bg + .05 : fg + .05) / (bg > fg ? fg + .05 : bg + .05),
+            greaterThanOrEqualTo(4.5));
         await t.ensureVisible(find.text(play));
         await t.pumpAndSettle();
         await t.tap(find.text(play));
