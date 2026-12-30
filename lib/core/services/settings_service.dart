@@ -1,3 +1,4 @@
+import '../models/player_controls.dart';
 import '../models/mini_player_design.dart';
 import '../models/collection_treatment.dart';
 import 'package:flutter/foundation.dart';
@@ -224,6 +225,22 @@ class SettingsService extends ChangeNotifier {
 
   Future<void> setKaraokeLyrics(bool value) async {
     await _box.put(_keyKaraokeLyrics, value);
+    notifyListeners();
+  }
+
+  static const _extraControls = 'player_extras_v1';
+  static const _trackSwipe = 'track_swipe_v1';
+
+  List<ExtraControl> get extraControls =>
+      ExtraControl.read(_initialized ? _box.get(_extraControls) : null);
+  TrackSwipe get trackSwipe =>
+      TrackSwipe.read(_initialized ? _box.get(_trackSwipe) : null);
+
+  Future<void> setPlayerControls(List<ExtraControl> actions, TrackSwipe swipe) async {
+    await _box.putAll({
+      _extraControls: actions.toSet().map((e) => e.id).join(','),
+      _trackSwipe: swipe.id,
+    });
     notifyListeners();
   }
 
@@ -686,6 +703,8 @@ class SettingsService extends ChangeNotifier {
         _keyAccentColor: style.defaultAccent.toARGB32(),
         _keyLiquidDockTint: 0.0,
         _keyCardRadius: 12.0,
+        _extraControls: 'lyrics,queue',
+        _trackSwipe: TrackSwipe.standard.id,
         _keyMiniDesign: 'theme',
         _keyMiniPlayerVinyl: true,
         _keyPlayerShowBgArt: true,
