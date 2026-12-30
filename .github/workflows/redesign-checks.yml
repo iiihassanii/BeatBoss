@@ -67,7 +67,7 @@ jobs:
           cp "$(find "${PUB_CACHE:-$HOME/.pub-cache}/hosted" -path '*/cupertino_icons-*/assets/CupertinoIcons.ttf' -print -quit)" "$BEATBOSS_TEST_FONTS/"
           flutter test --reporter expanded test/features/offline_library_test.dart --name 'Home offline and quick picks|P04 cover|P04 lyric|P06 collection'
           flutter test --reporter expanded test/features/beatboss_settings_ui_test.dart --name 'P05 design picker'
-          test "$(find "$BEATBOSS_TEST_PREVIEWS" -name '*.png' | wc -l)" -eq 187
+          test "$(find "$BEATBOSS_TEST_PREVIEWS" -name '*.png' | wc -l)" -eq 188
       - uses: actions/upload-artifact@v4
         if: always()
         with:

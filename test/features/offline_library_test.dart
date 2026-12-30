@@ -266,6 +266,10 @@ void main() {
       expect(find.byType(PlaylistHeaderPicker), findsOneWidget);
     }
     await open();
+    if (rtl) {
+      await capture(t, 'header-picker-rtl');
+      expect(t.widget<Text>(find.text('تطبيق')).style?.fontFamily, 'PlexArabic');
+    }
     await t.tap(find.text('Cyberpunk'));
     await t.pumpAndSettle();
     await t.tap(find.byType(CloseButton));
@@ -290,6 +294,10 @@ void main() {
       expect(settings.playlistHeader, option);
       final applied = find.byType(CollectionHero);
       expect(t.widget<CollectionHero>(applied).treatment, option);
+      if (rtl) {
+        expect(find.text('تشغيل'), findsOneWidget);
+        expect(find.text('عدد الأغاني: 2'), findsOneWidget);
+      }
       expect(t.getSize(applied).width, width);
       expect(player.queued, isNull);
       expect(find.text('Evening Drive'), findsOneWidget);

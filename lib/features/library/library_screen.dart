@@ -2864,11 +2864,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
       return CollectionHero(
         treatment: treatment,
         title: library.name,
-        category: local ? s.localPlaylistLabel : s.cloudPlaylistLabel,
-        byline: [s.nSongs(items.length), if (durLabel.isNotEmpty) durLabel].join(' · '),
+        category: rtl
+            ? (local ? 'قائمة تشغيل محلية' : 'قائمة تشغيل سحابية')
+            : (local ? s.localPlaylistLabel : s.cloudPlaylistLabel),
+        byline: [
+          rtl ? 'عدد الأغاني: ${items.length}' : s.nSongs(items.length),
+          if (durLabel.isNotEmpty) rtl ? '$mins دقيقة' : durLabel,
+        ].join(' · '),
         artwork: CoverArt(imageUrl: cover.displayImage, seed: library.name),
-        playLabel: s.playLabel,
-        shuffleLabel: s.shuffleLabel,
+        playLabel: rtl ? 'تشغيل' : s.playLabel,
+        shuffleLabel: rtl ? 'تشغيل عشوائي' : s.shuffleLabel,
         onPlay: preview ? () {} : () => player.playAll(items),
         onShuffle: preview ? () {} : () => player.playAllShuffled(items),
       );
