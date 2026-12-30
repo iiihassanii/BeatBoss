@@ -41,6 +41,19 @@ AppUiStyle uiStyleFromString(String? raw) {
   );
 }
 
+/// Shared between profile decoding, the editor and its reset action.
+abstract final class LyricsDefaults {
+  static const size = 20.0;
+  static const minSize = 14.0;
+  static const maxSize = 30.0;
+  static const dim = 0.22;
+  static const minDim = 0.10;
+  static const maxDim = 0.55;
+  static const karaoke = true;
+
+  static bool centered(AppUiStyle style) => !style.hasReferenceLyrics;
+}
+
 class AppTheme {
   // BeatBoss Color Palette
   static const PageTransitionsTheme _fluidPageTransitions =

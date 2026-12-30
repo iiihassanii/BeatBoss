@@ -176,4 +176,36 @@ void main() {
     expect(box.get('appearance_v1_liquid')['future'], {'mode': 'custom'});
     expect(uiStyleFromString('unknown'), AppUiStyle.beatboss);
   });
+
+  test('T02 lyric ranges and resets are isolated from another theme', () async {
+    await settings.applyLyricsAppearance(
+      style: AppUiStyle.liquid,
+      size: 50,
+      opacity: 0,
+      centered: false,
+      karaoke: false,
+    );
+    await settings.setUiStyle(AppUiStyle.nightGlow);
+    expect(settings.lyricsFontSize, LyricsDefaults.size);
+    expect(settings.lyricsDimOpacity, LyricsDefaults.dim);
+    expect(settings.referenceLyricsCentered,
+        LyricsDefaults.centered(AppUiStyle.nightGlow));
+    expect(settings.karaokeLyrics, isTrue);
+    await expectLater(
+      settings.applyLyricsAppearance(
+        style: AppUiStyle.liquid,
+        size: 15,
+        opacity: 0.35,
+        centered: true,
+        karaoke: true,
+      ),
+      throwsStateError,
+    );
+    expect(settings.lyricsFontSize, LyricsDefaults.size);
+    await settings.setUiStyle(AppUiStyle.liquid);
+    expect(settings.lyricsFontSize, 30);
+    expect(settings.lyricsDimOpacity, 0.10);
+    expect(settings.lyricsCentered, isFalse);
+    expect(settings.karaokeLyrics, isFalse);
+  });
 }

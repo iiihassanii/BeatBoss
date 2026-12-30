@@ -216,7 +216,7 @@ class SettingsService extends ChangeNotifier {
   static const _keyKaraokeLyrics = 'karaoke_lyrics';
 
   bool get karaokeLyrics => !_initialized ||
-      _box.get(_keyKaraokeLyrics, defaultValue: true) == true;
+      _box.get(_keyKaraokeLyrics, defaultValue: LyricsDefaults.karaoke) == true;
 
   Future<void> setKaraokeLyrics(bool value) async {
     await _box.put(_keyKaraokeLyrics, value);
@@ -447,8 +447,8 @@ class SettingsService extends ChangeNotifier {
   }) async {
     if (uiStyle != style) throw StateError('Theme changed during preview');
     await _box.putAll({
-      _keyLyricsFontSize: size.clamp(14.0, 30.0),
-      _keyLyricsDimOpacity: opacity.clamp(0.10, 0.55),
+      _keyLyricsFontSize: size.clamp(LyricsDefaults.minSize, LyricsDefaults.maxSize),
+      _keyLyricsDimOpacity: opacity.clamp(LyricsDefaults.minDim, LyricsDefaults.maxDim),
       _keyLyricsCentered: centered,
       _keyKaraokeLyrics: karaoke,
     });
@@ -456,12 +456,12 @@ class SettingsService extends ChangeNotifier {
   }
 
   double get lyricsFontSize =>
-      ((_box.get(_keyLyricsFontSize, defaultValue: 20.0) as num?)?.toDouble() ??
-              20.0)
-          .clamp(14.0, 30.0);
+      ((_box.get(_keyLyricsFontSize, defaultValue: LyricsDefaults.size) as num?)
+                  ?.toDouble() ?? LyricsDefaults.size)
+          .clamp(LyricsDefaults.minSize, LyricsDefaults.maxSize);
 
   Future<void> setLyricsFontSize(double size) async {
-    await _box.put(_keyLyricsFontSize, size.clamp(14.0, 30.0));
+    await _box.put(_keyLyricsFontSize, size.clamp(LyricsDefaults.minSize, LyricsDefaults.maxSize));
     notifyListeners();
   }
 
@@ -531,13 +531,12 @@ class SettingsService extends ChangeNotifier {
   }
 
   double get lyricsDimOpacity =>
-      ((_box.get(_keyLyricsDimOpacity, defaultValue: 0.22) as num?)
-                  ?.toDouble() ??
-              0.22)
-          .clamp(0.10, 0.55);
+      ((_box.get(_keyLyricsDimOpacity, defaultValue: LyricsDefaults.dim) as num?)
+                  ?.toDouble() ?? LyricsDefaults.dim)
+          .clamp(LyricsDefaults.minDim, LyricsDefaults.maxDim);
 
   Future<void> setLyricsDimOpacity(double opacity) async {
-    await _box.put(_keyLyricsDimOpacity, opacity.clamp(0.10, 0.55));
+    await _box.put(_keyLyricsDimOpacity, opacity.clamp(LyricsDefaults.minDim, LyricsDefaults.maxDim));
     notifyListeners();
   }
 
@@ -649,11 +648,11 @@ class SettingsService extends ChangeNotifier {
         _keyWavyAmplitude: 3.5,
         _keyPlayerArtRadius: 16.0,
         _keyPlayerArtShadow: true,
-        _keyLyricsFontSize: 20.0,
+        _keyLyricsFontSize: LyricsDefaults.size,
         // The two lyric layouts use different defaults for unset alignment.
         _keyLyricsCentered: null,
-        _keyLyricsDimOpacity: 0.22,
-        _keyKaraokeLyrics: true,
+        _keyLyricsDimOpacity: LyricsDefaults.dim,
+        _keyKaraokeLyrics: LyricsDefaults.karaoke,
       };
 
   /// Validate both legacy slots and inactive profiles before replacing any

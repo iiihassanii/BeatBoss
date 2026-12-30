@@ -145,6 +145,7 @@ class MediaCard extends StatelessWidget {
                 color: scheme.onSurface,
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
+                fontFamilyFallback: const ['PlexArabic'],
               ),
             ),
             if (subtitle != null)
@@ -153,7 +154,11 @@ class MediaCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: circle ? TextAlign.center : TextAlign.start,
-                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+                style: TextStyle(
+                  color: scheme.onSurfaceVariant,
+                  fontSize: 12,
+                  fontFamilyFallback: const ['PlexArabic'],
+                ),
               ),
           ],
         );

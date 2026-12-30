@@ -35,10 +35,10 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
   }
 
   void reset() => setState(() {
-        size = 20;
-        opacity = .22;
-        centered = !style.hasReferenceLyrics;
-        karaoke = true;
+        size = LyricsDefaults.size;
+        opacity = LyricsDefaults.dim;
+        centered = LyricsDefaults.centered(style);
+        karaoke = LyricsDefaults.karaoke;
       });
 
   Future<void> apply() async {
@@ -98,8 +98,8 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
               Slider(
                 key: const Key('lyrics-size'),
                 value: size,
-                min: 14,
-                max: 30,
+                min: LyricsDefaults.minSize,
+                max: LyricsDefaults.maxSize,
                 divisions: 16,
                 semanticFormatterCallback: (v) => '${v.round()} pt',
                 onChanged: (v) => setState(() => size = v),
@@ -107,8 +107,8 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
               Text('${s.inactiveLyricsBrightness} · ${(opacity * 100).round()}%'),
               Slider(
                 value: opacity,
-                min: .10,
-                max: .55,
+                min: LyricsDefaults.minDim,
+                max: LyricsDefaults.maxDim,
                 divisions: 45,
                 semanticFormatterCallback: (v) => '${(v * 100).round()}%',
                 onChanged: (v) => setState(() => opacity = v),
