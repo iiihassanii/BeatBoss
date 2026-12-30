@@ -270,6 +270,32 @@ void main() {
     });
   }
 
+  test('T09 restart between collection and single removal keeps shared file', () async {
+    await save(one);
+    final path = settings.getDownloadedTracks()[one.id]!;
+    await settings.registerDownload(two.id, path, track: two);
+    await settings.markIndividualDownload(two.id);
+    const album = DownloadedPlaylist(
+      id: 'album:restart',
+      name: 'Restart',
+      trackIds: ['one'],
+    );
+    await settings.saveDownloadedPlaylist(album);
+    await settings.reloadFromStorage();
+    expect(await downloads.removeOfflineEntry(one.id, collectionId: album.id), isTrue);
+    for (var pass = 0; pass < 2; pass++) {
+      await settings.reloadFromStorage();
+      expect(settings.getDownloadedTracks(), {two.id: path});
+      expect(settings.getDownloadedTracksMeta().keys, [two.id]);
+      expect(settings.individualDownloadIds, {two.id});
+      expect(await File(path).exists(), isTrue);
+    }
+    expect(await downloads.removeOfflineEntry(two.id), isTrue);
+    await settings.reloadFromStorage();
+    expect(await File(path).exists(), isFalse);
+    expect(settings.getDownloadedTracks(), isEmpty);
+  });
+
   test('T09 two track IDs sharing a file count once and release it last', () async {
     await save(one);
     final path = settings.getDownloadedTracks()[one.id]!;
