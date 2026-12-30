@@ -64,6 +64,10 @@ class _EditorState extends State<_Editor> {
         widget.style != AppUiStyle.liquid;
     final mini = context.watch<SettingsService>().miniDesign != null;
     final canSwipe = covers || mini;
+    void toggle(ExtraControl action) => setState(() {
+      if (!items.remove(action)) items.add(action);
+      feedback = null;
+    });
     void showHint(String label) => setState(() => feedback = label);
     final colors = Theme.of(context).colorScheme;
     final accent = AppTheme.labelAccent(colors.primary, colors.surface);
@@ -74,11 +78,7 @@ class _EditorState extends State<_Editor> {
       TrackSwipe.off => 'Track swipes disabled',
     };
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Player controls')),
-      body: SafeArea(child: Column(children: [
-        Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [
-          Material(
+    final preview = Material(
             color: Color.alphaBlend(accent.withValues(alpha: .09), colors.surface),
             borderRadius: BorderRadius.circular(22),
             child: Padding(padding: const EdgeInsets.all(12), child: Column(children: [
@@ -98,13 +98,26 @@ class _EditorState extends State<_Editor> {
                   ]),
                 )),
               ),
+              if (items.isEmpty && !favourite && !mornye)
+                const Padding(padding: EdgeInsets.all(8),
+                  child: Text('No shortcuts shown')),
               PlayerShortcuts(items: items, color: colors.onSurface, style: widget.style,
                     onFavourite: favourite ? () => showHint('Favourite') : null,
                     onAdd: mornye ? () => showHint('Add to library') : null,
                     onOutput: mornye ? () => showHint('Audio output') : null,
                     onAction: (action) => setState(() => feedback = action.label)),
             ])),
-          ),
+          );
+    // Leave space for controls on short screens and at large text scales.
+    final size = MediaQuery.sizeOf(context);
+    final pinPreview = size.height >= 680 && size.width >= 340 &&
+        MediaQuery.textScalerOf(context).scale(16) <= 21;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Player controls')),
+      body: SafeArea(child: Column(children: [
+        if (pinPreview) Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: preview),
+        Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [
+          if (!pinPreview) preview,
           const SizedBox(height: 12),
           const Text('Try the controls above. Your music keeps playing.'),
           const SizedBox(height: 20),
@@ -134,16 +147,17 @@ class _EditorState extends State<_Editor> {
                   Checkbox(
                     value: items.contains(action),
                     semanticLabel: action.label,
-                    onChanged: (enabled) => setState(() {
-                      if (enabled == true) {
-                        items.add(action);
-                      } else {
-                        items.remove(action);
-                      }
-                      feedback = null;
-                    }),
+                    onChanged: (_) => toggle(action),
                   ),
-                  Expanded(child: Text(action.label)),
+                  Expanded(child: InkWell(
+                    excludeFromSemantics: true,
+                    onTap: () => toggle(action),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Align(alignment: AlignmentDirectional.centerStart,
+                        child: Text(action.label)),
+                    ),
+                  )),
                 ])),
                 if (items.contains(action)) ...[
                   IconButton(tooltip: 'Move ${action.label} up',

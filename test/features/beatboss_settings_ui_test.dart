@@ -440,6 +440,28 @@ void main() {
     return poster;
   }
 
+  for (final mode in ['dark', 'light']) {
+    testWidgets('P07 controls render pinned shortcuts $mode', (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(360, 700);
+      addTearDown(t.view.reset);
+      await t.runAsync(() => settings.setTheme(mode));
+      await phone(t, const PlayerControlsPage(), size: const Size(360, 700));
+      final preview = find.byType(ArtworkSwipeDeck);
+      final top = t.getTopLeft(preview);
+      final timer = find.byKey(const ValueKey('edit-timer'));
+      await t.ensureVisible(timer);
+      await t.pumpAndSettle();
+      await t.tap(find.descendant(of: timer, matching: find.byType(Text)));
+      await t.pumpAndSettle();
+      expect(t.getTopLeft(preview), top);
+      expect(find.byKey(const ValueKey('shortcut-timer')), findsOneWidget);
+      expect(settings.extraControls, ExtraControl.defaults);
+      expect(player.timerRequest, isNull);
+      await capture(t, 'pinned-$mode');
+    });
+  }
+
   test('P11 legacy IDs survive reload and temporary Particle Orb override', () async {
     const legacy = {
       'off', 'particleOrb', 'voiceOrb', 'pixelWater', 'bars', 'upwardBars',
