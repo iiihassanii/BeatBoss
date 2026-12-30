@@ -7,13 +7,23 @@ import '../../core/models/downloaded_playlist.dart';
 import '../../core/services/download_manager_service.dart';
 import '../../core/services/addon_service.dart';
 import '../../core/services/settings_service.dart';
+import '../../core/utils/platform_helper.dart';
 import 'track_menu.dart';
 
 class BatchDownloadDialog extends StatefulWidget {
   final List<Track> tracks;
 
   final DownloadedPlaylist? playlist;
-  const BatchDownloadDialog({super.key, required this.tracks, this.playlist});
+  // A repair must never overwrite a collection edited during the transfer.
+  final bool retryExisting;
+  final int unavailableCount;
+  const BatchDownloadDialog({
+    super.key,
+    required this.tracks,
+    this.playlist,
+    this.retryExisting = false,
+    this.unavailableCount = 0,
+  }) : assert(!retryExisting || playlist != null);
 
   @override
   State<BatchDownloadDialog> createState() => _BatchDownloadDialogState();
@@ -36,12 +46,16 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
   final Set<int> _httpFailureStatuses = {};
   final Set<DownloadFailureStage> _failureStages = {};
 
+  final _inFlight = <String>{};
+  bool _repair = false;
+
   // Concurrency
   final int _batchSize = 5;
 
   @override
   void initState() {
     super.initState();
+    _repair = widget.retryExisting;
     _calculateDownloads();
   }
 
@@ -54,7 +68,9 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
     final List<Track> pending = [];
     int exists = 0;
 
+    final seen = <String>{};
     for (final track in widget.tracks) {
+      if (!seen.add(track.id)) continue;
       if (available.contains(track.id)) {
         exists++;
       } else {
@@ -76,7 +92,7 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
 
   Future<bool> _savePlaylist(SettingsService settings) async {
     final playlist = widget.playlist;
-    if (playlist == null) return false;
+    if (playlist == null || _repair) return false;
     try {
       return await settings.saveDownloadedPlaylist(playlist);
     } catch (_) {
@@ -85,16 +101,58 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
     }
   }
 
+  void _retryFailed() {
+    setState(() {
+      _repair = true;
+      _started = false;
+      _finished = false;
+      _completed = 0;
+      _failed = 0;
+      _calculating = true;
+      _failureStages.clear();
+      _httpFailureStatuses.clear();
+    });
+    _calculateDownloads();
+  }
+
   void _startDownload() async {
-    final s = AppStrings.of(context);
+    final settings = context.read<SettingsService>();
+    final s = AppStrings.forCode(settings.localeCode);
     setState(() {
       _started = true;
       _statusMessage = s.startingBatchDownload;
     });
 
-    final settings = context.read<SettingsService>();
     final dlService = context.read<DownloadManagerService>();
     final addonService = context.read<AddonService>();
+
+    // Transfers use artist/title filenames. Refuse to replace a different
+    // track's registered file when two recordings share a display name.
+    final claimedNames = <String>{};
+    String fileStem(Track track) => '${track.artist} - ${track.title}'
+        .replaceAll(RegExp(r'[<>:"/\\|?*]'), '_')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim()
+        .toLowerCase();
+
+    bool eligible(Track track) {
+      if (!_repair) return true;
+      final paths = settings.getDownloadedTracks();
+      final path = paths[track.id];
+      if (path != null && PlatformHelper.fileExists(path)) return false;
+      final stem = fileStem(track);
+      if (claimedNames.contains(stem)) return false;
+      for (final entry in paths.entries) {
+        if (entry.key == track.id) continue;
+        final name = entry.value.split(PlatformHelper.pathSeparator).last;
+        final dot = name.lastIndexOf('.');
+        if (dot > 0 && name.substring(0, dot).toLowerCase() == stem) return false;
+      }
+      return !dlService.isDownloading(track.id) &&
+          settings.getDownloadedPlaylists().any((group) =>
+              group.id == widget.playlist!.id &&
+              group.trackIds.contains(track.id));
+    }
 
     // Process in batches
     for (int i = 0; i < _toDownload.length; i += _batchSize) {
@@ -116,6 +174,10 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
       // Execute batch concurrently
       await Future.wait(batch.map((track) async {
         try {
+          if (!eligible(track)) {
+            if (mounted) setState(() => _failed++);
+            return;
+          }
           // Fetch stream URL from the corresponding addon
           final streamResult = await addonService.getStreamResult(
             track.addonTrackId ?? track.id,
@@ -128,12 +190,26 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
 
           if (_stopRequested || !mounted) return;
           if (streamUrl != null && streamUrl.trim().isNotEmpty) {
-            final saved = await dlService.downloadTrack(
-              individual: widget.playlist == null,
-              track: streamResult!.enrichTrack(track),
-              streamUrl: streamUrl,
-              streamHeaders: streamResult.headers,
-            );
+            final resolved = streamResult!.enrichTrack(track);
+            if ((_repair && resolved.id != track.id) ||
+                !eligible(resolved) ||
+                dlService.isDownloading(track.id)) {
+              setState(() => _failed++);
+              return;
+            }
+            if (_repair) claimedNames.add(fileStem(resolved));
+            _inFlight.add(track.id);
+            final bool saved;
+            try {
+              saved = await dlService.downloadTrack(
+                individual: widget.playlist == null,
+                track: resolved,
+                streamUrl: streamUrl,
+                streamHeaders: streamResult.headers,
+              );
+            } finally {
+              _inFlight.remove(track.id);
+            }
             if (mounted) {
               setState(() {
                 if (saved) {
@@ -193,7 +269,10 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
         );
       },
       child: AlertDialog(
-        title: Text(s.downloadAll),
+        scrollable: true,
+        title: Text(_repair
+            ? (s.code == 'ar' ? 'إعادة محاولة التنزيل' : 'Retry missing downloads')
+            : s.downloadAll),
         content: _calculating
             ? const SizedBox(
                 height: 100,
@@ -205,6 +284,10 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(s.foundNSongs(widget.tracks.length)),
+                      if (widget.unavailableCount > 0)
+                        Text(s.code == 'ar'
+                            ? '${widget.unavailableCount} قيد التنزيل أو تحتاج إلى المجموعة الأصلية'
+                            : '${widget.unavailableCount} already in progress or need the original collection'),
                       if (_alreadyDownloadedCount > 0)
                         Padding(
                           padding: const EdgeInsets.only(top: 8.0),
@@ -277,6 +360,12 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
                 child: Text(s.downloadNSongs(_toDownload.length)),
               ),
           ] else if (_stopRequested || _finished) ...[
+            if (_finished && _failed > 0 && (_groupSaved || _repair))
+              TextButton.icon(
+                onPressed: _retryFailed,
+                icon: const Icon(Icons.refresh_rounded),
+                label: Text(s.code == 'ar' ? 'إعادة المحاولة' : 'Retry'),
+              ),
             TextButton(
               onPressed: () => Navigator.pop(context),
               child: Text(s.closeLabel),
@@ -285,7 +374,10 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
             // Running state
             TextButton(
               onPressed: () {
-                context.read<DownloadManagerService>().cancelAllDownloads();
+                final downloads = context.read<DownloadManagerService>();
+                for (final id in _inFlight.toList()) {
+                  downloads.cancelDownload(id);
+                }
                 setState(() => _stopRequested = true);
               },
               style: TextButton.styleFrom(foregroundColor: Colors.red),

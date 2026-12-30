@@ -6,11 +6,14 @@ import '../../core/l10n/app_strings.dart';
 import '../../core/models/downloaded_playlist.dart';
 import '../../core/models/models.dart';
 import '../../core/services/audio_player_service.dart';
+import '../../core/services/local_library_service.dart';
+import '../../core/utils/platform_helper.dart';
 import '../../core/services/download_manager_service.dart';
 import '../../core/services/settings_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/liquid_theme.dart';
 import '../shared/track_list_tile.dart';
+import '../shared/batch_download_dialog.dart';
 import '../shared/beatboss_motion.dart';
 
 /// Downloaded playlist groups and individually downloaded tracks.
@@ -120,6 +123,20 @@ class DownloadsScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (selected != null &&
+                    allForView.length < selected.trackIds.length)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.refresh_rounded),
+                        onPressed: () => _retryMissing(context, selected, arabic),
+                        label: Text(arabic
+                            ? 'إعادة محاولة تنزيل الأغاني الناقصة'
+                            : 'Retry missing downloads'),
+                      ),
+                    ),
+                  ),
                 if (groups.isNotEmpty) ...[
                   _SectionHeading(s.playlists),
                   SliverPadding(
@@ -224,6 +241,64 @@ class DownloadsScreen extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  void _retryMissing(
+      BuildContext context, DownloadedPlaylist selected, bool arabic) {
+    final settings = context.read<SettingsService>();
+    final downloads = context.read<DownloadManagerService>();
+    final paths = settings.getDownloadedTracks();
+    final missing = selected.trackIds.toSet()
+      ..removeWhere((id) {
+        final path = paths[id];
+        return path != null && PlatformHelper.fileExists(path);
+      });
+    // Snapshots contain IDs only. Never send an unknown ID to the active
+    // provider or reuse a stale stream URL from the download registry.
+    final sources = <String, Track>{};
+    void collect(Iterable<Track> tracks) {
+      for (final track in tracks) {
+        if (missing.contains(track.id) &&
+            track.id.isNotEmpty &&
+            (track.addonId?.trim().isNotEmpty ?? false) &&
+            track.title.trim().isNotEmpty &&
+            track.artist.trim().isNotEmpty &&
+            !downloads.isDownloading(track.id)) {
+          sources[track.id] = track;
+        }
+      }
+    }
+
+    collect(settings.getDownloadedTracksList());
+    if (selected.id.startsWith('local:')) {
+      final library = context.read<LocalLibraryService?>();
+      try {
+        collect(library?.getLibraryTracks(selected.id.substring(6)) ?? const []);
+      } catch (_) {
+        // A malformed local library need not block registered downloads.
+      }
+    }
+    if (sources.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(arabic
+            ? 'لا توجد أغنية جاهزة لإعادة المحاولة. راجع المجموعة الأصلية أو التنزيلات الجارية.'
+            : 'No tracks ready to retry. Check the original collection or active downloads.'),
+      ));
+      return;
+    }
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => BatchDownloadDialog(
+        tracks: [
+          for (final id in missing)
+            if (sources[id] case final track?) track,
+        ],
+        playlist: selected,
+        retryExisting: true,
+        unavailableCount: missing.length - sources.length,
       ),
     );
   }
