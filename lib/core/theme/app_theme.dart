@@ -92,6 +92,39 @@ class AppTheme {
   }
   static AppUiStyle uiStyle = AppUiStyle.beatboss;
 
+  /// Resolve the preview surface and its action colors from the candidate
+  /// theme. Never borrow the active player's artwork or global accent.
+  static ({Color surface, Color halo, Color ink, Color detail,
+      Color action, Color onAction}) previewPalette(
+    AppUiStyle style, ColorScheme scheme, {required bool highContrast}
+  ) {
+    final dark = scheme.brightness == Brightness.dark;
+    final surface = shellBackground(dark, style, scheme.primary)
+        .withValues(alpha: 1);
+    final ink = surface.computeLuminance() > .179 ? Colors.black : Colors.white;
+    final tint = switch (style) {
+      AppUiStyle.nightGlow => ReferenceTheme.mint,
+      AppUiStyle.outlinePop => ReferenceTheme.lavender,
+      _ => scheme.primary,
+    };
+    final strength = switch (style) {
+      AppUiStyle.monolith => 0.0,
+      AppUiStyle.aurora || AppUiStyle.liquid => .19,
+      AppUiStyle.nightGlow || AppUiStyle.outlinePop => .15,
+      _ => .08,
+    };
+    final halo = highContrast ? surface : Color.lerp(surface, tint, strength)!;
+    final action = labelAccent(tint, surface);
+    return (
+      surface: surface,
+      halo: halo,
+      ink: ink,
+      detail: highContrast ? ink : labelAccent(Color.lerp(surface, ink, .72)!, halo),
+      action: action,
+      onAction: labelAccent(surface, action),
+    );
+  }
+
   static Color shellBackground(bool isDark,
       [AppUiStyle? style, Color? accent]) {
     switch (style ?? uiStyle) {
