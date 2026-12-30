@@ -418,3 +418,8 @@ Owner requested no new images and deferred checks. These boxes track code delive
 - [x] P07-03 Player controls → Lyrics on artwork. Hidden, current timed line, three synced lines and full list with timed seek. Focus designs retain their own content.
 - [x] P08-02 Home layout editor now includes nine section groups with visibility, drag reorder, arrow alternatives and sample preview. Applies to the six optional layouts. Fixed top feature and original theme routes remain unchanged.
 - [ ] P19 check compact viewports, player gestures, navigation safe areas, data persistence and live playback. No checks or images run.
+
+### P09-01 · Library hub layouts
+
+- [x] Settings → Library layout. Per-theme classic grid, compact list, large artwork or minimal list, alongside the original theme layout. Grid adapts its requested columns to width and text scaling. Edit spacing, reorder and hide hub sections. Preview uses the same HubTiles with sample counts. Tune button remains available even with no visible entries.
+- [ ] These layouts apply to the library hub. Inside playlists the original song rows remain. Artists, smart lists and bulk track actions are separate tasks. Preview currently shows up to four sample categories. No testing or screenshots by request.

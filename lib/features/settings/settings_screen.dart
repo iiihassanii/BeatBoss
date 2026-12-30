@@ -1,3 +1,4 @@
+import '../library/library_hub_layout.dart';
 import 'navigation_picker.dart';
 import 'home_layout_picker.dart';
 import 'start_page_picker.dart';
@@ -234,6 +235,13 @@ class SettingsScreen extends StatelessWidget {
                           Localizations.localeOf(context).languageCode == 'ar'
                               ? settings.homeLayout.arabic : settings.homeLayout.label,
                           const HomeLayoutPicker()),
+                      row(Icons.library_music_outlined, const Color(0xFF307E76),
+                          Localizations.localeOf(context).languageCode == 'ar'
+                              ? 'تخطيط المكتبة' : 'Library layout',
+                          Localizations.localeOf(context).languageCode == 'ar'
+                              ? LibraryLayout.read(settings.libraryLayoutId).ar
+                              : LibraryLayout.read(settings.libraryLayoutId).label,
+                          const LibraryLayoutPicker()),
                       if (mobile)
                         row(Icons.view_week_outlined, const Color(0xFF526AA7),
                             Localizations.localeOf(context).languageCode == 'ar'
@@ -540,6 +548,8 @@ class _SettingsSearchState extends State<_SettingsSearch> {
       if (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android)
         (arabic ? 'شريط التنقل' : 'Navigation bar', current,
           'dock navigation bar tabs تبويبات تنقل', const NavigationPicker()),
+      (arabic ? 'تخطيط المكتبة' : 'Library layout', current,
+          'library grid list layout filters مكتبة تخطيط أقسام', const LibraryLayoutPicker()),
       (s.lyrics, current, 'lyrics karaoke كلمات كاريوكي', const LyricsAppearancePage()),
       (s.seekbarStyle, current, 'seekbar موجة شريط التقدم',
           const _AppearanceSettingsPage(advanced: true)),

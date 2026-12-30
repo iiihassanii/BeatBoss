@@ -232,6 +232,37 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const _hubLayout = 'library_layout_v1';
+  static const _hubColumns = 'library_columns_v1';
+  static const _hubSpacing = 'library_spacing_v1';
+  static const _hubOrder = 'library_order_v1';
+  static const _hubHidden = 'library_hidden_v1';
+
+  String _hubString(String key) {
+    final raw = _initialized ? _box.get(key) : null;
+    return raw is String ? raw : '';
+  }
+
+  String get libraryLayoutId => _hubString(_hubLayout);
+  int get libraryColumns => (int.tryParse(_hubString(_hubColumns)) ?? 2).clamp(2, 4).toInt();
+  double get librarySpacing => (int.tryParse(_hubString(_hubSpacing)) ?? 12).clamp(4, 20).toDouble();
+  List<String> get hubOrder {
+    final raw = _hubString(_hubOrder);
+    if (raw.isEmpty) return librarySectionOrder;
+    return raw.split(',').where((id) => id.isNotEmpty).toSet().toList();
+  }
+  Set<String> get hubHidden => _hubString(_hubHidden).split(',').where((id) => id.isNotEmpty).toSet();
+
+  Future<void> setLibraryLayout(String id, int columns, double spacing,
+      List<String> order, Set<String> hidden) async {
+    await _box.putAll({
+      _hubLayout: id, _hubColumns: columns.toString(),
+      _hubSpacing: spacing.round().toString(), _hubOrder: order.join(','),
+      _hubHidden: hidden.join(','),
+    });
+    notifyListeners();
+  }
+
   static const _navigation = 'mobile_navigation_v1';
   MobileNavigation get mobileNavigation => MobileNavigation.parse(
       _initialized ? _box.get(_navigation) : null);
@@ -785,6 +816,11 @@ class SettingsService extends ChangeNotifier {
         _keyAccentColor: style.defaultAccent.toARGB32(),
         _keyLiquidDockTint: 0.0,
         _keyCardRadius: 12.0,
+        _hubLayout: 'theme',
+        _hubColumns: '2',
+        _hubSpacing: '12',
+        _hubOrder: '',
+        _hubHidden: '',
         _navigation: const MobileNavigation().encoded,
         _homeSections: '',
         _homeLayout: HomeLayout.theme.id,

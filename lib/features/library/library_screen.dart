@@ -1,3 +1,4 @@
+import 'library_hub_layout.dart';
 import '../settings/playlist_header_picker.dart';
 import '../shared/collection_hero.dart';
 import '../shared/media_card.dart' show CoverArt;
@@ -401,7 +402,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ),
     ];
 
-    final savedOrder = settings.librarySectionOrder;
+    final layout = LibraryLayout.read(settings.libraryLayoutId);
+    final savedOrder = layout == LibraryLayout.theme
+        ? settings.librarySectionOrder : settings.hubOrder;
     items.sort((a, b) {
       final ia = savedOrder.indexOf(a.id);
       final ib = savedOrder.indexOf(b.id);
@@ -411,6 +414,57 @@ class _LibraryScreenState extends State<LibraryScreen> {
       return ia.compareTo(ib);
     });
 
+    if (layout != LibraryLayout.theme) {
+      final hidden = settings.hubHidden;
+      final ar = Localizations.localeOf(context).languageCode == 'ar';
+      final picker = ar ? 'تخطيط المكتبة' : 'Library layout';
+      void customize() => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => const LibraryLayoutPicker()));
+      String? image(String id) {
+        if (layout == LibraryLayout.minimal) return null;
+        if (id == 'albums' && albumCount > 0) {
+          final art = localLib.getSavedAlbums().first['artworkUrl'];
+          if (art is String) return art;
+        }
+        if (id == 'playlists' && playlistCount > 0) {
+          final playlist = localLib.getLibraries().first;
+          final path = localLib.getLibraryArtwork(playlist.id);
+          if (path != null && path.isNotEmpty) return path;
+          final covers = localLib.getLibraryCovers(playlist.id, limit: 1);
+          if (covers.isNotEmpty) return covers.first;
+        }
+        if (id == 'favourites' && favCount > 0) {
+          return localLib.getFavourites().first.displayImage;
+        }
+        if (id == 'downloads' && downloadCount > 0) {
+          final tracks = settings.getAvailableDownloadedTracks();
+          if (tracks.isNotEmpty) return tracks.first.displayImage;
+        }
+        return null;
+      }
+      final shown = [
+        for (final item in items)
+          if (!hidden.contains(item.id))
+            HubEntry(item.id, item.title, item.subtitle, item.icon, image(item.id)),
+      ];
+      return ListView(
+        padding: EdgeInsets.fromLTRB(16, topPad > 14 ? topPad + 6 : 24, 16,
+            LiquidGlassTheme.scrollBottomClearance(context, base: 24)),
+        children: [
+          Row(children: [
+            Expanded(child: Text(s.library, style: Theme.of(context).textTheme.headlineMedium)),
+            IconButton(tooltip: picker, onPressed: customize,
+                icon: const Icon(Icons.tune_rounded)),
+          ]),
+          const SizedBox(height: 18),
+          if (shown.isEmpty)
+            OutlinedButton(onPressed: customize, child: Text(picker))
+          else
+            HubTiles(layout: layout, entries: shown, open: _openSection,
+                columns: settings.libraryColumns, spacing: settings.librarySpacing),
+        ],
+      );
+    }
     if (settings.uiStyle == AppUiStyle.outlinePop && !_reorderingHub) {
       return _buildOutlineHub(items, topPad, s);
     }
