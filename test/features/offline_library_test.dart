@@ -775,12 +775,19 @@ void main() {
         await settings.saveDownloadedPlaylist(group);
       });
       for (final option in OfflineLayout.values) {
-        await tester.runAsync(() => settings.setOfflineLayout(OfflineLayout.groupsFirst));
+        await tester.runAsync(() => settings.setOfflineLayout(OfflineLayout.groupsFirst, small: false));
         await tester.pumpWidget(app(const HomeDownloadsPage(), dark: dark));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(ValueKey('layout-${option.id}')));
         await tester.pumpAndSettle();
         expect(settings.offlineLayout, OfflineLayout.groupsFirst);
+        final small = option == OfflineLayout.songsFirst;
+        if (small) {
+          await tester.tap(find.text('Compact cards'));
+          await tester.pumpAndSettle();
+          expect(settings.smallOfflineCards, isFalse);
+          expect(tester.getSize(find.byType(MediaCard).first).width, 112);
+        }
         await capture(tester, 'layout-$mode-${option.id}-preview');
         if (option != OfflineLayout.groupsFirst) {
           await tester.runAsync(() async {
@@ -799,10 +806,12 @@ void main() {
           await tester.pumpAndSettle();
         }
         expect(settings.offlineLayout, option);
+        expect(settings.smallOfflineCards, small);
         await tester.pumpWidget(app(const SingleChildScrollView(
             padding: EdgeInsets.symmetric(horizontal: 16),
             child: HomeOfflineSection()), dark: dark));
         await tester.pumpAndSettle();
+        if (small) expect(tester.getSize(find.byType(MediaCard).first).width, 112);
         final groups = find.text(group.name);
         final tracks = find.text(three.title);
         final both = option == OfflineLayout.groupsFirst || option == OfflineLayout.songsFirst;

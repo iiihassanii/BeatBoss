@@ -66,7 +66,8 @@ class _OfflineCards extends ListBase<Widget> {
 }
 
 class HomeOfflineSection extends StatelessWidget {
-  const HomeOfflineSection({super.key, this.preview});
+  const HomeOfflineSection({super.key, this.preview, this.previewSmall});
+  final bool? previewSmall;
   final OfflineLayout? preview;
 
   @override
@@ -114,7 +115,8 @@ class HomeOfflineSection extends StatelessWidget {
     const captionHeight = 205.0 - MediaCard.width - 8.0;
     final scaler = MediaQuery.textScalerOf(context);
     final captionScale = (scaler.scale(13) + scaler.scale(12)) / 25;
-    final shelfHeight = 205.0 +
+    final width = (previewSmall ?? settings.smallOfflineCards) ? 112.0 : MediaCard.width;
+    final shelfHeight = width + 55.0 +
         captionHeight * (captionScale > 1.0 ? captionScale - 1.0 : 0.0);
     final collections = Padding(
             padding: const EdgeInsets.only(top: 26),
@@ -124,11 +126,12 @@ class HomeOfflineSection extends StatelessWidget {
               subtitle: s.playlists,
               onSeeAll: () => DownloadsScreen.openAll(context),
               height: shelfHeight,
-              itemWidth: 150,
+              itemWidth: width,
               children: _OfflineCards(shelf.groups.length, (i) {
                 final group = shelf.groups[i];
                 final songs = shelf.orderedTracks(group);
                 return MediaCard(
+                  cardWidth: width,
                   key: ValueKey('offline-group-${group.id}'),
                   title: group.name,
                   subtitle: s.nSongs(songs.length),
@@ -146,10 +149,11 @@ class HomeOfflineSection extends StatelessWidget {
               subtitle: !groups ? s.downloadedTracks : null,
               onSeeAll: () => DownloadsScreen.openAll(context),
               height: shelfHeight,
-              itemWidth: 150,
+              itemWidth: width,
               children: _OfflineCards(tracks.length, (i) {
                 final track = tracks[i];
                 return MediaCard(
+                  cardWidth: width,
                   key: ValueKey('offline-track-${track.id}'),
                   title: track.title,
                   subtitle: track.artist,

@@ -13,12 +13,13 @@ class HomeDownloadsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
     return _Draft(key: ValueKey(settings.uiStyle), style: settings.uiStyle,
-        saved: settings.offlineLayout);
+        small: settings.smallOfflineCards, saved: settings.offlineLayout);
   }
 }
 
 class _Draft extends StatefulWidget {
-  const _Draft({super.key, required this.style, required this.saved});
+  const _Draft({super.key, required this.style, required this.small, required this.saved});
+  final bool small;
   final AppUiStyle style;
   final OfflineLayout saved;
 
@@ -28,6 +29,7 @@ class _Draft extends StatefulWidget {
 
 class _DraftState extends State<_Draft> {
   late OfflineLayout choice = widget.saved;
+  late bool small = widget.small;
   bool saving = false;
 
   Future<void> apply() async {
@@ -35,7 +37,7 @@ class _DraftState extends State<_Draft> {
     if (saving || settings.uiStyle != widget.style) return;
     setState(() => saving = true);
     try {
-      await settings.setOfflineLayout(choice);
+      await settings.setOfflineLayout(choice, small: small);
       if (mounted && settings.uiStyle == widget.style) Navigator.maybePop(context);
     } finally {
       if (mounted) setState(() => saving = false);
@@ -61,7 +63,14 @@ class _DraftState extends State<_Draft> {
                 onSelected: saving ? null : (_) => setState(() => choice = option),
               ),
           ]),
-          const SizedBox(height: 16),
+          if (choice != OfflineLayout.hidden)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: small,
+              title: Text(ar ? 'بطاقات صغيرة' : 'Compact cards'),
+              onChanged: saving ? null : (value) => setState(() => small = value),
+            ),
+          const SizedBox(height: 8),
           Text(ar ? 'معاينة بمحتوى تجريبي' : 'Preview with sample music',
               style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
@@ -77,7 +86,7 @@ class _DraftState extends State<_Draft> {
                           : 'Neither section will appear on Home.'))
                   : ExcludeFocus(child: IgnorePointer(
                       child: LayoutBuilder(builder: (context, bounds) {
-                        final section = HomeOfflineSection(preview: choice);
+                        final section = HomeOfflineSection(preview: choice, previewSmall: small);
                         final both = choice == OfflineLayout.songsFirst ||
                             choice == OfflineLayout.groupsFirst;
                         if (!both || MediaQuery.textScalerOf(context).scale(16) > 18) {
@@ -86,7 +95,7 @@ class _DraftState extends State<_Draft> {
                         return FittedBox(
                           alignment: AlignmentDirectional.topStart,
                           fit: BoxFit.scaleDown,
-                          child: SizedBox(width: bounds.maxWidth * 1.36, child: section),
+                          child: SizedBox(width: bounds.maxWidth * 1.48, child: section),
                         );
                       }),
                     )),
@@ -99,13 +108,13 @@ class _DraftState extends State<_Draft> {
         Padding(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             TextButton(onPressed: saving ? null :
-                () => setState(() => choice = OfflineLayout.groupsFirst),
+                () => setState(() { choice = OfflineLayout.groupsFirst; small = false; }),
                 child: Text(ar ? 'إعادة ضبط' : 'Reset')),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: accent,
                 foregroundColor: AppTheme.labelAccent(colors.surface, accent),
                 minimumSize: const Size(100, 48)),
-              onPressed: saving || choice == widget.saved ? null : apply,
+              onPressed: saving || (choice == widget.saved && small == widget.small) ? null : apply,
               child: Text(ar ? 'تطبيق' : 'Apply'),
             ),
           ])),

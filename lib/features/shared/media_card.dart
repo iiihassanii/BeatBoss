@@ -79,6 +79,7 @@ class MediaCard extends StatelessWidget {
 
   /// Unsaved settings draft. Live cards use the active theme preference.
   final double? previewRadius;
+  final double? cardWidth;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final GestureTapUpCallback? onSecondaryTapUp;
@@ -93,6 +94,7 @@ class MediaCard extends StatelessWidget {
     this.subtitle,
     this.circle = false,
     this.previewRadius,
+    this.cardWidth,
     this.onTap,
     this.onLongPress,
     this.onSecondaryTapUp,
@@ -165,7 +167,7 @@ class MediaCard extends StatelessWidget {
 
     return RepaintBoundary(
       child: SizedBox(
-        width: width,
+        width: cardWidth ?? width,
         child: GestureDetector(
           onSecondaryTapUp: onSecondaryTapUp,
           child: uiStyle == AppUiStyle.liquid && !circle

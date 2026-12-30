@@ -229,13 +229,18 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const _smallOfflineCards = 'small_offline_cards_v1';
+  bool get smallOfflineCards => _initialized && _box.get(_smallOfflineCards) == true;
   static const _offlineLayout = 'home_offline_layout_v1';
   OfflineLayout get offlineLayout => OfflineLayout.read(
       _initialized ? _box.get(_offlineLayout) : null);
 
-  Future<void> setOfflineLayout(OfflineLayout value) async {
-    if (offlineLayout == value) return;
-    await _box.put(_offlineLayout, value.id);
+  Future<void> setOfflineLayout(OfflineLayout value, {bool? small}) async {
+    if (offlineLayout == value && (small == null || small == smallOfflineCards)) return;
+    await _box.putAll({
+      _offlineLayout: value.id,
+      if (small != null) _smallOfflineCards: small,
+    });
     notifyListeners();
   }
 
@@ -718,6 +723,7 @@ class SettingsService extends ChangeNotifier {
         _keyAccentColor: style.defaultAccent.toARGB32(),
         _keyLiquidDockTint: 0.0,
         _keyCardRadius: 12.0,
+        _smallOfflineCards: false,
         _offlineLayout: OfflineLayout.groupsFirst.id,
         _doubleTapCover: false,
         _extraControls: 'lyrics,queue',
