@@ -240,3 +240,5 @@ Baseline ce43ea0. Thin, Rounded, Dots and Segmented join the existing styles. Th
 ### P07-01 Liquid portrait player
 
 Rollback 1952954. Minimal and Cassette share a sleeve component between the player design selector and the expanded Liquid player. Preserve legacy IDs, keep landscape fallback, and reuse transport and artwork swipe callbacks. Verification pending. Other player implementations, Visualizer and Lyrics Focus remain open.
+
+[bbcf254 Linux checks](https://github.com/iiihassanii/BeatBoss/actions/runs/52716043520) passed 100 focused, 345 full and 37 + 13 render checks. Reviewed eight [390 × 844 portrait screenshots](https://github.com/iiihassanii/BeatBoss/actions/runs/52716043520/artifacts/18225104382). The same artwork and cassette shell render in both views. The selector lacked the live base glow. Share the gradient and check an active switch with system Reduce Motion. The live player uses a test audio service. No device audio certification.

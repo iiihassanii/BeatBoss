@@ -241,6 +241,10 @@ class _PlayerLook extends StatelessWidget {
         color: base,
         child: Stack(fit: StackFit.expand, children: [
           if (sleeve)
+            DecoratedBox(decoration: BoxDecoration(
+              gradient: playerSurfaceGradient(dark, scheme.primary),
+            )),
+          if (sleeve)
             Positioned(
               left: 22, right: 22, top: 104, bottom: 350,
               child: PlayerSleeve(

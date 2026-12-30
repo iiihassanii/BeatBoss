@@ -4,6 +4,15 @@ import 'package:flutter/material.dart';
 
 import '../../../core/models/player_design.dart';
 
+RadialGradient playerSurfaceGradient(bool dark, Color accent) => RadialGradient(
+  center: const Alignment(-.2, -.2),
+  radius: 1.35,
+  colors: [
+    accent.withValues(alpha: dark ? .22 : .14),
+    (dark ? Colors.black : Colors.white).withValues(alpha: .45),
+  ],
+);
+
 /// Shared by the settings card and the expanded player. No audio dependencies.
 class PlayerSleeve extends StatefulWidget {
   const PlayerSleeve({

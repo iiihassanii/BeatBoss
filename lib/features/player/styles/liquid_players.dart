@@ -150,15 +150,7 @@ Widget _liquidArtworkBackdrop({
         Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: const Alignment(-0.2, -0.2),
-                radius: 1.35,
-                colors: [
-                  glowColor.withValues(alpha: isDark ? 0.22 : 0.14),
-                  (isDark ? Colors.black : Colors.white)
-                      .withValues(alpha: 0.45),
-                ],
-              ),
+              gradient: playerSurfaceGradient(isDark, glowColor),
             ),
           ),
         ),

@@ -1537,7 +1537,23 @@ void main() {
       final stopped = phase();
       await t.pump(const Duration(milliseconds: 400));
       expect(phase(), stopped);
-      await t.tap(find.byIcon(CupertinoIcons.play_fill));
+      t.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      player.updateTransport(playing: true);
+      await t.pump();
+      final reduced = phase();
+      await t.pump(const Duration(milliseconds: 600));
+      expect(phase(), reduced);
+      await t.runAsync(() => settings.setPlayerDesign(PlayerDesign.minimal));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 350));
+      expect(sleeveFor(PlayerDesign.minimal), findsOneWidget);
+      expect(player.isPlaying, isTrue);
+      expect(player.currentTrack, same(track));
+      expect(player.positionNotifier.value.inSeconds, 102);
+      expect([player.playPresses, player.nextPresses, player.previousPresses], [0, 0, 0]);
+      await t.tap(find.byIcon(CupertinoIcons.pause_fill));
       expect(player.playPresses, 1);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
