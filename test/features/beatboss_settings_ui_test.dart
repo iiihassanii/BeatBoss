@@ -1223,8 +1223,20 @@ void main() {
               t.element(find.byType(PlayerDesignSettingsPage))).timeout(const Duration(seconds: 5));
         });
         await t.pumpAndSettle();
-        // Allow asynchronous file-backed artwork to reach the painted frame.
-        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        final covers = find.descendant(
+          of: find.byType(SettingsPreviewCover),
+          matching: find.byType(RawImage),
+        );
+        bool ready() => t.widgetList<RawImage>(covers).any(
+          (image) => image.image != null &&
+              (t.getCenter(find.byWidget(image)).dx - size.width / 2).abs() < 4,
+        );
+        for (var i = 0; i < 30 && !ready(); i++) {
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+          await t.pump(const Duration(milliseconds: 30));
+        }
+        expect(ready(), isTrue, reason: 'Active card artwork: ${style.storageId} $mode');
+        await t.pump(const Duration(milliseconds: 400));
         await t.pumpAndSettle();
         await capture(t, 'picker-${style.storageId}-$mode');
         final button = find.text(rtl ? 'محدّد' : 'Selected', skipOffstage: false);

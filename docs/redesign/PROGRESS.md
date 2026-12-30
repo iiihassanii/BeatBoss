@@ -184,3 +184,9 @@ Owner requested four active phases and deferred platform checks to P19. Pre-pass
 - P04 48e0ebe resets design drafts across theme changes and guards save.
 - P05 26ae8f1 applies palettes and RTL action labels. Inspected 28 picker images across seven styles. Some headings appeared as blocks and early frames lacked artwork. Follow up with the bundled fonts and a settled artwork frame.
 - P06 first two collection treatments are isolated for review. Neither is selectable yet. Native checks remain queued for P19.
+
+### P06-01 collection header evidence
+
+[78e8ca1 checks](https://github.com/iiihassanii/BeatBoss/actions/runs/52705106732) passed 82 focused, 327 full tests and 30 + 7 rendering cases. [118 images](https://github.com/iiihassanii/BeatBoss/actions/runs/52705106732/artifacts/18222346118). Inspected all six collection images. The 390 × 844 dark and light fixtures show artwork above the AMOLED title and a heading above the grayscale Monochrome thumbnail. The 320 × 640 high-contrast RTL fixture at 1.4× wraps the Monochrome title without clipping. Play and Shuffle callbacks leave the player untouched. Rollback before candidates: 26ae8f1. Still pending applied route parity and persisted theme choices.
+
+P05 image review found the extra fonts fixed body copy, but four English headings still rendered as blocks and covers were absent before scrolling in some modes. Use the theme title family and require a decoded image on the center card before taking the screenshot. Rollback: 78e8ca1.

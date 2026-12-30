@@ -489,7 +489,12 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
         scrolledUnderElevation: 0,
         centerTitle: true,
         title: Text(rtl ? 'تصميم المشغّل' : 'Player Design',
-            style: arabic.copyWith(color: foreground, fontWeight: FontWeight.w800)),
+            style: arabic.copyWith(
+              fontFamily: Theme.of(context).textTheme.titleLarge?.fontFamily ??
+                  'Google Sans Flex',
+              color: foreground,
+              fontWeight: FontWeight.w800,
+            )),
       ),
       body: DecoratedBox(
         decoration: BoxDecoration(
