@@ -39,6 +39,7 @@ class CollectionHero extends StatelessWidget {
     final soft = treatment == CollectionTreatment.softTouch;
     final cyber = treatment == CollectionTreatment.cyberpunk;
     final raised = treatment == CollectionTreatment.soft3d;
+    final largeRetro = retro && MediaQuery.textScalerOf(context).scale(20) > 24;
     final flat = contrast || MediaQuery.disableAnimationsOf(context);
     final (night, day, bright, deep) = switch (treatment) {
       CollectionTreatment.amoled => (0xff000000, 0xffffffff, 0xff91f9d6, 0xff005d47),
@@ -58,8 +59,10 @@ class CollectionHero extends StatelessWidget {
 
     TextStyle type(double size, FontWeight weight, Color color) => TextStyle(
       fontSize: size,
-      fontFamily: retro || cyber ? 'SpaceMono' : soft ? 'Fraunces' : 'Inter',
-      fontFamilyFallback: const ['PlexArabic'],
+      fontFamily: Directionality.of(context) == TextDirection.rtl
+          ? 'PlexArabic'
+          : retro || cyber ? 'SpaceMono' : soft && size >= 27 ? 'Fraunces' : 'Inter',
+      fontFamilyFallback: const ['Inter', 'PlexArabic'],
       fontWeight: weight,
       color: color,
       height: 1.2,
@@ -131,6 +134,15 @@ class CollectionHero extends StatelessWidget {
                       margin: const EdgeInsetsDirectional.only(start: 4), color: accent),
               ]),
               Divider(color: ink, height: 28),
+              if (largeRetro) ...[
+                heading,
+                const SizedBox(height: 14),
+                Row(children: [
+                  sleeve(72, 4),
+                  const SizedBox(width: 14),
+                  Expanded(child: caption),
+                ]),
+              ] else
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 sleeve(96, 4),
                 const SizedBox(width: 16),

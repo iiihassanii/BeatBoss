@@ -100,6 +100,7 @@ void main() {
       if (Platform.environment.containsKey('BEATBOSS_REVIEW_FONTS')) ...[
         ('Roboto', 'InterVariable.ttf'),
         ('Inter', 'InterVariable.ttf'),
+        ('Fraunces', 'Fraunces-Variable.ttf'),
         ('SpaceMono', 'SpaceMono-Regular.ttf'),
         ('LexendDeca', 'LexendDeca-Regular.ttf'),
         ('PlexArabic', 'PlexArabic-Regular.ttf'),
@@ -258,7 +259,8 @@ void main() {
             w is CustomPaint && w.painter is PlayerDesignDemoCover);
         expect(t.getTopLeft(title).dy < t.getTopLeft(art).dy,
             treatment == CollectionTreatment.monochrome ||
-                treatment == CollectionTreatment.softTouch);
+                treatment == CollectionTreatment.softTouch ||
+                (rtl && treatment == CollectionTreatment.retroAnalog));
         final playButton = find.byWidgetPredicate((w) => w is FilledButton);
         expect(t.getSize(playButton).height, greaterThanOrEqualTo(48));
         final style = t.widget<FilledButton>(playButton).style!;
