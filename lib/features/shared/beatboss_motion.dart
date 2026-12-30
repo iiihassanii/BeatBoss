@@ -29,6 +29,7 @@ class MotionScope extends InheritedWidget {
 }
 
 abstract final class BeatBossMotion {
+  static const lyricLine = Duration(milliseconds: 220);
   static const cover = Duration(milliseconds: 320);
   static const tab = Duration(milliseconds: 180);
   static const press = Duration(milliseconds: 90);

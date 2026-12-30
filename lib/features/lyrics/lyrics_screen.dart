@@ -13,6 +13,7 @@ import '../../core/l10n/app_strings.dart';
 import '../../core/services/local_library_service.dart';
 import '../player/styles/reference_controls.dart';
 import '../queue/queue_screen.dart';
+import '../shared/beatboss_motion.dart';
 import '../settings/settings_screen.dart' show HrirSettingsPage;
 import '../../core/services/addon_service.dart';
 import '../../core/theme/app_theme.dart';
@@ -1011,16 +1012,16 @@ class _LyricRowState extends State<_LyricRow>
     final timed = widget.lyric.hasTimestamp;
     final karaoke = timed && widget.karaoke;
     final activeKaraoke = karaoke && widget.isActive;
-    final noMotion = MediaQuery.disableAnimationsOf(context) ||
-        MediaQuery.accessibleNavigationOf(context);
-    final activeColor = activeKaraoke && !widget.referenceLayout
+    final transition = MotionScope.resolve(context, BeatBossMotion.lyricLine);
+    final highContrast = MediaQuery.highContrastOf(context);
+    final activeColor = activeKaraoke && !widget.referenceLayout && !highContrast
         ? (widget.isDark
             ? Color.lerp(
                 Theme.of(context).colorScheme.primary, Colors.white, 0.35)!
             : Color.lerp(
                 Theme.of(context).colorScheme.primary, Colors.black, .72)!)
         : baseColor;
-    final targetAlpha = !timed
+    final normalAlpha = !timed
         ? 0.88
         : widget.isActive
             ? 1.0
@@ -1032,6 +1033,7 @@ class _LyricRowState extends State<_LyricRow>
                         ? widget.dimOpacity.clamp(.38, .7)
                         : widget.dimOpacity)));
 
+    final targetAlpha = highContrast ? normalAlpha.clamp(.82, 1.0) : normalAlpha;
     final textAlign = widget.centered ? TextAlign.center : TextAlign.start;
 
     // Keep layout fontSize constant across active/inactive states so lines never
@@ -1044,6 +1046,7 @@ class _LyricRowState extends State<_LyricRow>
       fontFamily: uiStyle == AppUiStyle.mornye
           ? 'Google Sans Flex'
           : (uiStyle == AppUiStyle.aurora ? 'LexendDeca' : null),
+      fontFamilyFallback: const ['PlexArabic'],
       color: activeColor.withValues(alpha: targetAlpha),
       fontSize: layoutFontSize,
       fontWeight: widget.referenceLayout
@@ -1056,7 +1059,7 @@ class _LyricRowState extends State<_LyricRow>
           : uiStyle == AppUiStyle.mornye
               ? 1.25
               : 1.4,
-      shadows: glow && widget.isActive
+      shadows: glow && widget.isActive && !highContrast
           ? [
               Shadow(
                   color: ReferenceTheme.mint.withValues(alpha: .65),
@@ -1086,11 +1089,10 @@ class _LyricRowState extends State<_LyricRow>
               style: textStyle,
               activeColor: activeColor,
               dimmedColor:
-                  baseColor.withValues(alpha: activeKaraoke ? 0.58 : 0.42),
+                  baseColor.withValues(alpha: highContrast ? .82 : (activeKaraoke ? .58 : .42)),
             )
           : AnimatedDefaultTextStyle(
-              duration:
-                  noMotion ? Duration.zero : const Duration(milliseconds: 220),
+              duration: transition,
               curve: Curves.easeOutCubic,
               textAlign: textAlign,
               style: textStyle,
@@ -1100,7 +1102,7 @@ class _LyricRowState extends State<_LyricRow>
 
     Widget lineContent;
     if (widget.dualScript && hasOverride) {
-      final origAlpha = (targetAlpha * 0.62).clamp(0.12, 0.72);
+      final origAlpha = highContrast ? .82 : (targetAlpha * 0.62).clamp(0.12, 0.72);
       final origStyle = textStyle.copyWith(
         fontSize: layoutFontSize * 0.84,
         fontWeight: widget.isActive ? FontWeight.w600 : FontWeight.w500,
@@ -1113,12 +1115,11 @@ class _LyricRowState extends State<_LyricRow>
               position: _smoothPosition,
               textAlign: textAlign,
               style: origStyle,
-              activeColor: baseColor.withValues(alpha: 0.74),
-              dimmedColor: baseColor.withValues(alpha: 0.30),
+              activeColor: baseColor.withValues(alpha: highContrast ? 1 : 0.74),
+              dimmedColor: baseColor.withValues(alpha: highContrast ? .82 : 0.30),
             )
           : AnimatedDefaultTextStyle(
-              duration:
-                  noMotion ? Duration.zero : const Duration(milliseconds: 220),
+              duration: transition,
               curve: Curves.easeOutCubic,
               textAlign: textAlign,
               style: origStyle,
@@ -1142,6 +1143,7 @@ class _LyricRowState extends State<_LyricRow>
 
     // Mornye signature: subtle blur on inactive lyrics lines when not hovered
     if (timed &&
+        !highContrast &&
         !widget.karaoke &&
         uiStyle == AppUiStyle.mornye &&
         !widget.isActive &&
@@ -1289,8 +1291,7 @@ class _LyricRowState extends State<_LyricRow>
                     ? Alignment.center
                     : AlignmentDirectional.centerStart.resolve(
                         Directionality.of(context)),
-            duration:
-                noMotion ? Duration.zero : const Duration(milliseconds: 220),
+            duration: transition,
             curve: Curves.easeOutCubic,
             child: Semantics(
               selected: widget.isActive,
