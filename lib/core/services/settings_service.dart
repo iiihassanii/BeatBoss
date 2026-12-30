@@ -1,3 +1,4 @@
+import '../models/mini_player_design.dart';
 import '../models/collection_treatment.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -223,6 +224,18 @@ class SettingsService extends ChangeNotifier {
 
   Future<void> setKaraokeLyrics(bool value) async {
     await _box.put(_keyKaraokeLyrics, value);
+    notifyListeners();
+  }
+
+  static const _keyMiniDesign = 'mini_design_v1';
+
+  MiniPlayerDesign? get miniDesign => _initialized
+      ? MiniPlayerDesign.read(_box.get(_keyMiniDesign))
+      : null;
+
+  Future<void> setMiniDesign(MiniPlayerDesign? design) async {
+    if (miniDesign == design) return;
+    await _box.put(_keyMiniDesign, design?.id ?? 'theme');
     notifyListeners();
   }
 
@@ -673,6 +686,7 @@ class SettingsService extends ChangeNotifier {
         _keyAccentColor: style.defaultAccent.toARGB32(),
         _keyLiquidDockTint: 0.0,
         _keyCardRadius: 12.0,
+        _keyMiniDesign: 'theme',
         _keyMiniPlayerVinyl: true,
         _keyPlayerShowBgArt: true,
         _keyPlayerBgBlur: 50.0,
