@@ -36,6 +36,7 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
   bool _backdropMenuOpen = false;
   Timer? _inactivityTimer;
   bool _visible = false;
+  bool _keepControls = false;
 
   bool get _isDesktop =>
       !kIsWeb &&
@@ -57,7 +58,10 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final visible = TickerMode.of(context);
-    if (_visible == visible) return;
+    final keepControls = MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.accessibleNavigationOf(context);
+    if (_visible == visible && _keepControls == keepControls) return;
+    _keepControls = keepControls;
     _visible = visible;
     if (visible) _chromeVisible = true;
     _resetInactivityTimer();
@@ -65,7 +69,7 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
 
   void _resetInactivityTimer() {
     _inactivityTimer?.cancel();
-    if (!_visible || _backdropMenuOpen) return;
+    if (!_visible || _keepControls || _backdropMenuOpen) return;
     _inactivityTimer = Timer(const Duration(seconds: 5), () {
       if (mounted && _chromeVisible) {
         setState(() => _chromeVisible = false);
@@ -105,6 +109,8 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
   @override
   Widget build(BuildContext context) {
     final mediaSize = MediaQuery.sizeOf(context);
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final fade = reduced ? Duration.zero : const Duration(milliseconds: 220);
     final isCompactLandscape =
         mediaSize.width > mediaSize.height && mediaSize.shortestSide < 700;
     final track =
@@ -127,7 +133,7 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
     return AudioBendDriver(
       source: player.pcmStream,
       sourceKey: track?.id,
-      active: !kIsWeb &&
+      active: !kIsWeb && !reduced &&
           playing &&
           ((!plainBackdrop && usePreset && settings.visualizerBackgroundBend) ||
               (orbStyle && settings.visualizerOrbBend)),
@@ -228,7 +234,7 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
                               // Top Bar (auto-hides after 5s of inactivity)
                               AnimatedOpacity(
                                 opacity: _chromeVisible ? 1.0 : 0.0,
-                                duration: const Duration(milliseconds: 220),
+                                duration: fade,
                                 child: IgnorePointer(
                                   ignoring: !_chromeVisible,
                                   child: Padding(
@@ -237,6 +243,7 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
                                     child: Row(
                                       children: [
                                         IconButton(
+                                          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                                           icon: const Icon(
                                             Icons.keyboard_arrow_down_rounded,
                                             size: 32,
@@ -465,13 +472,18 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
                                               ? bend
                                               : null,
                                       orb: true,
-                                      child: AudioVisualizerView(
-                                        styleOverride: currentStyle,
-                                        motionPreset: _motionPreset,
-                                        showWhenOff: true,
-                                        colors: colors,
-                                        voiceOrbCoverPalette:
-                                            coverForOrb ? artwork : null,
+                                      child: TickerMode(
+                                        enabled: !reduced,
+                                        child: AudioVisualizerView(
+                                          // Freeze the selected style without consuming PCM.
+                                          preview: reduced,
+                                          styleOverride: currentStyle,
+                                          motionPreset: _motionPreset,
+                                          showWhenOff: true,
+                                          colors: colors,
+                                          voiceOrbCoverPalette:
+                                              coverForOrb ? artwork : null,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -482,7 +494,7 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
                               if (_showControls)
                                 AnimatedOpacity(
                                   opacity: _chromeVisible ? 1.0 : 0.0,
-                                  duration: const Duration(milliseconds: 220),
+                                  duration: fade,
                                   child: IgnorePointer(
                                     ignoring: !_chromeVisible,
                                     child: Column(

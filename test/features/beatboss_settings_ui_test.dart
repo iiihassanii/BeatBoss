@@ -2590,6 +2590,57 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('P11 lifecycle fullscreen respects reduced motion and keeps exit accessible',
+      (t) async {
+    const window = MethodChannel('window_manager');
+    messenger.setMockMethodCallHandler(window, (_) async => false);
+    addTearDown(() => messenger.setMockMethodCallHandler(window, null));
+    final reduced = ValueNotifier(false);
+    addTearDown(reduced.dispose);
+    final feed = StreamController<PcmFrame>.broadcast();
+    player.pcmStream = feed.stream;
+    addTearDown(feed.close);
+    await t.runAsync(() async {
+      await settings.hideVisualizerBackdrop();
+      await settings.setVisualizerStyle('particleOrb');
+      await settings.setVisualizerOrbBend(true);
+    });
+    player.currentTrack = song;
+    player.updateTransport(playing: true);
+    await phone(t, ValueListenableBuilder<bool>(
+      valueListenable: reduced,
+      builder: (context, value, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: value),
+        child: child!,
+      ),
+      child: const VisualizerScreen(),
+    ), settle: false);
+    final orb = find.byType(ParticleOrbVisualizer);
+    expect(feed.hasListener, isTrue);
+    expect(t.widget<ParticleOrbVisualizer>(orb).mode, ParticleOrbMode.playing);
+    reduced.value = true;
+    await t.pump();
+    await t.pump(const Duration(seconds: 6));
+    expect(feed.hasListener, isFalse);
+    expect(t.widget<ParticleOrbVisualizer>(orb).mode, ParticleOrbMode.idle);
+    expect(TickerMode.of(t.element(orb)), isFalse);
+    final close = find.byIcon(Icons.keyboard_arrow_down_rounded);
+    expect(close.hitTestable(), findsOneWidget);
+    expect(player.isPlaying, isTrue);
+    expect(player.playPresses, 0);
+    expect(settings.visualizerStyle, 'particleOrb');
+    expect(settings.visualizerOrbBend, isTrue);
+    reduced.value = false;
+    await t.pump();
+    expect(feed.hasListener, isTrue);
+    expect(t.widget<ParticleOrbVisualizer>(orb).mode, ParticleOrbMode.playing);
+    await t.pump(const Duration(seconds: 6));
+    expect(close.hitTestable(), findsNothing);
+    await t.pumpWidget(const SizedBox.shrink());
+    expect(feed.hasListener, isFalse);
+  });
+
+
   testWidgets('Visualizer None removes only the backdrop and persists',
       (t) async {
     t.view.devicePixelRatio = 1;

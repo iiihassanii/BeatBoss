@@ -376,3 +376,23 @@ Rollback ddc25cd. Add four optional Liquid portrait shortcuts, isolated drafts a
 | R05/R10 · P11-04 | 21dee1a · Inactive/paused/resumed PCM listener tests for bars, particleOrb, voiceOrb and pixelWater. | Device energy measurement, remaining effect families |
 
 All five phases remain open. Work is concurrent by owner direction, pending dependencies remain gates. No new test failures in this run. P19 retains native checks, deferred typography and failure review. No main merge or release.
+
+### P07–P11 delivery checklist · base a152782
+
+Owner requested no new images and deferred checks. These boxes track code delivered only. They do not close acceptance gates. Mark commits [skip ci] until verification is requested. No workflow changes.
+
+| Stage | Implemented in this batch | Remaining examples |
+|---|---|---|
+| P07-03 | Hold swipeable artwork for one of four existing shortcuts, or leave off. Try it in Player controls without affecting playback. | Transport arrangement and remaining inline lyrics modes |
+| P08-03/04 | Settings → Start page. Save Home, Library, Search or Settings per theme. AppShell reads the choice at launch. Unknown IDs fall back to Home. | Optional-tab visibility UI and six Home layouts. The resolver supports a visible subset, currently all four are visible. |
+| P09-03 | Local playlist menu → Duplicate playlist. Editable name, independent playlist records and shared audio paths. | Smart lists and library layouts |
+| P10-02 | Expand repeated timestamps in embedded, provider and sidecar LRC parsing. Shift word timing and normalize line endings. | File picker, standalone TXT discovery and editor |
+| P11-04 | Reduce Motion gives a static fullscreen visualizer and persistent controls. Accessible navigation keeps controls visible. | Measurements on native devices and broader performance modes |
+
+- [x] P07 code and draft/live hold tests written.
+- [x] P08 routing and profile tests written.
+- [x] P09 local copy command and Hive regression tests written.
+- [x] P10 parser and repeated lyric timing tests written.
+- [x] P11 reduced motion changes and lifecycle test written.
+- [ ] P19 run formatting, analyzer, new and existing Flutter tests. Check real app launch for all destinations, duplicate dialog and copied playlist, and hardware playback. No captures unless reauthorized.
+- [ ] P19 complete the remaining device, accessibility, Arabic typography and acceptance tasks. All five phases remain open.
