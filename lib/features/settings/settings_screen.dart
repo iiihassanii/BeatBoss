@@ -1,3 +1,4 @@
+import 'player_controls_page.dart';
 import 'package:file_picker/file_picker.dart';
 import '../shared/beatboss_motion.dart';
 import '../shared/cover_frame.dart';
@@ -204,6 +205,13 @@ class SettingsScreen extends StatelessWidget {
                             'App icon',
                             'Choose your Home Screen icon',
                             const _AppIconsSettingsPage()),
+                      if (mobile && (isLiquid || settings.miniDesign != null))
+                        row(
+                            Icons.tune_rounded,
+                            const Color(0xFF5869B0),
+                            'Player controls',
+                            isLiquid ? 'Shortcuts and track swipes' : 'Mini Player swipes',
+                            const PlayerControlsPage()),
                     ],
                   ),
                   const SizedBox(height: 16),
