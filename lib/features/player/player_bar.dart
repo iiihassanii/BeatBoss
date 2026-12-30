@@ -1,3 +1,5 @@
+import '../../core/models/mini_player_design.dart';
+import 'widgets/mini_strip.dart';
 import 'dart:math' as math;
 import 'now_playing_story.dart';
 import 'dart:ui';
@@ -174,6 +176,31 @@ class _PlayerBarState extends State<PlayerBar> {
         widget.avoidBottomInset ? MediaQuery.of(context).viewPadding.bottom : 0.0;
     final uiStyle = context.select<SettingsService, AppUiStyle>((s) => s.uiStyle);
     final barHeight = (isMobile ? 60.0 : 72.0) + bottomInset;
+    final design = context.select<SettingsService, MiniPlayerDesign?>((s) => s.miniDesign);
+    if (isMobile && uiStyle != AppUiStyle.liquid && design != null) {
+      final inset = design == MiniPlayerDesign.classic ? 0.0 : 10.0;
+      return Padding(
+        padding: EdgeInsets.fromLTRB(inset, 2, inset, bottomInset + 4),
+        child: SizedBox(height: 58, child: LiveMiniStrip(
+          design: design, track: track, player: player,
+          open: () {
+            switch (uiStyle) {
+              case AppUiStyle.aurora:
+                showAuroraExpandedPlayer(context);
+                break;
+              case AppUiStyle.monolith:
+                showMonolithExpandedPlayer(context);
+                break;
+              case AppUiStyle.mornye:
+                showMornyeExpandedPlayer(context);
+                break;
+              default:
+                _MobilePlayerBar._showExpandedPlayer(context);
+            }
+          },
+        )),
+      );
+    }
     if (isMobile && uiStyle == AppUiStyle.outlinePop) {
       return SafeArea(
         top: false,
@@ -1140,7 +1167,7 @@ class _MobilePlayerBar extends StatelessWidget {
     );
   }
 
-  void _showExpandedPlayer(BuildContext context) {
+  static void _showExpandedPlayer(BuildContext context) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,

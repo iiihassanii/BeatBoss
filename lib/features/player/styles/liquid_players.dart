@@ -1,3 +1,5 @@
+import '../widgets/mini_strip.dart';
+import '../../../core/models/mini_player_design.dart';
 import '../widgets/focus_panel.dart';
 import '../widgets/player_sleeve.dart';
 import 'dart:math' as math;
@@ -198,6 +200,13 @@ class _LiquidMobileMiniBarState extends State<LiquidMobileMiniBar> {
     final spinVinyl = context.select<SettingsService, bool>(
       (s) => s.miniPlayerVinyl,
     );
+    final mini = context.select<SettingsService, MiniPlayerDesign?>((s) => s.miniDesign);
+    if (mini != null) {
+      return LiveMiniStrip(
+        design: mini, track: track, player: player, narrow: widget.compact,
+        vinyl: spinVinyl, open: () => showLiquidExpandedPlayer(context),
+      );
+    }
     final fg = isDark ? Colors.white : Colors.black;
     final muted = isDark ? Colors.white60 : Colors.black54;
     final accent = Theme.of(context).colorScheme.primary;
