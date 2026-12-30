@@ -1,3 +1,4 @@
+import 'widgets/home_order.dart';
 import '../downloads/downloads_screen.dart';
 import '../../core/models/home_layout.dart';
 import '../../core/services/local_library_service.dart';
@@ -83,6 +84,8 @@ class _HomeScreenState extends State<HomeScreen>
 
     final layout = context.select<SettingsService, HomeLayout>((s) => s.homeLayout);
     if (layout != HomeLayout.theme) {
+      final order = HomeOrder.read(layout,
+          context.select<SettingsService, String>((s) => s.homeSections));
       final dashboard = layout == HomeLayout.dashboard;
       final count = dashboard ? context.watch<LocalLibraryService>().getLibraries().length : 0;
       final downloaded = dashboard
@@ -108,26 +111,27 @@ class _HomeScreenState extends State<HomeScreen>
                   ? LiquidGlassTheme.scrollBottomClearance(context, base: 32) : 32),
             children: [
               feature,
-              if (dashboard || layout == HomeLayout.minimal) const HomeOfflineSection(),
-              if (layout == HomeLayout.bento || dashboard) const HomePlaylistsSection(),
-              gap, picks,
-              if (layout != HomeLayout.bento && !dashboard) const HomePlaylistsSection(),
-              if (layout == HomeLayout.compact) const HomeOfflineSection(),
-              if (c.sourceEnabled) ...[
-                gap, MadeForYouSection(controller: c),
-                for (final shelf in c.because) ...[
-                  gap, TrackShelfSection(shelf: shelf, loading: false),
-                ],
-                if (c.fans case final fans? when !fans.isEmpty) ...[
-                  gap, FansSection(shelf: fans, artist: c.fansArtist),
-                ],
-                gap, ChartsSection(controller: c),
-              ],
-              if (recent.length > 1) ...[gap, RecentlyPlayedSection(recent: recent)],
-              AddonCatalogSection(controller: c),
-              TagSections(controller: c),
-              if (!dashboard && layout != HomeLayout.minimal && layout != HomeLayout.compact)
-                const HomeOfflineSection(),
+              ...order.render({
+                HomeBlock.picks: Column(children: [gap, picks]),
+                HomeBlock.playlists: const HomePlaylistsSection(),
+                HomeBlock.downloads: const HomeOfflineSection(),
+                if (c.sourceEnabled) ...{
+                  HomeBlock.mixes: Column(children: [gap, MadeForYouSection(controller: c)]),
+                  HomeBlock.related: Column(children: [
+                    for (final shelf in c.because) ...[
+                      gap, TrackShelfSection(shelf: shelf, loading: false),
+                    ],
+                    if (c.fans case final fans? when !fans.isEmpty) ...[
+                      gap, FansSection(shelf: fans, artist: c.fansArtist),
+                    ],
+                  ]),
+                  HomeBlock.charts: Column(children: [gap, ChartsSection(controller: c)]),
+                },
+                if (recent.length > 1)
+                  HomeBlock.recent: Column(children: [gap, RecentlyPlayedSection(recent: recent)]),
+                HomeBlock.catalog: AddonCatalogSection(controller: c),
+                HomeBlock.tags: TagSections(controller: c),
+              }),
               if (!c.hasAnyContent && recent.isEmpty && !c.loading)
                 _EmptyState(sourceEnabled: c.sourceEnabled),
             ],

@@ -411,3 +411,10 @@ Owner requested no new images and deferred checks. These boxes track code delive
 - [x] P10-02 Find in lyrics searches original and displayed text, keeping source indices. Edit imported copies only and preserve timestamp and word tags. No adding or deleting lines or timing edits here.
 - [x] P11-02 Register four more audio-driven scenes (Infinity Tunnel, Analog VU, Galaxy, Fluid Motion) alongside existing halo, wave, ribbon, liquid orb, particle orb and bars. Static settings preview, inactive and reduced motion paths. Analog meter is a level display, not a calibrated hardware instrument.
 - [ ] Deferred to P19 by owner. No tests or images. Check performance, fallbacks and screen readers on device before sign-off.
+
+### P07 and P08 delivery · implementation only
+
+- [x] P08-03/04 Mobile Settings → Navigation bar. Six optional dock styles, icon and label sizes, reorder and hide Library/Search. Home and Settings stay available. Startup falls back to Home when hidden. Custom navigation keeps the mini bar separate from the Liquid collapsing dock.
+- [x] P07-03 Player controls → Lyrics on artwork. Hidden, current timed line, three synced lines and full list with timed seek. Focus designs retain their own content.
+- [x] P08-02 Home layout editor now includes nine section groups with visibility, drag reorder, arrow alternatives and sample preview. Applies to the six optional layouts. Fixed top feature and original theme routes remain unchanged.
+- [ ] P19 check compact viewports, player gestures, navigation safe areas, data persistence and live playback. No checks or images run.

@@ -242,9 +242,17 @@ class SettingsService extends ChangeNotifier {
 
   static const _homeLayout = 'home_layout_v1';
   HomeLayout get homeLayout => HomeLayout.read(_initialized ? _box.get(_homeLayout) : null);
-  Future<void> setHomeLayout(HomeLayout layout) async {
-    if (homeLayout == layout) return;
-    await _box.put(_homeLayout, layout.id);
+  static const _homeSections = 'home_sections_v1';
+  String get homeSections {
+    final raw = _initialized ? _box.get(_homeSections) : null;
+    return raw is String ? raw : '';
+  }
+
+  Future<void> setHomeLayout(HomeLayout layout, {String? sections}) async {
+    await _box.putAll({
+      _homeLayout: layout.id,
+      if (sections != null) _homeSections: sections,
+    });
     notifyListeners();
   }
 
@@ -778,6 +786,7 @@ class SettingsService extends ChangeNotifier {
         _keyLiquidDockTint: 0.0,
         _keyCardRadius: 12.0,
         _navigation: const MobileNavigation().encoded,
+        _homeSections: '',
         _homeLayout: HomeLayout.theme.id,
         _startPage: StartPage.home.id,
         _smallOfflineCards: false,
