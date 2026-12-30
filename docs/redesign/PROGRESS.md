@@ -76,3 +76,5 @@ Added regression cases for a 350 × 62 Liquid mini bar (Play, Next, then transpa
 ### P00-03 — offline Home baseline
 
 Inspected all 14 [fixture renders](https://github.com/iiihassanii/BeatBoss/actions/runs/52659153911/artifacts/18203555491) at 76f89dd. All seven current styles show the saved collection with a singular song count separately from the loose track, in both appearances. Mixed-script titles are visible. The English fixture does not establish RTL layout or large-type behavior.
+
+- [35c197d narrow RTL run](https://github.com/iiihassanii/BeatBoss/actions/runs/52660076962) found a 3 logical pixel bottom overflow in MediaCard on all seven styles at 320 × 780 and 140% text. The two Home offline rows used a fixed 205 height. Scale their caption allowance while preserving cover size and default height. Retest both brightnesses. Directionality override is separate from translation. AppStrings.supportedLanguages currently omits Arabic.

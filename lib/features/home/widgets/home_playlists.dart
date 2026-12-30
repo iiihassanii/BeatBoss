@@ -68,6 +68,13 @@ class HomeOfflineSection extends StatelessWidget {
     }
     final shelf = OfflineShelf(available, settings.getDownloadedPlaylists());
     final tracks = shelf.singles;
+    // Keep the square cover and gap fixed. Scale only the space reserved
+    // for MediaCard's two caption lines, including their line spacing.
+    const captionHeight = 205.0 - MediaCard.width - 8.0;
+    final scaler = MediaQuery.textScalerOf(context);
+    final captionScale = (scaler.scale(13) + scaler.scale(12)) / 25;
+    final shelfHeight = 205.0 +
+        captionHeight * (captionScale > 1.0 ? captionScale - 1.0 : 0.0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -79,7 +86,7 @@ class HomeOfflineSection extends StatelessWidget {
               preserveTitleCase: true,
               subtitle: s.playlists,
               onSeeAll: () => DownloadsScreen.openAll(context),
-              height: 205,
+              height: shelfHeight,
               itemWidth: 150,
               children: [
                 for (final group in shelf.groups.take(16))
@@ -104,7 +111,7 @@ class HomeOfflineSection extends StatelessWidget {
               preserveTitleCase: true,
               subtitle: shelf.groups.isEmpty ? s.downloadedTracks : null,
               onSeeAll: () => DownloadsScreen.openAll(context),
-              height: 205,
+              height: shelfHeight,
               itemWidth: 150,
               children: [
                 for (var i = 0; i < tracks.length && i < 16; i++)
