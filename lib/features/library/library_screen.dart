@@ -1,4 +1,5 @@
 import 'library_hub_layout.dart';
+import 'playlist_stats.dart';
 import '../settings/playlist_header_picker.dart';
 import '../shared/collection_hero.dart';
 import '../shared/media_card.dart' show CoverArt;
@@ -74,6 +75,27 @@ class _LibraryScreenState extends State<LibraryScreen> {
   List<Track>? _libraryTracks;
   final _playlistQuery = TextEditingController();
   bool _searchingPlaylist = false;
+  bool _offlinePlaylist = false;
+  final _availability = PlaylistAvailability();
+
+  void _openPlaylistSearch({bool offline = false}) {
+    _playlistQuery.clear();
+    _availability.clear();
+    setState(() {
+      _playlistSort = _PlaylistSort.original;
+      _offlinePlaylist = offline;
+      _searchingPlaylist = true;
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Settings notify when downloads change. Reuse file checks between
+    // keystrokes, but refresh after changes to the library or settings.
+    _availability.clear();
+  }
+
   _PlaylistSort _playlistSort = _PlaylistSort.original;
   bool _isLocalSelected = false;
   bool _reorderingHub = false;
@@ -3064,13 +3086,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 IconButton(
                   tooltip: rtl ? 'بحث في القائمة' : 'Search playlist',
                   icon: const Icon(Icons.search_rounded),
-                  onPressed: () {
-                    _playlistQuery.clear();
-                    setState(() {
-                      _playlistSort = _PlaylistSort.original;
-                      _searchingPlaylist = true;
-                    });
-                  },
+                  onPressed: () => _openPlaylistSearch(),
                 ),
               if (hasTracks)
                 IconButton(
@@ -3189,7 +3205,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                           context,
                                           base: 4))
                               : null,
-                          itemCount: tracks.length + (header == null ? 0 : 1),
+                          itemCount: tracks.length +
+                              (header == null ? 0 : 1) + (local ? 1 : 0),
                           itemBuilder: (context, position) {
                             if (header != null && position == 0) {
                               return Padding(
@@ -3197,7 +3214,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                 child: hero(header),
                               );
                             }
-                            final index = position - (header == null ? 0 : 1);
+                            final offset = position - (header == null ? 0 : 1);
+                            if (local && offset == 0) {
+                              return PlaylistStatsActions(
+                                title: library.name,
+                                tracks: tracks,
+                                settings: settings,
+                                onOffline: () => _openPlaylistSearch(offline: true),
+                              );
+                            }
+                            final index = offset - (local ? 1 : 0);
                             return TrackListTile(
                               track: tracks[index],
                               tracks: tracks,
@@ -3221,11 +3247,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
       bool liquid, ValueChanged<int> onRemove) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final player = context.read<AudioPlayerService>();
+    final settings = context.read<SettingsService>();
     final query = _playlistQuery.text.trim().toLowerCase();
     final words = query.split(RegExp(r'\s+'));
     final rows = source.indexed.where((entry) {
-      if (query.isEmpty) return true;
       final track = entry.$2;
+      if (_offlinePlaylist && !_availability.contains(settings, track)) {
+        return false;
+      }
+      if (query.isEmpty) return true;
       final text = [track.title, track.artist, track.albumTitle ?? '']
           .join(' ').toLowerCase();
       return words.every((word) => text.contains(word));
@@ -3258,7 +3288,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           BackButton(onPressed: () => setState(() => _searchingPlaylist = false)),
           Expanded(child: TextField(
             controller: _playlistQuery,
-            autofocus: true,
+            autofocus: !_offlinePlaylist,
             textInputAction: TextInputAction.search,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
@@ -3277,6 +3307,20 @@ class _LibraryScreenState extends State<LibraryScreen> {
             child: Text(rtl ? 'عدد الأغاني: ${rows.length}'
                 : AppStrings.of(context).nSongs(rows.length)),
           )),
+          if (!kIsWeb)
+            IconButton(
+              tooltip: _offlinePlaylist
+                  ? (rtl ? 'عرض كل الأغاني' : 'Show all tracks')
+                  : (rtl ? 'المتاحة دون إنترنت فقط' : 'Offline only'),
+              isSelected: _offlinePlaylist,
+              selectedIcon: Icon(Icons.offline_pin_rounded,
+                  color: Theme.of(context).colorScheme.primary),
+              icon: const Icon(Icons.offline_pin_outlined),
+              onPressed: () => setState(() {
+                _availability.clear();
+                _offlinePlaylist = !_offlinePlaylist;
+              }),
+            ),
           Flexible(child: PopupMenuButton<_PlaylistSort>(
             tooltip: rtl ? 'ترتيب النتائج' : 'Sort results',
             initialValue: _playlistSort,
@@ -3301,9 +3345,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
           )),
         ]),
         Expanded(child: matches.isEmpty
-            ? Center(child: Text(rtl ? 'لا توجد نتائج' : 'No matching songs'))
+            ? Center(child: Text(_offlinePlaylist
+                ? (rtl ? 'لا توجد أغانٍ مطابقة متاحة دون إنترنت'
+                    : 'No matching tracks available offline')
+                : (rtl ? 'لا توجد نتائج' : 'No matching songs')))
             : ListView.builder(
-                key: ValueKey((query, _playlistSort)),
+                key: ValueKey((query, _playlistSort, _offlinePlaylist)),
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: liquid && widget.openLocalPlaylistId == null
                     ? EdgeInsets.only(bottom: LiquidGlassTheme.scrollBottomClearance(
