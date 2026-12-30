@@ -277,6 +277,16 @@ void main() {
           expect(tester.getSize(find.byType(Scaffold)), size);
           if (rtlLarge) {
             final context = tester.element(find.byType(HomeOfflineSection));
+            final scroll = Scrollable.of(context).position;
+            scroll.jumpTo(scroll.maxScrollExtent);
+            await tester.pumpAndSettle();
+            await capture(tester, 'tracks-${style.name}-$mode');
+            expect(tester.getBottomLeft(find.text(three.title)).dy,
+                lessThanOrEqualTo(size.height));
+            expect(tester.getBottomLeft(find.text('Downloaded Tracks')).dy,
+                lessThanOrEqualTo(tester.getTopLeft(find.text('See all').last).dy));
+            scroll.jumpTo(0);
+            await tester.pumpAndSettle();
             expect(Directionality.of(context), TextDirection.rtl);
             expect(MediaQuery.textScalerOf(context).scale(10), closeTo(14, 0.01));
           }

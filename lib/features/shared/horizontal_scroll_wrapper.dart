@@ -98,44 +98,54 @@ class _HorizontalScrollWrapperState extends State<HorizontalScrollWrapper> {
       builder: (context, constraints) {
         final isDesktop = MediaQuery.of(context).size.width > 600;
 
+        final heading = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              widget.title,
+              style: widget.titleStyle ?? const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+            ),
+            if (widget.subtitle != null)
+              Text(
+                widget.subtitle!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+          ],
+        );
+        final wrapActions = !isDesktop &&
+            widget.trailing != null &&
+            MediaQuery.textScalerOf(context).scale(20) > 24;
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.title,
-                        style: widget.titleStyle ?? const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-                      ),
-                      if (widget.subtitle != null)
-                        Text(
-                          widget.subtitle!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                if (isDesktop && _showLeft) _buildButton(Icons.chevron_left, () => _scroll(false)),
-                if (isDesktop && _showLeft && _showRight) const SizedBox(width: 8),
-                if (isDesktop && _showRight) _buildButton(Icons.chevron_right, () => _scroll(true)),
-                if (widget.trailing != null) ...[
-                  if (isDesktop && (_showLeft || _showRight)) const SizedBox(width: 8),
-                  widget.trailing!,
+            if (wrapActions)
+              OverflowBar(
+                alignment: MainAxisAlignment.spaceBetween,
+                spacing: 8,
+                children: [heading, widget.trailing!],
+              )
+            else
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(child: heading),
+                  if (isDesktop && _showLeft) _buildButton(Icons.chevron_left, () => _scroll(false)),
+                  if (isDesktop && _showLeft && _showRight) const SizedBox(width: 8),
+                  if (isDesktop && _showRight) _buildButton(Icons.chevron_right, () => _scroll(true)),
+                  if (widget.trailing != null) ...[
+                    if (isDesktop && (_showLeft || _showRight)) const SizedBox(width: 8),
+                    widget.trailing!,
+                  ],
+                  if (isDesktop && (_showLeft || _showRight || widget.trailing != null))
+                    const SizedBox(width: 14),
                 ],
-                if (isDesktop && (_showLeft || _showRight || widget.trailing != null))
-                  const SizedBox(width: 14),
-              ],
-            ),
+              ),
             const SizedBox(height: 15),
             SizedBox(
               height: widget.listHeight,
