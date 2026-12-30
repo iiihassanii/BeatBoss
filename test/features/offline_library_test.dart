@@ -17,6 +17,9 @@ import 'package:beatboss/features/shared/quick_pick_tile.dart';
 import 'package:beatboss/features/shared/cover_frame.dart';
 import 'package:beatboss/features/shared/media_card.dart';
 import 'package:beatboss/features/settings/cover_choices.dart';
+import 'package:beatboss/features/settings/lyrics_appearance_page.dart';
+import 'package:beatboss/features/lyrics/lyrics_screen.dart' show LyricsSample;
+import 'package:beatboss/features/shared/beatboss_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -173,7 +176,7 @@ void main() {
             theme: dark
                 ? AppTheme.buildDarkTheme(uiStyle: settings.uiStyle, fontFamily: reviewFamily())
                 : AppTheme.buildLightTheme(uiStyle: settings.uiStyle, fontFamily: reviewFamily()),
-            home: Scaffold(
+            home: content is MotionScope ? content : Scaffold(
               appBar: AppBar(
                   title:
                       Text(content is DownloadsScreen ? 'Downloads' : 'Home')),
@@ -257,6 +260,65 @@ void main() {
   });
 
   for (final style in AppUiStyle.values) {
+    testWidgets('P04 lyric sample in ${style.storageId}', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.runAsync(() => settings.setUiStyle(style));
+      for (final mode in ['dark', 'light', 'rtl']) {
+        final rtl = mode == 'rtl';
+        final dark = mode != 'light';
+        tester.view.physicalSize =
+            rtl ? const Size(320, 640) : const Size(390, 780);
+        await tester.runAsync(() async {
+          await settings.setTheme(dark ? 'dark' : 'light');
+          await settings.setKaraokeLyrics(false);
+        });
+        await tester.pumpWidget(app(
+          MotionScope(
+            style: style,
+            child: Builder(builder: (context) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                highContrast: rtl,
+                disableAnimations: rtl,
+              ),
+              child: LyricsAppearancePage(key: ValueKey(mode)),
+            )),
+          ),
+          dark: dark,
+          rtlLarge: rtl,
+        ));
+        await tester.pumpAndSettle();
+        final rows = find.descendant(
+          of: find.byType(LyricsSample),
+          matching: find.byType(AnimatedDefaultTextStyle),
+        );
+        final inactive = tester.widget<AnimatedDefaultTextStyle>(rows.last);
+        expect(inactive.duration, rtl
+            ? Duration.zero
+            : BeatBossMotion.lyricLine * MotionScope.tempo(style));
+        if (rtl) {
+          expect(inactive.style.color!.a, greaterThanOrEqualTo(.81));
+          expect(find.descendant(
+            of: find.byType(LyricsSample),
+            matching: find.byType(ImageFiltered),
+          ), findsNothing);
+        }
+        await capture(tester, 'lyrics-${style.storageId}-$mode');
+        final second = find.text(rtl ? 'والليل يغنّي معانا' : 'Take me home');
+        await tester.ensureVisible(second);
+        await tester.pumpAndSettle();
+        await tester.tap(second);
+        await tester.pumpAndSettle();
+        final active = tester.widget<AnimatedDefaultTextStyle>(rows.last);
+        expect(active.style.color!.a, 1.0);
+        expect(settings.karaokeLyrics, isFalse);
+        expect(settings.lyricsDimOpacity, LyricsDefaults.dim);
+        expect(player.queued, isNull);
+        expect(tester.takeException(), isNull);
+      }
+    });
+
     testWidgets('P04 cover draft and saved card in ${style.storageId}',
         (tester) async {
       tester.view.devicePixelRatio = 1;

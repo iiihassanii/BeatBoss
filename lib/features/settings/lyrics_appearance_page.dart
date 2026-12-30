@@ -79,7 +79,7 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(
-                    style == AppUiStyle.monolith ? 0 : 20),
+                    style.defaultCoverRadius),
                 child: LyricsSample(
                   size: size,
                   opacity: opacity,
@@ -91,7 +91,9 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
               Text(
                 rtl ? 'اضغط على سطر لتجربته' : 'Tap a line to highlight it',
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontFamilyFallback: const ['PlexArabic'],
+                ),
               ),
               const SizedBox(height: 24),
               Text('${s.lyricsTextSize} · ${size.round()} pt'),
@@ -119,7 +121,8 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
                 onChanged: (v) => setState(() => centered = v),
               ),
               SwitchListTile.adaptive(
-                title: Text(rtl ? 'كاريوكي' : 'Karaoke'),
+                title: Text(rtl ? 'كاريوكي' : 'Karaoke',
+                    style: const TextStyle(fontFamilyFallback: ['PlexArabic'])),
                 value: karaoke,
                 onChanged: (v) => setState(() => karaoke = v),
               ),
