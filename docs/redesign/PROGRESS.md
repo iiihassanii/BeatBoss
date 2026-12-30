@@ -27,6 +27,19 @@ Development branch: redesign/ios-integration. Base: reflect-ios-intel at 5380b57
 
 [Branch checks](https://github.com/iiihassanii/BeatBoss/actions/workflows/redesign-checks.yml). Inspect results at the exact candidate SHA before signing off. No simulator, physical iOS or Android results yet.
 
+
+## P19 deferred verification register — 2026-12-30
+
+The owner moved pending checks to final verification and authorized three concurrent implementation phases. Continue independent implementation. Deferred checks are open, never implicit passes. Recheck against the final candidate. Main and publishing require separate approval.
+
+| Final task | Source | Acceptance evidence still needed |
+| --- | --- | --- |
+| P19-01 | P00-03/04, P03, P04 | Current macOS simulator build, real navigation and overlays, light/dark and RTL, Arabic strings, text scaling, VoiceOver and preview/applied screen pairs. Both earlier macOS attempts ran zero steps |
+| P19-02 | P00-01, P02 | Identify installed IPA and source, upgrade a backed-up copy twice, interrupt and resume, compare ordered IDs, media, downloads and plugin scopes, rehearse downgrade |
+| P19-02 | P01-01/02/03/04 | Physical T07/T08/T12/T16 with actual output, lock-screen metadata, route changes, timers, gapless transitions and glass taps. Reassess upstream candidate 9ceebed against final audio ownership |
+| P19-02 | Cross-platform | Android build, audio and data smoke, privacy and resource regression |
+| P19-03/04 | Release | Resolve or explicitly document failures, rollback rehearsal, evidence pack, explicit owner approval |
+
 ## P05-01 / P05-02 review checkpoint
 
 The P01 native gate is open. The UI work is provisional. Do not treat this branch as a validated iOS build. Pending checks include T07, T08, T12 and T16, a simulator build, and physical-device audio. Last pre-pass rollback point is 1f1a4e6.
@@ -113,3 +126,23 @@ Advanced settings → Display & player → Card Corner Radius. The card_radius d
 - [b7edfc5](https://github.com/iiihassanii/BeatBoss/actions/runs/52684667360) exceeded the usual focused test duration. Replace blocking flush in the widget test with bounded real I/O turns and widget pumps, then assert the applied radius. P04 is the phase label. These are cover tests, not the T04 transport matrix.
 
 - [0def9e4](https://github.com/iiihassanii/BeatBoss/actions/runs/52685039088) also stalled during the focused step. Separate simulated widget-clock changes to the radius from actual Hive I/O. Only the T02 disk test establishes persistence. The P04 widget test verifies selection, cancellation and rendered state.
+
+- [7157e87 checks](https://github.com/iiihassanii/BeatBoss/actions/runs/52685457672) passed 57 focused, 303 full and 21 render cases. Reviewed 21 [cover captures](https://github.com/iiihassanii/BeatBoss/actions/runs/52685457672/artifacts/18212938163). RTL titles showed missing glyphs on all seven styles despite green structural tests. Retest with the same Arabic fallback used by QuickPickTile. Narrow actions and transparency also need review.
+
+### P04-01 — current visual setting inventory
+
+This register covers the existing appearance_v1 keys plus the active style. Test coverage here is scoped to the stated component. Add new settings when their production consumer is implemented.
+
+| Stored keys | Production surface | Preview status |
+| --- | --- | --- |
+| ui_style, accent_color | ThemeData, shell and QuickPickTile | AppearanceGallery uses the candidate style and saved accent. Full route equivalence pending |
+| card_radius | MediaCard → CoverFrame | CoverChoices draft, reset, cancel and apply. Circle portraits intentionally ignore radius |
+| lyrics_font_size, lyrics_dim_opacity, lyrics_centered, karaoke_lyrics | Lyric rows | LyricsAppearancePage → LyricsSample. Full player and RTL parity pending |
+| player_design, player_show_bg_art, player_bg_blur, player_art_radius, player_art_shadow | Now Playing and cover | Verify each layout, background and cover against applied state |
+| seekbar_style, seekbar_height, wavy_amplitude | Player progress control | Verify inert samples and real scrub behavior separately |
+| mini_player_vinyl, liquid_dock_tint | Mini player and dock | T16 tests taps, not preview parity |
+| visualizer_style, previous_visualizer_style | Visualizer and previous selection | Confirm all variants. Previous selection is internal state |
+| visualizer_artwork_gradient, visualizer_color_strength, visualizer_backdrop_style, visualizer_plain_backdrop, visualizer_cover_palette | Visualizer colors and background | Verify fixture colors against the renderer |
+| liquid_voice_orb_cover_palette, visualizer_background_bend, visualizer_orb_bend | Orb and background rendering | Verify motion samples with reduced motion and power policy |
+
+P03 and P04 remain partial. No device or golden approval inferred from Flutter widget renders.

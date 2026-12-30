@@ -42,6 +42,7 @@ class _CoverChoicesState extends State<CoverChoices> {
     final colors = Theme.of(context).colorScheme;
     return AlertDialog(
       scrollable: true,
+      backgroundColor: colors.surface.withValues(alpha: 1),
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
       title: Text(s.cardCornerRadius),
@@ -97,11 +98,13 @@ class _CoverChoicesState extends State<CoverChoices> {
             ),
         ],
       ),
+      actionsPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       actions: [
-        TextButton(
+        IconButton(
           key: const ValueKey('cover-reset'),
+          tooltip: s.reset,
           onPressed: choice == 12 ? null : () => setState(() => choice = 12),
-          child: Text(s.reset),
+          icon: const Icon(Icons.restart_alt_rounded),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context),
