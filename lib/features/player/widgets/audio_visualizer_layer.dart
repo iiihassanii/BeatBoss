@@ -193,8 +193,7 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
     return _orbLevels!;
   }
 
-  void _ensureListening() {
-    if (kIsWeb || _pcmSub != null) return;
+  void _syncController({required bool playing}) {
     _controller ??= ReactiveAudioController(
       format: const AudioFormat(
         encoding: AudioEncoding.float32,
@@ -202,7 +201,11 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
       ),
       sampleRate: 48000,
     );
-    if (widget.preview) return;
+    if (!playing) {
+      _stopListening();
+      return;
+    }
+    if (_pcmSub != null) return;
     final player = context.read<AudioPlayerService>();
     _pcmSub = player.pcmStream.listen(
       _onPcmFrame,
@@ -278,7 +281,6 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
       _orbLevels = null;
       return SizedBox(height: widget.height, width: double.infinity);
     }
-    if (widget.preview && _pcmSub != null) _stopListening();
     var styleId = widget.styleOverride ??
         context.select<SettingsService, String>((s) => s.visualizerStyle);
     if (styleId == 'off') {
@@ -325,10 +327,13 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
           p.currentTrack?.id,
         ),
       );
+      // Keep the idle/buffering artwork without decoding audio it discards.
+      final levels = mode == ParticleOrbMode.playing
+          ? _levelsFrom(context.read<AudioPlayerService>().pcmStream)
+          : const Stream<double>.empty();
       final orb = styleId == 'voiceOrb'
           ? LiquidVoiceOrb(
-              levels: widget.preview ? const Stream<double>.empty()
-                  : _levelsFrom(context.read<AudioPlayerService>().pcmStream),
+              levels: levels,
               mode: mode,
               motionPreset: widget.motionPreset,
               sourceKey: trackId,
@@ -336,8 +341,7 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
             )
           : ParticleOrbVisualizer(
               lightSurface: widget.lightSurface,
-              levels: widget.preview ? const Stream<double>.empty()
-                  : _levelsFrom(context.read<AudioPlayerService>().pcmStream),
+              levels: levels,
               mode: mode,
               colors: colors,
               motionPreset: widget.motionPreset,
@@ -348,7 +352,10 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
           : SizedBox(height: widget.height, width: double.infinity, child: orb);
     }
 
-    _ensureListening();
+    final playing = !widget.preview && context.select<AudioPlayerService, bool>(
+      (p) => p.isPlaying && !p.isBuffering,
+    );
+    _syncController(playing: playing);
     final ctrl = _controller!;
     final box = LayoutBuilder(
       builder: (context, constraints) {

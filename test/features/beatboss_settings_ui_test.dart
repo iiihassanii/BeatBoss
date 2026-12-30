@@ -464,10 +464,37 @@ void main() {
     });
   }
 
+  for (final style in ['bars', 'particleOrb', 'voiceOrb', 'pixelWater']) {
+    testWidgets('P11 lifecycle $style only consumes PCM while playing', (t) async {
+      final feed = StreamController<PcmFrame>.broadcast();
+      player.pcmStream = feed.stream;
+      addTearDown(feed.close);
+      player.currentTrack = song;
+      player.updateTransport(playing: false);
+      await phone(t, AudioVisualizerView(styleOverride: style, height: 100),
+          settle: false);
+      expect(feed.hasListener, isFalse);
+      for (final (playing, buffering) in [
+        (true, false),
+        (true, true),
+        (false, true),
+        (false, false),
+        (true, false),
+      ]) {
+        player.updateTransport(playing: playing, buffering: buffering);
+        await t.pump();
+        expect(feed.hasListener, playing && !buffering);
+      }
+      await t.pumpWidget(const SizedBox());
+      expect(feed.hasListener, isFalse);
+    });
+  }
+
   testWidgets('P11 lifecycle releases PCM under muted routes and resumes', (t) async {
     final feed = StreamController<PcmFrame>.broadcast();
     player.pcmStream = feed.stream;
     addTearDown(feed.close);
+    player.updateTransport(playing: true);
     final visible = ValueNotifier(true);
     addTearDown(visible.dispose);
     await phone(t, ValueListenableBuilder<bool>(

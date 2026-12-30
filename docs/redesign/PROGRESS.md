@@ -336,3 +336,12 @@ Rollback ddc25cd. Add four optional Liquid portrait shortcuts, isolated drafts a
 - P10-02 Ordinary player update preserves selection. Replacement lyrics clear stale indices and tapping the new line seeks correctly across seven styles.
 - P11-04 Broadcast PCM listener follows disabled/enabled ticker cycles and releases on disposal. Paused preview still draws. No battery or physical-device measurements.
 - Partial tasks only. iOS hardware, remaining layouts, P19 typography and other deferred gates are open. No merge or publication.
+
+### P07–P11 next batch · rollback 39b193d
+
+- P08-02/04 Add per-style Home download shelves: either order, one shelf or neither. Preview uses the same HomeOfflineSection with inert samples. Test Apply, persistence, ordering, and retention of files.
+- P07-03 Make the mobile controls page discoverable from Settings search, including Arabic terms.
+- P09-03/04 Move playlists without duplicates and remove emptied folder rows.
+- P10-02 Invalidate cached line and word overlays on same-size lyric replacements. Ignore stale asynchronous results.
+- P11-04 Release audio frame subscriptions on pause and buffering while retaining idle artwork.
+- Verification pending. No phase completion or publication.
