@@ -435,6 +435,28 @@ void main() {
     return poster;
   }
 
+  test('P11 legacy IDs survive reload and temporary Particle Orb override', () async {
+    const legacy = {
+      'off', 'particleOrb', 'voiceOrb', 'pixelWater', 'bars', 'upwardBars',
+      'mirrorSpectrum', 'capsuleBars', 'dotSpectrum', 'wave', 'ribbon',
+      'minimalLine', 'orb', 'liquidOrb', 'halo', 'pulseRings', 'voiceBloom',
+    };
+    final ids = AudioVisualizerView.styles.map((style) => style.id);
+    expect(ids.toSet(), containsAll(legacy));
+    expect(ids.toSet().length, ids.length);
+    for (final id in legacy) {
+      await settings.setVisualizerStyle(id);
+      if (id != 'particleOrb') {
+        await settings.setUseParticleOrb(true);
+        await settings.reloadFromStorage();
+        expect(settings.visualizerStyle, 'particleOrb');
+        await settings.setUseParticleOrb(false);
+      }
+      await settings.reloadFromStorage();
+      expect(settings.visualizerStyle, id, reason: id);
+    }
+  });
+
   for (final style in AppUiStyle.values.where((s) => s != AppUiStyle.liquid)) {
     for (final mode in ['dark', 'light']) {
       testWidgets('P07 controls render ${style.name} $mode', (t) async {

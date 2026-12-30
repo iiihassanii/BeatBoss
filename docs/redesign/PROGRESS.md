@@ -284,3 +284,12 @@ Rollback ddc25cd. Add four optional Liquid portrait shortcuts, isolated drafts a
 ### P07-03 and P07-04 verification
 
 [fedc5b8 Linux checks](https://github.com/iiihassanii/BeatBoss/actions/runs/52754470949) passed 113 focused, 358 full tests and 37 + 21 rendering cases. Analyzer warnings and infos nonfatal. [251 images](https://github.com/iiihassanii/BeatBoss/actions/runs/52754470949/artifacts/18242653163). Reviewed four 390 × 844 Settings and Liquid portrait captures in light and dark. Artwork loaded and Queue, Lyrics, Sleep timer, Audio info matched in both rows. Verified Settings Apply, profile reload, discarded Reset, hidden extras with play and close available, simulated reverse swipe, and reverse/off mini transport behavior. Hardware audio, other layouts, transport ordering, vertical and long-press customization remain pending. Scope of shortcut order is Liquid portrait. Horizontal policy covers its swipeable art and optional mini strips. No release or phase sign-off.
+
+### P07–P11 parallel work · rollback f786d31
+
+- P07-03/04 Extend shortcut order and visibility to the other six portrait players. Keep library/output or favourite actions in the same preview component. Apply swipe preference only to supported decks and optional minis.
+- P08-04 Check Home queue beyond 16 cards and partial groups with explicit single downloads.
+- P09-04 Check folder and track identity across a temporary Hive restart.
+- P10-04 Exercise explicit zero timestamps vs untimed lyrics and selection without seeking across existing styles. Arabic typography deferred.
+- P11-01 Inventory AudioVisualizerView.styles in the legacy-ID test (16 effects plus off). Check reload and Particle Orb restore. Standalone VisualizerScreen currently resolves off to orb; no change to fullscreen policy here.
+- Independent regression checks ahead of handoff. CI and visual review pending. No phase closure.
