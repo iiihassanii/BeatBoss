@@ -1,3 +1,6 @@
+import 'package:beatboss/core/models/player_controls.dart';
+import 'package:beatboss/features/settings/player_controls_page.dart';
+import 'package:beatboss/features/player/widgets/player_shortcuts.dart';
 import 'package:beatboss/core/models/mini_player_design.dart';
 import 'package:beatboss/features/player/player_bar.dart' show PlayerBar;
 import 'package:beatboss/features/player/widgets/mini_strip.dart';
@@ -418,6 +421,108 @@ void main() {
       }
     });
     return poster;
+  }
+
+  test('P07 controls persist ordering and hidden state by theme', () async {
+    expect(ExtraControl.read('queue,unknown,queue,timer'),
+        [ExtraControl.queue, ExtraControl.timer]);
+    expect(ExtraControl.read('future'), ExtraControl.defaults);
+    expect(TrackSwipe.read('future'), TrackSwipe.standard);
+    await settings.setPlayerControls([ExtraControl.stats, ExtraControl.timer], TrackSwipe.reverse);
+    await settings.setUiStyle(AppUiStyle.aurora);
+    expect(settings.extraControls, ExtraControl.defaults);
+    expect(settings.trackSwipe, TrackSwipe.standard);
+    await settings.setPlayerControls([], TrackSwipe.off);
+    await settings.reloadFromStorage();
+    expect(settings.extraControls, isEmpty);
+    await settings.setUiStyle(AppUiStyle.liquid);
+    expect(settings.extraControls, [ExtraControl.stats, ExtraControl.timer]);
+    expect(settings.trackSwipe, TrackSwipe.reverse);
+    await settings.setUiStyle(AppUiStyle.aurora);
+    expect(settings.extraControls, isEmpty);
+    expect(settings.trackSwipe, TrackSwipe.off);
+  });
+
+  testWidgets('P07 controls mini gestures reverse and disable', (t) async {
+    player.currentTrack = song;
+    player.updateTransport(playing: false);
+    await t.runAsync(() async {
+      await settings.setMiniDesign(MiniPlayerDesign.compact);
+      await settings.setPlayerControls([], TrackSwipe.reverse);
+    });
+    await phone(t, Center(child: SizedBox(height: 58, child:
+        LiquidMobileMiniBar(track: song, player: player, isDark: true))));
+    final strip = find.byType(MiniStrip);
+    await t.fling(strip, const Offset(-130, 0), 900);
+    await t.pumpAndSettle();
+    expect(player.previousPresses, 1);
+    await t.runAsync(() => settings.setPlayerControls([], TrackSwipe.off));
+    await t.pumpAndSettle();
+    await t.fling(strip, const Offset(-130, 0), 900);
+    await t.pumpAndSettle();
+    expect([player.previousPresses, player.nextPresses], [1, 0]);
+    await t.tap(find.byTooltip('Play'));
+    expect(player.playPresses, 1);
+  });
+
+  for (final mode in ['dark', 'light']) {
+    testWidgets('P07 controls render $mode', (t) async {
+      final poster = await renderVinylFixture(t);
+      player.currentTrack = song.copyWith(albumCover: poster.path);
+      player.updateTransport(playing: false);
+      await t.runAsync(() async {
+        await settings.setTheme(mode);
+        await settings.setUseDynamicPlayerColors(false);
+        await settings.setVisualizerArtworkGradient(false);
+      });
+      await phone(t, const PlayerControlsPage());
+      await t.tap(find.text('Reverse'));
+      await t.pumpAndSettle();
+      await t.fling(find.byType(ArtworkSwipeDeck), const Offset(-170, 0), 900);
+      await t.pumpAndSettle();
+      await t.pump(const Duration(milliseconds: 150));
+      await t.pumpAndSettle();
+      expect(find.text('Previous track'), findsOneWidget);
+      expect([player.previousPresses, player.nextPresses], [0, 0]);
+      for (final id in ['timer', 'stats']) {
+        final box = find.descendant(of: find.byKey(ValueKey('edit-$id')),
+            matching: find.byType(Checkbox));
+        await t.ensureVisible(box);
+        await t.pumpAndSettle();
+        await t.tap(box);
+        await t.pumpAndSettle();
+      }
+      await t.tap(find.byTooltip('Move Queue up'));
+      await t.pumpAndSettle();
+      final expected = [ExtraControl.queue, ExtraControl.lyrics,
+          ExtraControl.timer, ExtraControl.stats];
+      expect(t.widget<PlayerShortcuts>(find.byType(PlayerShortcuts)).items, expected);
+      expect(settings.extraControls, ExtraControl.defaults);
+      await capture(t, 'controls-$mode-preview');
+      await t.tap(find.text('Reset'));
+      await t.pumpAndSettle();
+      expect(t.widget<PlayerShortcuts>(find.byType(PlayerShortcuts)).items, ExtraControl.defaults);
+      await t.runAsync(() => settings.setPlayerControls(expected, TrackSwipe.reverse));
+      await phone(t, Builder(builder: (ctx) => TextButton(
+        onPressed: () => showLiquidExpandedPlayer(ctx), child: const Text('Open controls'))));
+      await t.tap(find.text('Open controls'));
+      await t.pumpAndSettle();
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+      await t.pump(const Duration(milliseconds: 500));
+      await t.pumpAndSettle();
+      expect(t.widget<PlayerShortcuts>(find.byType(PlayerShortcuts)).items, expected);
+      expect(t.getCenter(find.byTooltip('Queue')).dx, lessThan(t.getCenter(find.byTooltip('Lyrics')).dx));
+      await capture(t, 'controls-$mode-live');
+      await t.runAsync(() => settings.setPlayerControls([], TrackSwipe.off));
+      await t.pumpAndSettle();
+      expect(find.byIcon(Icons.lyrics_outlined), findsNothing);
+      expect(find.byIcon(Icons.queue_music), findsNothing);
+      expect(find.byIcon(CupertinoIcons.play_fill), findsOneWidget);
+      expect(player.positionNotifier.value.inSeconds, 102);
+      await t.tap(find.bySemanticsLabel('Close Now Playing'));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    });
   }
 
   test('P07 mini isolated profiles survive reload and reset', () async {
