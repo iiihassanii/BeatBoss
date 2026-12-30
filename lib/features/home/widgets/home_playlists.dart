@@ -1,3 +1,4 @@
+import '../../../core/models/offline_layout.dart';
 import 'dart:collection';
 
 import 'package:flutter/material.dart';
@@ -65,17 +66,34 @@ class _OfflineCards extends ListBase<Widget> {
 }
 
 class HomeOfflineSection extends StatelessWidget {
-  const HomeOfflineSection({super.key});
+  const HomeOfflineSection({super.key, this.preview});
+  final OfflineLayout? preview;
 
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
-    final available = settings.getAvailableDownloadedTracks();
+    final layout = preview ?? settings.offlineLayout;
+    if (layout == OfflineLayout.hidden) return const SizedBox.shrink();
+    final available = preview == null ? settings.getAvailableDownloadedTracks() : <Track>[];
     final s = AppStrings.of(context);
     final heading = Localizations.localeOf(context).languageCode == 'ar'
         ? 'بدون إنترنت'
         : 'offline';
-    if (available.isEmpty) {
+    final sample = preview != null;
+    final shelf = sample
+        ? OfflineShelf([
+            Track(id: 'group', title: 'After dusk', artist: 'Demo'),
+            Track(id: 'single', title: 'First light', artist: 'Demo'),
+          ], const [
+            DownloadedPlaylist(id: 'collection', name: 'Evening drive',
+                trackIds: ['group']),
+          ], individual: const {'single'})
+        : OfflineShelf(available, settings.getDownloadedPlaylists(),
+            individual: settings.individualDownloadIds);
+    final groups = layout != OfflineLayout.songsOnly && shelf.groups.isNotEmpty;
+    final singles = layout != OfflineLayout.groupsOnly && shelf.singles.isNotEmpty;
+    if (!groups && !singles) {
+      if (available.isNotEmpty) return const SizedBox.shrink();
       final scheme = Theme.of(context).colorScheme;
       return Padding(
         padding: const EdgeInsets.only(top: 26),
@@ -90,8 +108,6 @@ class HomeOfflineSection extends StatelessWidget {
         ),
       );
     }
-    final shelf = OfflineShelf(available, settings.getDownloadedPlaylists(),
-        individual: settings.individualDownloadIds);
     final tracks = shelf.singles;
     // Keep the square cover and gap fixed. Scale only the space reserved
     // for MediaCard's two caption lines, including their line spacing.
@@ -100,11 +116,7 @@ class HomeOfflineSection extends StatelessWidget {
     final captionScale = (scaler.scale(13) + scaler.scale(12)) / 25;
     final shelfHeight = 205.0 +
         captionHeight * (captionScale > 1.0 ? captionScale - 1.0 : 0.0);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (shelf.groups.isNotEmpty)
-          Padding(
+    final collections = Padding(
             padding: const EdgeInsets.only(top: 26),
             child: ShelfSection(
               title: heading,
@@ -125,14 +137,13 @@ class HomeOfflineSection extends StatelessWidget {
                 );
               }),
             ),
-          ),
-        if (tracks.isNotEmpty)
-          Padding(
+          );
+    final songs = Padding(
             padding: const EdgeInsets.only(top: 26),
             child: ShelfSection(
-              title: shelf.groups.isEmpty ? heading : s.downloadedTracks,
+              title: !groups ? heading : s.downloadedTracks,
               preserveTitleCase: true,
-              subtitle: shelf.groups.isEmpty ? s.downloadedTracks : null,
+              subtitle: !groups ? s.downloadedTracks : null,
               onSeeAll: () => DownloadsScreen.openAll(context),
               height: shelfHeight,
               itemWidth: 150,
@@ -149,7 +160,13 @@ class HomeOfflineSection extends StatelessWidget {
                 );
               }),
             ),
-          ),
+          );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (groups && layout != OfflineLayout.songsFirst) collections,
+        if (singles) songs,
+        if (groups && layout == OfflineLayout.songsFirst) collections,
       ],
     );
   }

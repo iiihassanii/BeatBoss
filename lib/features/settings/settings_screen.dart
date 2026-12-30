@@ -1,3 +1,4 @@
+import 'home_downloads_page.dart';
 import 'player_controls_page.dart';
 import 'package:file_picker/file_picker.dart';
 import '../shared/beatboss_motion.dart';
@@ -212,6 +213,13 @@ class SettingsScreen extends StatelessWidget {
                             'Player controls',
                             'Now Playing shortcuts and available gestures',
                             const PlayerControlsPage()),
+                      row(Icons.download_for_offline_outlined,
+                          const Color(0xFF307E76),
+                          Localizations.localeOf(context).languageCode == 'ar'
+                              ? 'تنزيلات الرئيسية' : 'Downloads on Home',
+                          Localizations.localeOf(context).languageCode == 'ar'
+                              ? settings.offlineLayout.arabic : settings.offlineLayout.label,
+                          const HomeDownloadsPage()),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -498,6 +506,8 @@ class _SettingsSearchState extends State<_SettingsSearch> {
     final entries = <(String, String, String, Widget)>[
       (s.uiTheme, global, 'themes ثيمات مظهر $themes', const AppearanceGallery()),
       (s.themeAndColors, current, 'accent colors لون ألوان', const _ColorThemeSettingsPage()),
+      (arabic ? 'تنزيلات الرئيسية' : 'Downloads on Home', current,
+          'home offline collections songs الرئيسية تنزيلات أغاني', const HomeDownloadsPage()),
       (s.lyrics, current, 'lyrics karaoke كلمات كاريوكي', const LyricsAppearancePage()),
       (s.seekbarStyle, current, 'seekbar موجة شريط التقدم',
           const _AppearanceSettingsPage(advanced: true)),

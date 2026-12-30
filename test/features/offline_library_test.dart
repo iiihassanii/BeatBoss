@@ -1,3 +1,5 @@
+import 'package:beatboss/core/models/offline_layout.dart';
+import 'package:beatboss/features/settings/home_downloads_page.dart';
 import 'package:beatboss/features/library/library_screen.dart';
 import 'package:beatboss/features/settings/playlist_header_picker.dart';
 import 'dart:async';
@@ -195,7 +197,7 @@ void main() {
             theme: dark
                 ? AppTheme.buildDarkTheme(uiStyle: settings.uiStyle, fontFamily: reviewFamily())
                 : AppTheme.buildLightTheme(uiStyle: settings.uiStyle, fontFamily: reviewFamily()),
-            home: content is MotionScope || content is LibraryScreen ? content : Scaffold(
+            home: content is HomeDownloadsPage || content is MotionScope || content is LibraryScreen ? content : Scaffold(
               appBar: AppBar(
                   title:
                       Text(content is DownloadsScreen ? 'Downloads' : 'Home')),
@@ -745,6 +747,76 @@ void main() {
         }
       });
     }
+  }
+
+  test('Home offline layout survives switching and reload without cross-theme changes', () async {
+    expect(OfflineLayout.read('unknown'), OfflineLayout.groupsFirst);
+    for (final value in OfflineLayout.values) {
+      await settings.setOfflineLayout(value);
+      await settings.setUiStyle(AppUiStyle.aurora);
+      expect(settings.offlineLayout, OfflineLayout.groupsFirst);
+      await settings.setUiStyle(AppUiStyle.liquid);
+      await settings.reloadFromStorage();
+      expect(settings.offlineLayout, value);
+    }
+  });
+
+  for (final dark in [true, false]) {
+    testWidgets('Home offline layout preview and applied shelves $dark', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+      final mode = dark ? 'dark' : 'light';
+      await tester.runAsync(() async {
+        await settings.setUiStyle(AppUiStyle.beatboss);
+        await settings.setTheme(mode);
+        await save(one);
+        await save(three);
+        await settings.saveDownloadedPlaylist(group);
+      });
+      for (final option in OfflineLayout.values) {
+        await tester.runAsync(() => settings.setOfflineLayout(OfflineLayout.groupsFirst));
+        await tester.pumpWidget(app(const HomeDownloadsPage(), dark: dark));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ValueKey('layout-${option.id}')));
+        await tester.pumpAndSettle();
+        expect(settings.offlineLayout, OfflineLayout.groupsFirst);
+        await capture(tester, 'layout-$mode-${option.id}-preview');
+        if (option != OfflineLayout.groupsFirst) {
+          await tester.runAsync(() async {
+            final done = Completer<void>();
+            void changed() {
+              if (!done.isCompleted && settings.offlineLayout == option) done.complete();
+            }
+            settings.addListener(changed);
+            try {
+              await tester.tap(find.text('Apply'));
+              await done.future.timeout(const Duration(seconds: 4));
+            } finally {
+              settings.removeListener(changed);
+            }
+          });
+          await tester.pumpAndSettle();
+        }
+        expect(settings.offlineLayout, option);
+        await tester.pumpWidget(app(const SingleChildScrollView(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: HomeOfflineSection()), dark: dark));
+        await tester.pumpAndSettle();
+        final groups = find.text(group.name);
+        final tracks = find.text(three.title);
+        final both = option == OfflineLayout.groupsFirst || option == OfflineLayout.songsFirst;
+        expect(groups, both || option == OfflineLayout.groupsOnly ? findsOneWidget : findsNothing);
+        expect(tracks, both || option == OfflineLayout.songsOnly ? findsOneWidget : findsNothing);
+        if (both) {
+          expect(tester.getTopLeft(groups).dy < tester.getTopLeft(tracks).dy,
+              option == OfflineLayout.groupsFirst);
+        }
+        expect(settings.getAvailableDownloadedTracks(), hasLength(2));
+        await capture(tester, 'layout-$mode-${option.id}-live');
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
   }
 
   testWidgets('Home offline separates saved groups from single tracks',

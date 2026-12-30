@@ -1,3 +1,4 @@
+import '../models/offline_layout.dart';
 import '../models/player_controls.dart';
 import '../models/mini_player_design.dart';
 import '../models/collection_treatment.dart';
@@ -225,6 +226,16 @@ class SettingsService extends ChangeNotifier {
 
   Future<void> setKaraokeLyrics(bool value) async {
     await _box.put(_keyKaraokeLyrics, value);
+    notifyListeners();
+  }
+
+  static const _offlineLayout = 'home_offline_layout_v1';
+  OfflineLayout get offlineLayout => OfflineLayout.read(
+      _initialized ? _box.get(_offlineLayout) : null);
+
+  Future<void> setOfflineLayout(OfflineLayout value) async {
+    if (offlineLayout == value) return;
+    await _box.put(_offlineLayout, value.id);
     notifyListeners();
   }
 
@@ -703,6 +714,7 @@ class SettingsService extends ChangeNotifier {
         _keyAccentColor: style.defaultAccent.toARGB32(),
         _keyLiquidDockTint: 0.0,
         _keyCardRadius: 12.0,
+        _offlineLayout: OfflineLayout.groupsFirst.id,
         _extraControls: 'lyrics,queue',
         _trackSwipe: TrackSwipe.standard.id,
         _keyMiniDesign: 'theme',

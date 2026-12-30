@@ -65,9 +65,9 @@ jobs:
           sdk="$(dirname "$(readlink -f "$(command -v flutter)")")/.."
           cp "$(find "$sdk/bin/cache" -name 'MaterialIcons-Regular.otf' -print -quit)" "$BEATBOSS_TEST_FONTS/"
           cp "$(find "${PUB_CACHE:-$HOME/.pub-cache}/hosted" -path '*/cupertino_icons-*/assets/CupertinoIcons.ttf' -print -quit)" "$BEATBOSS_TEST_FONTS/"
-          flutter test --reporter expanded test/features/offline_library_test.dart --name 'Home offline and quick picks|P04 cover|P04 lyric|P06 collection'
+          flutter test --reporter expanded test/features/offline_library_test.dart --name 'Home offline layout preview|Home offline and quick picks|P04 cover|P04 lyric|P06 collection'
           flutter test --reporter expanded test/features/beatboss_settings_ui_test.dart --name 'P05 design picker|P07 controls render|P07 mini render|P07 focus|P07 sleeve live|P07 seekbar choices'
-          test "$(find "$BEATBOSS_TEST_PREVIEWS" -name '*.png' | wc -l)" -eq 277
+          test "$(find "$BEATBOSS_TEST_PREVIEWS" -name '*.png' | wc -l)" -eq 297
       - uses: actions/upload-artifact@v4
         if: always()
         with:
