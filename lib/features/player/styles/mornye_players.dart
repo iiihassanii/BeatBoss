@@ -4,7 +4,6 @@ import 'dart:math' as math;
 import '../now_playing_story.dart';
 import 'dart:ui';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import '../../shared/universal_image.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -640,10 +639,11 @@ class MornyeExpandedMobilePlayer extends StatelessWidget {
                   imageFilter: ImageFilter.blur(sigmaX: 56, sigmaY: 56),
                   child: Opacity(
                     opacity: isDark ? 0.55 : 0.35,
-                    child: CachedNetworkImage(
+                    child: AppArtworkImage(
                       imageUrl: track.displayImage,
                       fit: BoxFit.cover,
                       memCacheWidth: 160,
+                      errorWidget: (_, __, ___) => const SizedBox.shrink(),
                     ),
                   ),
                 ),
@@ -1151,10 +1151,11 @@ class _MornyeDesktopFullscreenPlayerState
                     imageFilter: ImageFilter.blur(sigmaX: 64, sigmaY: 64),
                     child: Opacity(
                       opacity: isDark ? 0.50 : 0.30,
-                      child: CachedNetworkImage(
+                      child: AppArtworkImage(
                         imageUrl: track.displayImage,
                         fit: BoxFit.cover,
                         memCacheWidth: 160,
+                        errorWidget: (_, __, ___) => const SizedBox.shrink(),
                       ),
                     ),
                   ),

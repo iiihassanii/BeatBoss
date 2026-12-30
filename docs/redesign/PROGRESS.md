@@ -299,3 +299,7 @@ Rollback ddc25cd. Add four optional Liquid portrait shortcuts, isolated drafts a
 [3471bec checks](https://github.com/iiihassanii/BeatBoss/actions/runs/52758903618) failed compilation on three missing desktop LyricsList imports. Restored those imports, added Aurora icon fixtures. P09 now captures destination order before grouping and writes folder metadata and order together. Check both drag directions and raw order, then close and reopen. Verification pending.
 
 [2e4c0bd](https://github.com/iiihassanii/BeatBoss/actions/runs/52759356451) passed analyzer with warnings allowed. Player fixture lacked resolved add-on track ID and cache cleanup was pending. Added the nullable getter and advanced the test clock after unmount.
+
+### P07-04 artwork follow-up
+
+[26faefa](https://github.com/iiihassanii/BeatBoss/actions/runs/52759984946) passed 126 focused and 381 full tests plus 37 + 33 rendering cases. Previous image inspection showed fallback test glyphs in some app bars. Render the new captures with the selectable Manrope family via Settings, matching main.dart. Mornye had used a network-only widget for both blurred backdrops even for local art. Use AppArtworkImage and assert the actual blurred image loads without pumping past a cache timer. Recheck pending.

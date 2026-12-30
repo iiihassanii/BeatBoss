@@ -286,8 +286,8 @@ void main() {
             child: MaterialApp(
               debugShowCheckedModeBanner: false,
               theme: s.isDarkMode
-                  ? AppTheme.buildDarkTheme(uiStyle: s.uiStyle)
-                  : AppTheme.buildLightTheme(uiStyle: s.uiStyle),
+                  ? AppTheme.buildDarkTheme(uiStyle: s.uiStyle, fontFamily: s.fontFamily)
+                  : AppTheme.buildLightTheme(uiStyle: s.uiStyle, fontFamily: s.fontFamily),
               home: Scaffold(body: SafeArea(child: body)),
             )),
       ),
@@ -476,6 +476,9 @@ void main() {
         await t.runAsync(() async {
           await settings.setUiStyle(style);
           await settings.setTheme(mode);
+          if (Platform.environment.containsKey('BEATBOSS_REVIEW_FONTS')) {
+            await settings.setFontFamily('Manrope');
+          }
           await settings.setUseDynamicPlayerColors(false);
           await settings.setVisualizerArtworkGradient(false);
           await settings.setMiniDesign(MiniPlayerDesign.floating);
@@ -493,7 +496,8 @@ void main() {
         await t.tap(find.text('Night Signals'));
         await t.pumpAndSettle();
         for (var i = 0; i < 35; i++) {
-          if (t.widgetList<RawImage>(find.byType(RawImage)).any((w) => w.image != null)) break;
+          final images = t.widgetList<RawImage>(find.byType(RawImage));
+          if (images.isNotEmpty && images.every((w) => w.image != null)) break;
           await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
           await t.pump(const Duration(milliseconds: 30));
         }
@@ -502,6 +506,11 @@ void main() {
         expect(t.widget<PlayerShortcuts>(row).items, expected);
         expect(t.getCenter(find.byKey(const ValueKey('shortcut-queue'))).dx,
             lessThan(t.getCenter(find.byKey(const ValueKey('shortcut-lyrics'))).dx));
+        if (style == AppUiStyle.mornye) {
+          final backdrop = find.descendant(of: find.byType(ImageFiltered),
+              matching: find.byType(RawImage));
+          expect(t.widgetList<RawImage>(backdrop).any((w) => w.image != null), isTrue);
+        }
         await capture(t, 'cross-$mode-live-${style.name}');
         await t.runAsync(() => settings.setPlayerControls([], TrackSwipe.off));
         await t.pumpAndSettle();
@@ -510,8 +519,6 @@ void main() {
         expect([player.nextPresses, player.previousPresses, player.playPresses], [0,0,0]);
         expect(t.takeException(), isNull);
         await t.pumpWidget(const SizedBox());
-        // Complete flutter_cache_manager's one-shot cleanup after teardown.
-        await t.pump(const Duration(seconds: 11));
       });
     }
   }
