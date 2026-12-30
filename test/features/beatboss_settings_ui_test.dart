@@ -1,3 +1,5 @@
+import 'package:beatboss/core/models/home_layout.dart';
+import 'package:beatboss/features/settings/home_layout_picker.dart';
 import 'package:beatboss/core/models/start_page.dart';
 import 'package:beatboss/features/settings/start_page_picker.dart';
 import 'package:beatboss/core/models/addon_models.dart' show StreamQualityTier;
@@ -1186,6 +1188,31 @@ void main() {
       await settings.setUiStyle(AppUiStyle.liquid);
       await settings.reloadFromStorage();
       expect(settings.transportOrder, order);
+    }
+  });
+
+  test('P08 each home layout round trips without touching another theme', () async {
+    expect(HomeLayout.read('invalid'), HomeLayout.theme);
+    for (final layout in HomeLayout.values) {
+      await settings.setHomeLayout(layout);
+      await settings.setUiStyle(AppUiStyle.aurora);
+      expect(settings.homeLayout, HomeLayout.theme);
+      await settings.setUiStyle(AppUiStyle.liquid);
+      await settings.reloadFromStorage();
+      expect(settings.homeLayout, layout);
+    }
+  });
+
+  testWidgets('P08 Home compositions are isolated drafts', (t) async {
+    await phone(t, const HomeLayoutPicker());
+    for (final layout in HomeLayout.values.skip(1)) {
+      final chip = find.text(layout.label);
+      await t.ensureVisible(chip);
+      await t.pumpAndSettle();
+      await t.tap(chip);
+      await t.pumpAndSettle();
+      expect(settings.homeLayout, HomeLayout.theme);
+      expect(player.playPresses, 0);
     }
   });
 

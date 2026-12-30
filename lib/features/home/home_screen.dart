@@ -1,3 +1,9 @@
+import '../downloads/downloads_screen.dart';
+import '../../core/models/home_layout.dart';
+import '../../core/services/local_library_service.dart';
+import '../../core/services/audio_player_service.dart';
+import '../../core/theme/liquid_theme.dart';
+import 'widgets/home_feature.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -74,6 +80,61 @@ class _HomeScreenState extends State<HomeScreen>
     final recent = history.recentlyPlayed.take(10).toList();
     final uiStyle =
         context.select<SettingsService, AppUiStyle>((s) => s.uiStyle);
+
+    final layout = context.select<SettingsService, HomeLayout>((s) => s.homeLayout);
+    if (layout != HomeLayout.theme) {
+      final dashboard = layout == HomeLayout.dashboard;
+      final count = dashboard ? context.watch<LocalLibraryService>().getLibraries().length : 0;
+      final downloaded = dashboard
+          ? context.watch<SettingsService>().getAvailableDownloadedTracks().length : 0;
+      final c = _controller;
+      final gap = SizedBox(height: layout == HomeLayout.compact ? 14 : 26);
+      final picks = QuickPicksSection(controller: c, recent: recent);
+      final feature = HomeFeature(
+        layout: layout, tracks: recent, playlists: count, downloads: downloaded,
+        openTrack: (i) => context.read<AudioPlayerService>().playAll(recent, startIndex: i),
+        openTab: _goTo,
+        openDownloads: () => DownloadsScreen.openAll(context),
+      );
+      return RefreshIndicator(
+        onRefresh: () => c.refresh(force: true),
+        child: ListenableBuilder(listenable: c, builder: (context, _) => SilkyScroll(
+          builder: (context, controller, physics, _) => ListView(
+            key: PageStorageKey('home-${uiStyle.storageId}-${layout.id}'),
+            controller: controller, physics: AlwaysScrollableScrollPhysics(parent: physics),
+            padding: EdgeInsets.fromLTRB(layout == HomeLayout.immersive ? 12 : 20,
+              16, layout == HomeLayout.immersive ? 12 : 20,
+              uiStyle == AppUiStyle.liquid
+                  ? LiquidGlassTheme.scrollBottomClearance(context, base: 32) : 32),
+            children: [
+              feature,
+              if (dashboard || layout == HomeLayout.minimal) const HomeOfflineSection(),
+              if (layout == HomeLayout.bento || dashboard) const HomePlaylistsSection(),
+              gap, picks,
+              if (layout != HomeLayout.bento && !dashboard) const HomePlaylistsSection(),
+              if (layout == HomeLayout.compact) const HomeOfflineSection(),
+              if (c.sourceEnabled) ...[
+                gap, MadeForYouSection(controller: c),
+                for (final shelf in c.because) ...[
+                  gap, TrackShelfSection(shelf: shelf, loading: false),
+                ],
+                if (c.fans case final fans? when !fans.isEmpty) ...[
+                  gap, FansSection(shelf: fans, artist: c.fansArtist),
+                ],
+                gap, ChartsSection(controller: c),
+              ],
+              if (recent.length > 1) ...[gap, RecentlyPlayedSection(recent: recent)],
+              AddonCatalogSection(controller: c),
+              TagSections(controller: c),
+              if (!dashboard && layout != HomeLayout.minimal && layout != HomeLayout.compact)
+                const HomeOfflineSection(),
+              if (!c.hasAnyContent && recent.isEmpty && !c.loading)
+                _EmptyState(sourceEnabled: c.sourceEnabled),
+            ],
+          ),
+        )),
+      );
+    }
 
     if (uiStyle == AppUiStyle.aurora) {
       return AuroraHomeView(
