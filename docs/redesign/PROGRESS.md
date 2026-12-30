@@ -6,9 +6,9 @@ Development branch: redesign/ios-integration. Base: reflect-ios-intel at 5380b57
 | --- | --- | --- |
 | P00 | Compared six fork branches. Seven styles on reflect-ios-intel. | Installed device baseline |
 | P01 | Three mobile ports in ee46748 | Gapless decision and device playback |
-| P02 | Appearance snapshots in 5601976, 1540f8a | Interrupted import, restore, download ownership |
-| P03 | Theme-aware transitions and color injection | Shared layout and typography policy |
-| P04 | Real QuickPickTile and lyric rows in settings | Remaining preview controls and goldens |
+| P02 | v1 restore fixture, scope checks and profile validation | Staged migration, interruption recovery and download ownership |
+| P03 | Stable IDs, shared cover, accent and lyric defaults, theme-aware transitions | Remaining layout, typography and system policies |
+| P04 | Real QuickPickTile, MediaCard cover drafts and lyric rows in settings | Remaining preview controls and goldens |
 | P05 | Gallery, Home layouts, shared artwork frames, menus, sheets and contrast | Check all seven across routes, overlays and text scales |
 | P06 | Not started | Six new visual identities |
 | P07 | Existing player design, vinyl and seekbar persistence | Eight designs, control editing and gestures |
@@ -146,3 +146,11 @@ This register covers the existing appearance_v1 keys plus the active style. Test
 | liquid_voice_orb_cover_palette, visualizer_background_bend, visualizer_orb_bend | Orb and background rendering | Verify motion samples with reduced motion and power policy |
 
 P03 and P04 remain partial. No device or golden approval inferred from Flutter widget renders.
+
+### P02 / P03 / P04 — joint verification at f2d6374
+
+[Linux checks](https://github.com/iiihassanii/BeatBoss/actions/runs/52686060780) passed analysis with nonfatal warnings, 58 focused tests, 304 full tests and 21 render cases. [All 63 images](https://github.com/iiihassanii/BeatBoss/actions/runs/52686060780/artifacts/18214575369) reviewed as contact sheets. Logs also show closed Hive cache writes during the broader suite. Investigate teardown before final sign-off.
+
+- P02-01 (42979a9) rejected malformed active fields, nested maps, lyric sizes and alignments before selected boxes changed. T01/T15 cover synthetic data only. Continue P02-02 with staged legacy conversion and explicit download ownership.
+- P03-02 (db9636b) shared lyric sizing and dim limits between persistence and the editor. T02 verified clamping, independent Liquid and Night Glow values and stale draft rejection. Arabic fallback on both production MediaCard captions restored visible glyphs. Continue layout and system policy checks.
+- P04-02 (f2d6374) verified 21 cover samples across seven styles, light, dark and 320 × 640 RTL with 140% text. The Arabic title, three options and action row are visible. The 42 Home captures retained separate collection and track rows. Widget tests compared the selected and applied radius, not pixel goldens. English controls remain in the RTL fixture. Continue P04-03/04 for other controls and parity tests. P19 owns the pending device checks above.
