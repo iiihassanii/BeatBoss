@@ -240,7 +240,7 @@ void main() {
   });
 
   for (final style in AppUiStyle.values) {
-    testWidgets('T04 cover draft and saved card in ${style.storageId}',
+    testWidgets('P04 cover draft and saved card in ${style.storageId}',
         (tester) async {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -306,7 +306,13 @@ void main() {
         expect(draft, 20);
         expect(settings.cardRadius, 4);
         await press('cover-apply');
-        await tester.runAsync(() => Hive.box('beatboss_settings').flush());
+        // Hive completes on real I/O. Let the widget clock deliver the
+        // settings notification before checking the production card.
+        for (var retry = 0; retry < 25 && radius('live-cover') != draft; retry++) {
+          await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 20)));
+          await tester.pump();
+        }
         await tester.pumpAndSettle();
         expect(radius('live-cover'), draft);
         expect(player.queued, isNull);

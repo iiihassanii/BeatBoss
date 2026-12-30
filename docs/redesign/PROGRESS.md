@@ -109,3 +109,5 @@ Parallel P03/P04 work authorized while platform checks remain open. Keep the sev
 ### P04-01 / P04-02 / P04-03 — cover radius
 
 Advanced settings → Display & player → Card Corner Radius. The card_radius draft uses the actual MediaCard and CoverFrame with an inert synthetic sample. Reset selects the style default without saving. Cancel discards changes and Apply stores only if the original style is still active. Exercise seven styles with both appearances and a small RTL fixture. Compare the draft and applied radius and assert that playback is untouched. Pre-preview point 29e8ce1.
+
+- [b7edfc5](https://github.com/iiihassanii/BeatBoss/actions/runs/52684667360) exceeded the usual focused test duration. Replace blocking flush in the widget test with bounded real I/O turns and widget pumps, then assert the applied radius. P04 is the phase label. These are cover tests, not the T04 transport matrix.
