@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/services/settings_service.dart';
+import '../../core/theme/app_theme.dart';
 import '../shared/collection_hero.dart';
 
 typedef HeaderPreview = Widget Function(CollectionTreatment choice);
@@ -55,6 +56,9 @@ class _PlaylistHeaderPickerState extends State<PlaylistHeaderPicker> {
   @override
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
+    final arabic = rtl ? const TextStyle(fontFamily: 'PlexArabic') : null;
+    final colors = Theme.of(context).colorScheme;
+    final action = AppTheme.labelAccent(colors.primary, colors.surface);
     return SafeArea(
       top: false,
       child: FractionallySizedBox(
@@ -64,14 +68,14 @@ class _PlaylistHeaderPickerState extends State<PlaylistHeaderPicker> {
             padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 8, 4),
             child: Row(children: [
               Expanded(child: Text(rtl ? 'ترويسة قائمة التشغيل' : 'Playlist header',
-                  style: Theme.of(context).textTheme.titleLarge)),
+                  style: Theme.of(context).textTheme.titleLarge?.merge(arabic))),
               const CloseButton(),
             ]),
           ),
           Expanded(child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             children: [
-              Text(rtl ? 'يُحفظ لهذا الثيم فقط' : 'Applies to this theme only'),
+              Text(rtl ? 'يُحفظ لهذا الثيم فقط' : 'Applies to this theme only', style: arabic),
               const SizedBox(height: 8),
               Wrap(spacing: 8, children: [
                 for (final option in CollectionTreatment.values)
@@ -96,11 +100,20 @@ class _PlaylistHeaderPickerState extends State<PlaylistHeaderPicker> {
               if (widget.current != null)
                 TextButton(
                   onPressed: () => Navigator.pop(context, 'default'),
-                  child: Text(rtl ? 'استعادة الافتراضي' : 'Restore default'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: action,
+                    minimumSize: const Size(48, 48),
+                  ),
+                  child: Text(rtl ? 'استعادة الافتراضي' : 'Restore default', style: arabic),
                 ),
               FilledButton(
                 onPressed: draft == widget.current ? null : () => Navigator.pop(context, draft.id),
-                child: Text(rtl ? 'تطبيق' : 'Apply'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: action,
+                  foregroundColor: AppTheme.labelAccent(colors.surface, action),
+                  minimumSize: const Size(92, 48),
+                ),
+                child: Text(rtl ? 'تطبيق' : 'Apply', style: arabic),
               ),
             ]),
           ),
