@@ -325,3 +325,14 @@ Rollback ddc25cd. Add four optional Liquid portrait shortcuts, isolated drafts a
 - Await CI and image review. No release or phase closure.
 
 [ed5a010](https://github.com/iiihassanii/BeatBoss/actions/runs/52762193629) found two issues. A muted TickerMode can mean a deliberately frozen visible preview, so retain its static frame without PCM. Scroll to materialize the lazy timer row before tapping in compact tests.
+
+### P07–P11 follow-up verification · 2026-12-30
+
+[47ea5f0 Linux Flutter checks](https://github.com/iiihassanii/BeatBoss/actions/runs/52762887091) passed analyzer with nonfatal warnings/infos, 129 focused and 385 full tests, 37 + 35 rendering cases. [277 PNG artifacts](https://github.com/iiihassanii/BeatBoss/actions/runs/52762887091/artifacts/18246036759). Inspected 20 renders, including pinned controls at 360 × 700, paused Visualizer Focus and its preview in both appearances, and both offline shelves in all seven existing styles across light and dark.
+
+- P07-03 Timer label tap updates the pinned draft without saving settings or starting a timer.
+- P08-02 Scrolled to item 17 in each shelf. The selected single starts at index 16 in the intact queue.
+- P09-03 Legacy partial order and repeated IDs resolved correctly on disband and Hive reopen.
+- P10-02 Ordinary player update preserves selection. Replacement lyrics clear stale indices and tapping the new line seeks correctly across seven styles.
+- P11-04 Broadcast PCM listener follows disabled/enabled ticker cycles and releases on disposal. Paused preview still draws. No battery or physical-device measurements.
+- Partial tasks only. iOS hardware, remaining layouts, P19 typography and other deferred gates are open. No merge or publication.
