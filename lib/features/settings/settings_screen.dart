@@ -526,8 +526,34 @@ class _SettingsSearchState extends State<_SettingsSearch> {
     final global = arabic ? 'عام' : 'Global';
     final current = styleName(s, style);
     final themes = AppUiStyle.values.map((v) => styleName(s, v)).join(' ');
+    final mixed = arabic ? 'عام و$current' : 'Global & $current';
+    final mobile = !kIsWeb && (defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.android);
     final words = normalize(query).split(RegExp(r'\s+'));
     final entries = <(String, String, String, Widget)>[
+      (arabic ? 'الحركة والاهتزاز' : 'Motion & haptics', mixed,
+          'motion speed reduce animation feedback test vibration حركة اهتزاز سرعة تقليل',
+          MotionPage(themeName: current)),
+      if (mobile && style == AppUiStyle.liquid)
+        (arabic ? 'تصميم المشغّل' : 'Player design', current,
+          'now playing layout مشغل تشغيل تصميم', const PlayerDesignSettingsPage()),
+      if (mobile)
+        (arabic ? 'المشغّل المصغّر' : 'Mini Player', current,
+          'mini player dock مشغل مصغر', const MiniPlayerPicker()),
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
+        (arabic ? 'أيقونة التطبيق' : 'App icon', global,
+          'icon ios ايقونة رمز', const _AppIconsSettingsPage()),
+      if (!kIsWeb) ...[
+        (arabic ? 'المؤثرات المرئية والغلاف' : 'Visualizer & artwork', mixed,
+          'visualizer effect palette video cover مؤثرات فيديو غلاف', const _CustomFuturesSettingsPage()),
+        (arabic ? 'الصوت المحيطي' : 'Immersive 3D audio', global,
+          'hrir binaural surround صوت محيطي', const HrirSettingsPage()),
+        (arabic ? 'سجل التشخيص' : 'Diagnostic logs', global,
+          'debug logs crash سجل تشخيص اعطال', const BeatBossLogsScreen()),
+      ],
+      (s.equalizer, global, 'equalizer eq bass معادل الصوت', const _EqualizerSettingsPage()),
+      (arabic ? 'إعدادات الصوت المتقدمة' : 'Advanced audio', global,
+          'prefetch output driver podcast preload تحميل مسبق مخرج صوت', const _GeneralSettingsPage(advanced: true)),
       (s.uiTheme, global, 'themes ثيمات مظهر $themes', const AppearanceGallery()),
       (s.themeAndColors, current, 'accent colors لون ألوان', const _ColorThemeSettingsPage()),
       (arabic ? 'تنزيلات الرئيسية' : 'Downloads on Home', current,
@@ -560,10 +586,14 @@ class _SettingsSearchState extends State<_SettingsSearch> {
       (s.addonsAndSources, global, 'addons sources إضافات مصادر', const AddonsScreen()),
       (s.about, global, 'version update إصدار تحديث', const _AboutSettingsPage()),
     ];
-    final matches = entries.where((entry) {
-      final text = normalize('${entry.$1} ${entry.$3}');
-      return words.every(text.contains);
-    }).toList();
+    final matches = [
+      for (final scope in [current, mixed, global])
+        ...entries.where((entry) {
+          if (entry.$2 != scope) return false;
+          final text = normalize('${entry.$1} ${entry.$2} ${entry.$3}');
+          return words.every(text.contains);
+        }),
+    ];
     return Scaffold(
       appBar: AppBar(title: Text(s.settings)),
       body: SafeArea(
@@ -587,15 +617,26 @@ class _SettingsSearchState extends State<_SettingsSearch> {
                     itemCount: matches.length,
                     itemBuilder: (context, index) {
                       final entry = matches[index];
-                      return ListTile(
+                      final first = index == 0 || matches[index - 1].$2 != entry.$2;
+                      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        if (first)
+                          Semantics(
+                            header: true,
+                            child: Padding(
+                              padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 4),
+                              child: Text(entry.$2, style: Theme.of(context).textTheme.titleSmall
+                                  ?.copyWith(color: Theme.of(context).colorScheme.primary)),
+                            ),
+                          ),
+                        ListTile(
                         title: Text(entry.$1),
-                        subtitle: Text(entry.$2),
-                        trailing: const Icon(Icons.chevron_right),
+                        trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
                         onTap: () {
                           FocusScope.of(context).unfocus();
                           _pushSettingsPage(context, entry.$4);
                         },
-                      );
+                      ),
+                      ]);
                     },
                   ),
           ),
@@ -635,7 +676,7 @@ class _AdvancedSettingsPage extends StatelessWidget {
         if (!kIsWeb)
           row(
               CupertinoIcons.sparkles,
-              'custom futures',
+              'Visualizer & artwork',
               'Visualizer, artwork and personal controls',
               const _CustomFuturesSettingsPage()),
       ]),
@@ -711,7 +752,7 @@ class _CustomFuturesSettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _SettingsPageScaffold(
-        title: 'custom futures',
+        title: 'Visualizer & artwork',
         children: [
           CustomFuturesSettingsSection(showIosFeatures: PlatformHelper.isIOS)
         ],
@@ -3179,7 +3220,7 @@ class CustomFuturesSettingsSection extends StatelessWidget {
     final settings = context.watch<SettingsService>();
     final isDark = settings.isDarkMode;
     return _SettingsSection(
-      title: 'custom futures',
+      title: 'Visualizer & artwork',
       preserveTitleCase: true,
       isDark: isDark,
       children: <Widget>[
