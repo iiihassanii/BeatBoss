@@ -31,10 +31,11 @@ jobs:
           test/widget_test.dart
           test/audio/pending_resume_test.dart
           test/audio/sleep_timer_test.dart
+          test/features/backup_round_trip_test.dart
           test/features/beatboss_motion_test.dart
           test/features/beatboss_settings_ui_test.dart
           test/features/offline_library_test.dart
-          --name "T07 |T12 |T16 Liquid|private search|settings search|theme gallery|theme motion obeys|theme smoke|appearance follows|lyrics preview edits|each style keeps|Home offline|groups offline"
+          --name "T01 |T15 |T07 |T12 |T16 Liquid|private search|settings search|theme gallery|theme motion obeys|theme smoke|appearance follows|lyrics preview edits|each style keeps|Home offline|groups offline"
       - name: Locate the Linux QuickJS bridge from the resolved Flutter plugin
         run: |
           python3 - <<'PY'

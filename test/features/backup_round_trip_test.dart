@@ -1,0 +1,101 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:beatboss/core/services/addon_service.dart';
+import 'package:beatboss/core/services/backup_service.dart';
+import 'package:beatboss/core/services/local_library_service.dart';
+import 'package:beatboss/core/services/settings_service.dart';
+import 'package:beatboss/core/theme/app_theme.dart';
+import 'package:beatboss/core/utils/hive/hive_provider.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _Addons extends Fake implements AddonService {}
+
+class _Library extends Fake implements LocalLibraryService {}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final backup = BackupService.instance;
+  late Directory root;
+  late SettingsService settings;
+  late Box box;
+  late File media;
+
+  setUp(() async {
+    root = await Directory.systemTemp.createTemp('beatboss-upgrade-');
+    Hive.init(root.path);
+    media = File('${root.path}/fixture.flac');
+    await media.writeAsBytes([1, 2, 3]);
+    box = await Hive.openBox('beatboss_settings');
+    await box.putAll({
+      'hrir_path': '${root.path}/local.wav',
+      'ui_style': 'liquid',
+      'accent_color': 0xff112233,
+      'player_design': 'vinyl',
+      'player_volume': 0.65,
+      'addons_list': '[]',
+      'downloaded_tracks': jsonEncode({'a': media.path}),
+      'downloaded_tracks_meta': '{}',
+      'downloaded_playlists': jsonEncode({
+        'mix': {
+          'name': 'آخر الليل',
+          'trackIds': ['b', 'a'],
+        },
+      }),
+    });
+    settings = SettingsService();
+    await settings.init();
+  });
+
+  tearDown(() async {
+    settings.dispose();
+    await Hive.close();
+    await root.delete(recursive: true);
+  });
+
+  Future<BbdatBackupPreview> snapshot() async {
+    final bytes = await backup.exportToBytes(
+      includeLibraries: false,
+      includeAddons: false,
+      includeUserData: true,
+    );
+    final file = File('${root.path}/fixture.bbdat');
+    await file.writeAsBytes(bytes, flush: true);
+    return backup.parseBytes(await file.readAsBytes());
+  }
+
+  Future<void> restore(BbdatBackupPreview preview) => backup.restoreFromPreview(
+        preview,
+        restoreLibraries: false,
+        restoreAddons: false,
+        restoreUserData: true,
+        settingsService: settings,
+        localLibraryService: _Library(),
+        addonService: _Addons(),
+      );
+
+  test('T01 legacy appearance survives two switches and two restores', () async {
+    await settings.setUiStyle(AppUiStyle.aurora);
+    await settings.setAccentColor(0xff445566);
+    final preview = await snapshot();
+    final saved = preview.sections['userData']['settings'] as Map;
+    expect(saved['ui_style'], 'aurora');
+    expect(saved['appearance_v1_liquid']['player_design'], 'vinyl');
+    expect(saved.containsKey('downloaded_tracks'), isFalse);
+    expect(saved.containsKey('addons_list'), isFalse);
+
+    for (var pass = 0; pass < 2; pass++) {
+      await settings.setAccentColor(0xff000000);
+      await restore(preview);
+      expect(settings.accentColorValue, 0xff445566);
+      await settings.setUiStyle(AppUiStyle.liquid);
+      expect(settings.accentColorValue, 0xff112233);
+      expect(box.get('player_design'), 'vinyl');
+      await settings.setUiStyle(AppUiStyle.aurora);
+      expect(settings.accentColorValue, 0xff445566);
+      expect(box.get('player_volume'), 0.65);
+      expect(box.get('downloaded_tracks'), jsonEncode({'a': media.path}));
+      expect(await media.readAsBytes(), [1, 2, 3]);
+    }
+  });
+}

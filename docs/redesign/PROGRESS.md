@@ -86,3 +86,11 @@ Inspected all 14 [fixture renders](https://github.com/iiihassanii/BeatBoss/actio
 
 - [37bfe98 Linux checks](https://github.com/iiihassanii/BeatBoss/actions/runs/52661174589) passed analysis with nonfatal warnings, 41 focused checks, 287 full tests and 14 render cases. Inspected [42 captures](https://github.com/iiihassanii/BeatBoss/actions/runs/52661174589/artifacts/18204102273) across all seven styles in light and dark. At 390 × 780 the action sits alongside the title. At 320 × 780 RTL with 140% text the longer title remains intact, See all moves below, and the scrolled song and artist fit. The RTL fixture uses English labels and mixed-script content. Arabic localization, VoiceOver, other routes, and native devices remain open. Pre-fixture rollback point 96eb6e6.
 - P00/P01 remain partial. Next native verification needs installed build identification, T01 on a backed-up upgrade fixture, a macOS simulator build for the current candidate, and physical iPhone T07/T08/T12/T16. No further upstream adoption, merge or release.
+
+### P01-03 — T12 countdown and volume
+
+[75836cc Linux run](https://github.com/iiihassanii/BeatBoss/actions/runs/52683102275) passed analysis with nonfatal warnings, 46 focused, 292 full and 14 render cases. Playback presence debounce previously cancelled the countdown without clearing its visible state. Five service tests with a fake audio handler verify playback changes, cancellation after volume adjustment, delayed pause with a new volume or replacement timer, and switching to end-of-track mode. Fade writes never persist. Pre-change point ea54ec8. Actual track completion, background execution, routes, crossfade and physical iPhone checks remain open. No gapless port adopted.
+
+### P02-01 — isolated fixture scope
+
+Owner requested P02 in parallel with pending P01 checks. P01 is still partial. Exercise real Hive and the gzip .bbdat v1 exporter/parser with disposable synthetic data only. The settings box holds active visual keys plus appearance_v1_<style> maps. Library and plugin boxes are separate from user settings. Local downloaded media paths, metadata and offline collection membership must stay on the receiving install. This rehearsal does not identify or modify an installed IPA.
