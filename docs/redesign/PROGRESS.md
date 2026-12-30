@@ -345,3 +345,5 @@ Rollback ddc25cd. Add four optional Liquid portrait shortcuts, isolated drafts a
 - P10-02 Invalidate cached line and word overlays on same-size lyric replacements. Ignore stale asynchronous results.
 - P11-04 Release audio frame subscriptions on pause and buffering while retaining idle artwork.
 - Verification pending. No phase completion or publication.
+
+[8eb0d32](https://github.com/iiihassanii/BeatBoss/actions/runs/52764406739) passed 137 focused and 394 full tests with one full-suite failure: script cache needed isolated Hive initialization. Warm both offline fixtures before running the widget clock. Initial 20 Home layout images showed the second card below the fold. Fit the two-shelf preview at normal text scale, preserve full size with enlarged text.

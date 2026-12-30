@@ -76,7 +76,20 @@ class _DraftState extends State<_Draft> {
                       child: Text(ar ? 'لن تظهر التنزيلات في الرئيسية.'
                           : 'Neither section will appear on Home.'))
                   : ExcludeFocus(child: IgnorePointer(
-                      child: HomeOfflineSection(preview: choice))),
+                      child: LayoutBuilder(builder: (context, bounds) {
+                        final section = HomeOfflineSection(preview: choice);
+                        final both = choice == OfflineLayout.songsFirst ||
+                            choice == OfflineLayout.groupsFirst;
+                        if (!both || MediaQuery.textScalerOf(context).scale(16) > 18) {
+                          return section;
+                        }
+                        return FittedBox(
+                          alignment: AlignmentDirectional.topStart,
+                          fit: BoxFit.scaleDown,
+                          child: SizedBox(width: bounds.maxWidth * 1.36, child: section),
+                        );
+                      }),
+                    )),
             ),
           ),
           const SizedBox(height: 12),
