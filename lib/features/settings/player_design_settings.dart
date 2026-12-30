@@ -468,11 +468,16 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
     final selected = context.select<SettingsService, PlayerDesign>(
         (settings) => settings.playerDesign);
     final design = PlayerDesign.values[_index];
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final theme = Theme.of(context).colorScheme;
-    final foreground = dark ? Colors.white : theme.onSurface;
-    final secondary = dark ? muted : theme.onSurfaceVariant;
-    final highlight = dark ? ice : theme.primary;
+    final palette = AppTheme.previewPalette(
+      widget.style,
+      Theme.of(context).colorScheme,
+      highContrast: MediaQuery.highContrastOf(context),
+    );
+    final foreground = palette.ink;
+    final secondary = palette.detail;
+    final highlight = palette.action;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    const arabic = TextStyle(fontFamilyFallback: ['PlexArabic']);
     final reduce = BeatBossMotion.reduce(context);
 
     return Scaffold(
@@ -483,17 +488,15 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         centerTitle: true,
-        title: Text('Player Design',
-            style: TextStyle(color: foreground, fontWeight: FontWeight.w800)),
+        title: Text(rtl ? 'تصميم المشغّل' : 'Player Design',
+            style: arabic.copyWith(color: foreground, fontWeight: FontWeight.w800)),
       ),
       body: DecoratedBox(
         decoration: BoxDecoration(
           gradient: RadialGradient(
             center: const Alignment(0, -.56),
             radius: .98,
-            colors: dark
-                ? const [Color(0xff24324b), Color(0xff0b0d15)]
-                : [theme.primaryContainer, theme.surface],
+            colors: [palette.halo, palette.surface],
           ),
         ),
         child: SafeArea(
@@ -511,13 +514,14 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
                         child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: Text(
+                                rtl ? 'معاينة · ${track.title}' :
                                 identical(track, SettingsTrackPreview.example)
                                     ? 'Example: ${track.title}'
                                     : 'Previewing ${track.title}',
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.center,
-                                style: TextStyle(
+                                style: arabic.copyWith(
                                     color: secondary, fontSize: 14)))),
                     const SizedBox(height: 16),
                     // Clip to screen width, but leave room for the cards to drop.
@@ -597,7 +601,7 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
                         Semantics(
                           button: true,
                           selected: i == _index,
-                          label: 'Preview ${playerDesignNames[i]}',
+                          label: rtl ? 'معاينة ${playerDesignNames[i]}' : 'Preview ${playerDesignNames[i]}',
                           child: InkWell(
                             onTap: () => _goTo(i),
                             borderRadius: BorderRadius.circular(18),
@@ -625,9 +629,14 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
                         _words(playerDesignNames[_index], 27,
                             color: foreground, weight: FontWeight.w800),
                         const SizedBox(height: 8),
-                        Text(_descriptions[_index],
+                        Text(rtl ? const [
+                          'غلاف مربع وخلفية بسيطة.',
+                          'غلاف ممتد يتلاشى عند الحواف.',
+                          'ألوان الغلاف خلف عناصر التحكم.',
+                          'أسطوانة دوّارة بذراع متحرّك وصورة الألبوم.',
+                        ][_index] : _descriptions[_index],
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: secondary, fontSize: 14)),
+                            style: arabic.copyWith(color: secondary, fontSize: 14)),
                         const SizedBox(height: 17),
                         FilledButton.icon(
                           onPressed: selected == design || _saving
@@ -639,14 +648,23 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
                                   : Icons.check_circle_outline,
                               size: 18),
                           label: Text(selected == design
-                              ? 'Selected'
-                              : 'Use this design'),
+                              ? (rtl ? 'محدّد' : 'Selected')
+                              : (rtl ? 'استخدم هذا التصميم' : 'Use this design'),
+                              style: arabic),
                           style: FilledButton.styleFrom(
-                              minimumSize: const Size(128, 46),
+                              minimumSize: const Size(128, 48),
+                              backgroundColor: palette.action,
+                              foregroundColor: palette.onAction,
+                              disabledBackgroundColor: Color.alphaBlend(
+                                  highlight.withValues(alpha: .10), palette.surface),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(widget.style.defaultCoverRadius),
+                              ),
                               disabledForegroundColor: secondary),
                         ),
                         const SizedBox(height: 13),
-                        _words('Swipe to compare looks', 12, color: secondary),
+                        Text(rtl ? 'اسحب لمقارنة التصاميم' : 'Swipe to compare looks',
+                            style: arabic.copyWith(color: secondary, fontSize: 12)),
                       ]),
                     ),
                   ],

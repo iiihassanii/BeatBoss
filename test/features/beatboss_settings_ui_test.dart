@@ -159,6 +159,9 @@ void main() {
       ('CupertinoSystemText', 'GoogleSansFlex.ttf'),
       ('CupertinoSystemDisplay', 'GoogleSansFlex.ttf'),
       ('Roboto', 'GoogleSansFlex.ttf'),
+      ('PlexArabic', 'PlexArabic-Regular.ttf'),
+      ('SpaceMono', 'SpaceMono-Regular.ttf'),
+      ('LexendDeca', 'LexendDeca-Regular.ttf'),
       ('MaterialIcons', 'MaterialIcons-Regular.otf'),
       ('packages/cupertino_icons/CupertinoIcons', 'CupertinoIcons.ttf'),
     ]) {
@@ -1168,6 +1171,71 @@ void main() {
       }
     });
     return poster;
+  }
+
+  testWidgets('P04 theme switch discards an unconfirmed player choice', (t) async {
+    await t.runAsync(() => history.addPlayed(song));
+    await phone(t, const PlayerDesignSettingsPage());
+    await t.tap(find.bySemanticsLabel('Preview Classic Square'));
+    await t.pumpAndSettle();
+    expect(find.text('Use this design'), findsOneWidget);
+    await t.runAsync(() => settings.setUiStyle(AppUiStyle.aurora));
+    await t.pumpAndSettle();
+    expect(find.text('Selected'), findsOneWidget);
+    expect(settings.playerDesign, PlayerDesign.current);
+    await t.runAsync(() => settings.setUiStyle(AppUiStyle.liquid));
+    await t.pumpAndSettle();
+    expect(settings.playerDesign, PlayerDesign.current);
+    expect(find.text('Selected'), findsOneWidget);
+  });
+
+  for (final style in AppUiStyle.values) {
+    testWidgets('P05 design picker ${style.storageId}', (t) async {
+      final poster = await renderVinylFixture(t);
+      await t.runAsync(() async {
+        await history.addPlayed(song.copyWith(albumCover: poster.path));
+        await settings.setUiStyle(style);
+      });
+      for (final mode in ['dark', 'light', 'rtl']) {
+        final rtl = mode == 'rtl';
+        final size = rtl ? const Size(320, 640) : const Size(390, 844);
+        await t.runAsync(() => settings.setTheme(mode == 'light' ? 'light' : 'dark'));
+        await phone(t, Builder(builder: (context) => Directionality(
+          textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              size: size,
+              disableAnimations: rtl,
+              highContrast: rtl,
+              textScaler: TextScaler.linear(rtl ? 1.4 : 1),
+            ),
+            child: PlayerDesignSettingsPage(key: ValueKey(mode)),
+          ),
+        )), size: size);
+        await t.runAsync(() async {
+          await precacheImage(FileImage(poster),
+              t.element(find.byType(PlayerDesignSettingsPage))).timeout(const Duration(seconds: 5));
+        });
+        await t.pumpAndSettle();
+        await capture(t, 'picker-${style.storageId}-$mode');
+        final button = find.text(rtl ? 'محدّد' : 'Selected', skipOffstage: false);
+        await t.ensureVisible(button);
+        await t.pumpAndSettle();
+        expect(button, findsOneWidget);
+        final colors = AppTheme.previewPalette(style,
+            Theme.of(t.element(button)).colorScheme, highContrast: rtl);
+        final a = colors.action.computeLuminance();
+        final b = colors.onAction.computeLuminance();
+        expect((a > b ? a + .05 : b + .05) / (a > b ? b + .05 : a + .05),
+            greaterThanOrEqualTo(4.5));
+        if (rtl) {
+          expect(colors.surface, colors.halo);
+          await capture(t, 'picker-${style.storageId}-actions');
+        }
+        expect(settings.playerDesign, PlayerDesign.current);
+        expect(t.takeException(), isNull);
+      }
+    });
   }
 
   testWidgets('Vinyl is fourth, opt-in, uses history and persists on reopening',
