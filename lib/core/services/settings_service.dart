@@ -1,3 +1,4 @@
+import '../models/collection_treatment.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -367,6 +368,17 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const _playlistHeader = 'playlist_header_v1';
+
+  CollectionTreatment? get playlistHeader =>
+      CollectionTreatment.read(_box.get(_playlistHeader));
+
+  Future<void> setPlaylistHeader(CollectionTreatment? choice) async {
+    if (playlistHeader == choice) return;
+    await _box.put(_playlistHeader, choice?.id ?? 'default');
+    notifyListeners();
+  }
+
   PlayerDesign get playerDesign =>
       PlayerDesign.fromStorage(_box.get(_keyPlayerDesign));
 
@@ -674,6 +686,7 @@ class SettingsService extends ChangeNotifier {
         _keyLiquidVoiceOrbCoverPalette: true,
         'visualizer_background_bend': true,
         'visualizer_orb_bend': false,
+        _playlistHeader: 'default',
         _keyPlayerDesign: PlayerDesign.current.id,
         _keySeekbarStyle: 'normal',
         _keySeekbarHeight: 3.5,

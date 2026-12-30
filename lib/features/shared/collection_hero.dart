@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// Candidate collection treatments. Keep out of the active style selector
-/// until the corresponding routes and persisted overrides are implemented.
-enum CollectionTreatment { amoled, monochrome, retroAnalog, softTouch, cyberpunk, soft3d }
+import '../../core/models/collection_treatment.dart';
+
+export '../../core/models/collection_treatment.dart';
 
 /// A single collection header for Home, detail pages and isolated previews.
 /// Callers provide artwork and actions. This widget never reads playback.
