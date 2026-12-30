@@ -178,4 +178,65 @@ void main() {
     expect(rows.last.folder!.id, 'target');
     expect(restored.getLibraries(), hasLength(5));
   });
+
+  test('P09 playlist deletion clears stale rows and protects folder metadata',
+      () async {
+    final root = await Directory.systemTemp.createTemp('beatboss-delete-');
+    addTearDown(() async {
+      await Hive.close();
+      await root.delete(recursive: true);
+    });
+    Hive.init(root.path);
+    final meta = await Hive.openBox('local_libraries_meta');
+    final tracks = await Hive.openBox('local_library_tracks');
+    final shared = Track(id: 'shared', title: 'Echo', artist: 'Demo');
+    for (final id in ['a', 'b', 'c', 'd']) {
+      await meta.put(id, {'name': id});
+      await tracks.put(id, [shared.toJson()]);
+    }
+    await meta.put('__playlist_folders__', [
+      {
+        'id': 'emptyAfterDelete',
+        'name': 'One',
+        'playlistIds': ['a', 'a'],
+      },
+      {
+        'id': 'keep',
+        'name': 'Two',
+        'coverPath': 'custom.png',
+        'playlistIds': ['b', 'c'],
+      },
+    ]);
+    await meta.put('__playlist_order__', [
+      'd', 'a', 'emptyAfterDelete', 'keep', 'a', 'emptyAfterDelete',
+    ]);
+    final library = LocalLibraryService();
+    await library.init();
+    var events = 0;
+    library.addListener(() => events++);
+    expect(await library.deleteLibrary('__playlist_order__'), isFalse);
+    expect(await library.deleteLibrary('__playlist_folders__'), isFalse);
+    expect(await library.deleteLibrary('a'), isTrue);
+    expect(await library.deleteLibrary('a'), isFalse);
+    expect(await library.deleteLibrary('b'), isTrue);
+    expect(events, 2);
+    expect(meta.get('__playlist_order__'), ['d', 'keep']);
+    expect(tracks.containsKey('a'), isFalse);
+    expect(tracks.containsKey('b'), isFalse);
+    library.dispose();
+    await Hive.close();
+
+    Hive.init(root.path);
+    final restored = LocalLibraryService();
+    addTearDown(restored.dispose);
+    await restored.init();
+    final folder = restored.getFolders().single;
+    expect(folder.playlistIds, ['c']);
+    expect(folder.coverPath, 'custom.png');
+    expect(restored.getLibraryTracks('c').single.id, 'shared');
+    expect(restored.getLibraryTracks('d').single.id, 'shared');
+    final rows = restored.getTopLevelPlaylistEntries();
+    expect(rows.first.playlist!.id, 'd');
+    expect(rows.last.folder!.id, 'keep');
+  });
 }

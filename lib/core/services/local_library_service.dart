@@ -493,32 +493,42 @@ class LocalLibraryService extends ChangeNotifier {
   }
 
   Future<bool> deleteLibrary(String libraryId) async {
-    if (!_metaBox.containsKey(libraryId)) return false;
+    // Folder/order records share this box but are never playlist IDs.
+    if (_readLibrary(libraryId) == null) return false;
 
     await _metaBox.delete(libraryId);
     await _tracksBox.delete(libraryId);
 
     final folders = getFolders();
     var foldersChanged = false;
+    final removedRows = <String>{libraryId};
     for (var i = 0; i < folders.length; i++) {
       final f = folders[i];
       if (f.playlistIds.contains(libraryId)) {
         foldersChanged = true;
+        final remaining = f.playlistIds.where((id) => id != libraryId).toList();
+        if (remaining.isEmpty) removedRows.add(f.id);
         folders[i] = PlaylistFolder(
           id: f.id,
           name: f.name,
           coverPath: f.coverPath,
-          playlistIds: f.playlistIds.where((id) => id != libraryId).toList(),
+          playlistIds: remaining,
         );
       }
     }
-    if (foldersChanged) {
-      folders.removeWhere((f) => f.playlistIds.isEmpty);
-      await _saveFolders(folders);
-    }
+    // Legacy orders may list the same row several times. Keep unrelated
+    // rows in their original order and remove every deleted occurrence.
     final order = _getRawOrder();
-    if (order.remove(libraryId)) {
-      await _saveRawOrder(order);
+    final cleaned = order.where((id) => !removedRows.contains(id)).toList();
+    if (foldersChanged || cleaned.length != order.length) {
+      await _metaBox.putAll({
+        if (foldersChanged)
+          _foldersMetaKey: [
+            for (final folder in folders)
+              if (!removedRows.contains(folder.id)) folder.toJson(),
+          ],
+        if (cleaned.length != order.length) _orderMetaKey: cleaned,
+      });
     }
 
     notifyListeners();
