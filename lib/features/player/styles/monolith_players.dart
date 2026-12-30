@@ -1113,6 +1113,7 @@ class _MonolithExpandedPlayerSheet extends StatelessWidget {
                     ),
                     // Square Artwork with vibrant glow (same proportions as classic player)
                     ArtworkSwipeDeck(
+                      lyricInsets: const EdgeInsets.all(10),
                       swipe: settings.trackSwipe,
                       onLongPress: settings.coverHold == null ? null : () {
                         final action = settings.coverHold;

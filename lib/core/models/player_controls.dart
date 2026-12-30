@@ -48,3 +48,16 @@ enum TransportOrder {
   static TransportOrder read(Object? raw) => values.firstWhere(
       (item) => item.id == raw, orElse: () => standard);
 }
+
+enum CoverLyrics {
+  hidden('hidden', 'Hidden', 'مخفي'),
+  single('single', 'Current line', 'السطر الحالي'),
+  inline('inline', 'Three lines', 'ثلاثة أسطر'),
+  full('full', 'Full lyrics', 'كل الكلمات');
+
+  const CoverLyrics(this.id, this.label, this.arabic);
+  final String id, label, arabic;
+
+  static CoverLyrics read(Object? raw) => values.firstWhere(
+      (item) => item.id == raw, orElse: () => hidden);
+}

@@ -1,3 +1,4 @@
+import '../widgets/cover_lyrics.dart';
 import '../widgets/transport_row.dart';
 import '../../lyrics/lyrics_screen.dart' show LyricsList;
 import '../widgets/live_player_shortcuts.dart';
@@ -1018,7 +1019,7 @@ PopupMenuItem(
                 child: isLandscapeMobile
                     ? Row(
                         children: [
-                          Center(child: artworkBox),
+                          Center(child: CoverWithLyrics(child: artworkBox)),
                           const SizedBox(width: 24),
                           Expanded(
                             child: SingleChildScrollView(
@@ -1046,7 +1047,7 @@ PopupMenuItem(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
                           topBar,
-                          artworkBox,
+                          CoverWithLyrics(child: artworkBox),
                           titleRow,
                           seekbarBox,
                           transportRow,

@@ -271,6 +271,9 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const _coverLyrics = 'cover_lyrics_v1';
+  CoverLyrics get coverLyrics => CoverLyrics.read(
+      _initialized ? _box.get(_coverLyrics) : null);
   static const _transportOrder = 'transport_order_v1';
   TransportOrder get transportOrder => TransportOrder.read(
       _initialized ? _box.get(_transportOrder) : null);
@@ -295,10 +298,11 @@ class SettingsService extends ChangeNotifier {
   TrackSwipe get trackSwipe =>
       TrackSwipe.read(_initialized ? _box.get(_trackSwipe) : null);
 
-  Future<void> setPlayerControls(List<ExtraControl> actions, TrackSwipe swipe, {bool? doubleTap, String? holdId, TransportOrder? order}) async {
+  Future<void> setPlayerControls(List<ExtraControl> actions, TrackSwipe swipe, {bool? doubleTap, String? holdId, TransportOrder? order, CoverLyrics? lyrics}) async {
     await _box.putAll({
       _extraControls: actions.toSet().map((e) => e.id).join(','),
       _trackSwipe: swipe.id,
+      if (lyrics != null) _coverLyrics: lyrics.id,
       if (order != null) _transportOrder: order.id,
       if (holdId != null) _coverHold: holdId,
       if (doubleTap != null) _doubleTapCover: doubleTap,
@@ -778,6 +782,7 @@ class SettingsService extends ChangeNotifier {
         _startPage: StartPage.home.id,
         _smallOfflineCards: false,
         _offlineLayout: OfflineLayout.groupsFirst.id,
+        _coverLyrics: CoverLyrics.hidden.id,
         _transportOrder: TransportOrder.standard.id,
         _coverHold: 'off',
         _doubleTapCover: false,

@@ -1035,6 +1035,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                       Positioned.fill(
                                         bottom: -52,
                                         child: ArtworkSwipeDeck(
+                                          lyricInsets: EdgeInsets.fromLTRB(14, headerTop + 52, 14, 66),
                                           swipe: settings.trackSwipe,
                                           onLongPress: settings.coverHold == null ? null : () {
                                             final action = settings.coverHold;
@@ -1105,6 +1106,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                         left: 22,
                                         right: 22,
                                         child: ArtworkSwipeDeck(
+                                          lyricInsets: const EdgeInsets.all(10),
                                           swipe: settings.trackSwipe,
                                           onLongPress: settings.coverHold == null ? null : () {
                                             final action = settings.coverHold;
@@ -1135,6 +1137,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                         left: 17,
                                         right: 17,
                                         child: ArtworkSwipeDeck(
+                                          lyricInsets: const EdgeInsets.all(10),
                                           swipe: settings.trackSwipe,
                                           onLongPress: settings.coverHold == null ? null : () {
                                             final action = settings.coverHold;
@@ -1202,6 +1205,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                                             offset: Offset(0, 10))],
                                                   ),
                                                   child: ArtworkSwipeDeck(
+                                                    lyricInsets: const EdgeInsets.all(10),
                                                     swipe: settings.trackSwipe,
                                                     onLongPress: settings.coverHold == null ? null : () {
                                                       final action = settings.coverHold;

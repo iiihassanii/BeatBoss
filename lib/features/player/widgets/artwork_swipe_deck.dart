@@ -1,3 +1,4 @@
+import 'cover_lyrics.dart';
 import '../../../core/models/player_controls.dart';
 import 'dart:async';
 
@@ -10,6 +11,7 @@ import 'package:flutter/physics.dart';
 class ArtworkSwipeDeck extends StatefulWidget {
   final String trackKey;
   final TrackSwipe swipe;
+  final EdgeInsets? lyricInsets;
   final VoidCallback? onDoubleTap;
   final VoidCallback? onLongPress;
   final VoidCallback onNext;
@@ -21,6 +23,7 @@ class ArtworkSwipeDeck extends StatefulWidget {
     required this.trackKey,
     this.onDoubleTap,
     this.onLongPress,
+    this.lyricInsets,
     this.swipe = TrackSwipe.standard,
     required this.onNext,
     required this.onPrevious,
@@ -169,13 +172,16 @@ class _ArtworkSwipeDeckState extends State<ArtworkSwipeDeck>
 
   @override
   Widget build(BuildContext context) {
+    final insets = widget.lyricInsets;
+    final art = insets == null ? widget.child :
+        CoverWithLyrics(insets: insets, child: widget.child);
     if (widget.swipe == TrackSwipe.off) {
-      if (widget.onDoubleTap == null && widget.onLongPress == null) return widget.child;
+      if (widget.onDoubleTap == null && widget.onLongPress == null) return art;
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onDoubleTap: widget.onDoubleTap,
         onLongPress: widget.onLongPress,
-        child: widget.child,
+        child: art,
       );
     }
     final progress = (_dragDx.abs() / _deckWidth).clamp(0.0, 1.0);
@@ -212,7 +218,7 @@ class _ArtworkSwipeDeckState extends State<ArtworkSwipeDeck>
               scale: scale,
               child: Opacity(
                 opacity: opacity,
-                child: widget.child,
+                child: art,
               ),
             ),
           ),

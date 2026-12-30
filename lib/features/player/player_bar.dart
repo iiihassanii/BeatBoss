@@ -1334,6 +1334,7 @@ class _ExpandedMobilePlayer extends StatelessWidget {
                   Builder(
                     builder: (context) {
                       final artBox = ArtworkSwipeDeck(
+                      lyricInsets: const EdgeInsets.all(10),
                       swipe: settings.trackSwipe,
                       onLongPress: settings.coverHold == null ? null : () {
                         final action = settings.coverHold;
