@@ -1,3 +1,5 @@
+import '../../../core/models/player_controls.dart';
+import '../../../core/services/settings_service.dart';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/cupertino.dart';
@@ -28,12 +30,13 @@ class LiveMiniStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final (playing, buffering, duration) = context.select<AudioPlayerService,
         (bool, bool, Duration)>((p) => (p.isPlaying, p.isBuffering, p.duration));
+    final swipe = context.select<SettingsService, TrackSwipe>((s) => s.trackSwipe);
     return GestureDetector(
       onVerticalDragEnd: (details) {
         if ((details.primaryVelocity ?? 0) < -280) open();
       },
-      onHorizontalDragEnd: (details) {
-        final velocity = details.primaryVelocity ?? 0;
+      onHorizontalDragEnd: swipe == TrackSwipe.off ? null : (details) {
+        final velocity = (details.primaryVelocity ?? 0) * (swipe == TrackSwipe.reverse ? -1 : 1);
         if (velocity < -320) player.nextTrack();
         if (velocity > 320) player.previousTrack();
       },

@@ -1,3 +1,5 @@
+import '../../../core/models/player_controls.dart';
+import '../widgets/player_shortcuts.dart';
 import '../widgets/mini_strip.dart';
 import '../../../core/models/mini_player_design.dart';
 import '../widgets/focus_panel.dart';
@@ -1031,6 +1033,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                       Positioned.fill(
                                         bottom: -52,
                                         child: ArtworkSwipeDeck(
+                                          swipe: settings.trackSwipe,
                                           trackKey: track.id,
                                           onNext: player.nextTrack,
                                           onPrevious: player.previousTrack,
@@ -1092,6 +1095,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                         left: 22,
                                         right: 22,
                                         child: ArtworkSwipeDeck(
+                                          swipe: settings.trackSwipe,
                                           trackKey: track.id,
                                           onNext: player.nextTrack,
                                           onPrevious: player.previousTrack,
@@ -1113,6 +1117,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                         left: 17,
                                         right: 17,
                                         child: ArtworkSwipeDeck(
+                                          swipe: settings.trackSwipe,
                                           trackKey: track.id,
                                           onNext: player.nextTrack,
                                           onPrevious: player.previousTrack,
@@ -1171,6 +1176,7 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                                             offset: Offset(0, 10))],
                                                   ),
                                                   child: ArtworkSwipeDeck(
+                                                    swipe: settings.trackSwipe,
                                                     trackKey: track.id,
                                                     onNext: player.nextTrack,
                                                     onPrevious:
@@ -1445,29 +1451,30 @@ class _LiquidExpandedPlayerSheet extends StatelessWidget {
                                       ),
                                     ),
                                     const SizedBox(height: 14),
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        IconButton(
-                                          onPressed: () => showModalBottomSheet(
-                                            context: context,
-                                            isScrollControlled: true,
-                                            backgroundColor: Colors.transparent,
-                                            builder: (_) =>
-                                                const LyricsScreen(),
-                                          ),
-                                          icon: Icon(Icons.lyrics_outlined,
-                                              size: 22, color: muted),
-                                        ),
-                                        const SizedBox(width: 56),
-                                        IconButton(
-                                          onPressed: () =>
-                                              QueueScreen.open(context),
-                                          icon: Icon(Icons.queue_music,
-                                              size: 23, color: muted),
-                                        ),
-                                      ],
+                                    PlayerShortcuts(
+                                      items: settings.extraControls,
+                                      color: muted,
+                                      onAction: (action) {
+                                        switch (action) {
+                                          case ExtraControl.lyrics:
+                                            showModalBottomSheet(
+                                              context: context,
+                                              isScrollControlled: true,
+                                              backgroundColor: Colors.transparent,
+                                              builder: (_) => const LyricsScreen(),
+                                            );
+                                            break;
+                                          case ExtraControl.queue:
+                                            QueueScreen.open(context);
+                                            break;
+                                          case ExtraControl.timer:
+                                            showSleepTimerSheet(context);
+                                            break;
+                                          case ExtraControl.stats:
+                                            showAudioStatsDialog(context);
+                                            break;
+                                        }
+                                      },
                                     ),
                                   ]);
                                   return reflect

@@ -1,3 +1,4 @@
+import '../../../core/models/player_controls.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:flutter/physics.dart';
 /// skipping to the next or previous track.
 class ArtworkSwipeDeck extends StatefulWidget {
   final String trackKey;
+  final TrackSwipe swipe;
   final VoidCallback onNext;
   final VoidCallback onPrevious;
   final Widget child;
@@ -15,6 +17,7 @@ class ArtworkSwipeDeck extends StatefulWidget {
   const ArtworkSwipeDeck({
     super.key,
     required this.trackKey,
+    this.swipe = TrackSwipe.standard,
     required this.onNext,
     required this.onPrevious,
     required this.child,
@@ -133,9 +136,9 @@ class _ArtworkSwipeDeckState extends State<ArtworkSwipeDeck>
     if (_dragDx < -threshold || (velocity < -420 && _dragDx < -16)) {
       // Swipe left -> next track
       await _animateTo(from: _dragDx, to: -width * 1.1, durationMs: 170);
-      if (!mounted) return;
+      if (!mounted || widget.swipe == TrackSwipe.off) return;
       _pendingEntryDir = 1;
-      widget.onNext();
+      (widget.swipe == TrackSwipe.reverse ? widget.onPrevious : widget.onNext)();
       // Safety reset if trackKey didn't change immediately
       Future<void>.delayed(const Duration(milliseconds: 80), () {
         if (mounted && _pendingEntryDir != 0) {
@@ -146,9 +149,9 @@ class _ArtworkSwipeDeckState extends State<ArtworkSwipeDeck>
     } else if (_dragDx > threshold || (velocity > 420 && _dragDx > 16)) {
       // Swipe right -> previous track
       await _animateTo(from: _dragDx, to: width * 1.1, durationMs: 170);
-      if (!mounted) return;
+      if (!mounted || widget.swipe == TrackSwipe.off) return;
       _pendingEntryDir = -1;
-      widget.onPrevious();
+      (widget.swipe == TrackSwipe.reverse ? widget.onNext : widget.onPrevious)();
       Future<void>.delayed(const Duration(milliseconds: 80), () {
         if (mounted && _pendingEntryDir != 0) {
           _pendingEntryDir = 0;
@@ -162,6 +165,7 @@ class _ArtworkSwipeDeckState extends State<ArtworkSwipeDeck>
 
   @override
   Widget build(BuildContext context) {
+    if (widget.swipe == TrackSwipe.off) return widget.child;
     final progress = (_dragDx.abs() / _deckWidth).clamp(0.0, 1.0);
     final opacity = (1.0 - progress * 0.45).clamp(0.0, 1.0);
     final scale = (1.0 - progress * 0.06).clamp(0.92, 1.0);
