@@ -1251,6 +1251,8 @@ void main() {
             greaterThanOrEqualTo(4.5));
         if (rtl) {
           expect(colors.surface, colors.halo);
+          expect(colors.action, colors.ink);
+          expect(colors.onAction.computeLuminance() == colors.ink.computeLuminance(), isFalse);
           await capture(t, 'picker-${style.storageId}-actions');
         }
         expect(settings.playerDesign, PlayerDesign.current);

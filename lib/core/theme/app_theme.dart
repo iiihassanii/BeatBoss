@@ -114,7 +114,7 @@ class AppTheme {
       _ => .08,
     };
     final halo = highContrast ? surface : Color.lerp(surface, tint, strength)!;
-    final action = labelAccent(tint, surface);
+    final action = highContrast ? ink : labelAccent(tint, surface);
     return (
       surface: surface,
       halo: halo,
