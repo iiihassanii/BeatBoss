@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../shared/universal_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -15,7 +17,7 @@ import 'queue_widgets.dart';
 /// The play queue as a reorderable list: drag the handle to move a song,
 /// swipe a row to remove it. Songs autoplay added sit under their own label.
 /// Shared by the mobile queue sheet and the desktop fullscreen player.
-class QueueList extends StatelessWidget {
+class QueueList extends StatefulWidget {
   /// Larger rows and a play button, for the desktop player.
   final bool large;
   final EdgeInsets padding;
@@ -31,7 +33,68 @@ class QueueList extends StatelessWidget {
   });
 
   @override
+  State<QueueList> createState() => _QueueListState();
+}
+
+class _QueueListState extends State<QueueList> {
+  Timer? _timeout;
+  bool Function()? _restore;
+  String? _notice;
+
+  void _dismissNotice() {
+    _timeout?.cancel();
+    setState(() {
+      _restore = null;
+      _notice = null;
+    });
+  }
+
+  void _remove(int id, String title) {
+    if (!mounted) return;
+    final restore = context.read<AudioPlayerService>().removeQueuedOccurrence(id);
+    if (restore == null) return;
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    _timeout?.cancel();
+    setState(() {
+      _restore = restore;
+      _notice = arabic ? 'تمت إزالة $title' : 'Removed $title';
+    });
+    if (!MediaQuery.accessibleNavigationOf(context)) {
+      _timeout = Timer(const Duration(seconds: 6), _dismissNotice);
+    }
+  }
+
+  void _undo() {
+    final restore = _restore;
+    if (restore == null) return;
+    if (restore()) {
+      _dismissNotice();
+      return;
+    }
+    _timeout?.cancel();
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    setState(() {
+      _restore = null;
+      _notice = arabic
+          ? 'تغيّرت قائمة التشغيل، تعذّر التراجع.'
+          : 'Queue changed. Could not undo.';
+    });
+    if (!MediaQuery.accessibleNavigationOf(context)) {
+      _timeout = Timer(const Duration(seconds: 4), _dismissNotice);
+    }
+  }
+
+  @override
+  void dispose() {
+    _timeout?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final large = widget.large;
+    final padding = widget.padding;
+    final header = widget.header;
     final player = context.read<AudioPlayerService>();
     final queueState = context.select<
         AudioPlayerService,
@@ -70,7 +133,7 @@ class QueueList extends StatelessWidget {
     }
 
     final autoplayStart = queueState.autoplayStart;
-    return SilkyScroll(
+    final rows = SilkyScroll(
       builder: (context, controller, physics, _) => ReorderableListView.builder(
         scrollController: controller,
         physics: physics,
@@ -78,13 +141,25 @@ class QueueList extends StatelessWidget {
         padding: padding,
         header: header,
         itemCount: queue.length,
-        onReorder: player.reorderQueue,
+        onReorder: (from, to) {
+          // ReorderableListView reports a pre-removal insertion slot.
+          final target = to > from ? to - 1 : to;
+          if (target == from || from >= queueState.queueIds.length) return;
+          final current = player.queueIds;
+          final ids = queueState.queueIds;
+          if (current.length != ids.length) return;
+          for (var i = 0; i < current.length; i++) {
+            if (current[i] != ids[i]) return;
+          }
+          player.reorderQueue(from, target);
+        },
         itemBuilder: (context, index) {
           final track = queue[index];
           final entryId = index < queueState.queueIds.length
               ? queueState.queueIds[index]
               : index;
           final isPlaying = index == queueState.currentIndex;
+          final knownOccurrence = index < queueState.queueIds.length;
           final gap = large ? 12.0 : 8.0;
 
           Widget tile = Container(
@@ -184,7 +259,19 @@ class QueueList extends StatelessWidget {
                           : Icons.remove_circle_outline),
                       color: isLiquid ? scheme.onSurfaceVariant : scheme.error,
                       tooltip: s.removeFromQueue,
-                      onPressed: () => player.removeFromQueue(index),
+                      onPressed: !knownOccurrence ? null : () {
+                        if (!isPlaying) {
+                          _remove(entryId, track.title);
+                          return;
+                        }
+                        // Preserve the existing explicit skip/remove operation.
+                        final now = player.currentIndex;
+                        if (now >= 0 && now < player.queueIds.length &&
+                            player.queueIds[now] == entryId) {
+                          _dismissNotice();
+                          player.removeFromQueue(now);
+                        }
+                      },
                     ),
                     if (large)
                       IconButton(
@@ -212,15 +299,20 @@ class QueueList extends StatelessWidget {
           }
 
           // The playing song can't be swiped away: removing it would skip it.
-          final row = isPlaying
+          final row = isPlaying || !knownOccurrence
               ? tile
               : Dismissible(
                   key: ValueKey('dismiss_$entryId'),
                   direction: DismissDirection.endToStart,
-                  onDismissed: (_) => player.removeFromQueue(index),
+                  confirmDismiss: (_) async {
+                    // The handler owns list mutation. If the occurrence has
+                    // become current during the swipe, keep the row intact.
+                    _remove(entryId, track.title);
+                    return false;
+                  },
                   background: Container(
-                    alignment: Alignment.centerRight,
-                    padding: const EdgeInsets.only(right: 20),
+                    alignment: AlignmentDirectional.centerEnd,
+                    padding: const EdgeInsetsDirectional.only(end: 20),
                     decoration: BoxDecoration(
                       color: scheme.errorContainer,
                       borderRadius: BorderRadius.circular(large ? 16 : 12),
@@ -248,5 +340,38 @@ class QueueList extends StatelessWidget {
         },
       ),
     );
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    return Column(children: [
+      Expanded(child: rows),
+      if (_notice != null)
+        SafeArea(
+          top: false,
+          child: Material(
+            color: scheme.inverseSurface,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(start: 16, end: 4),
+              child: Row(children: [
+                Expanded(child: Semantics(
+                  liveRegion: true,
+                  child: Text(_notice!, maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: scheme.onInverseSurface)),
+                )),
+                if (_restore != null)
+                  TextButton(
+                    onPressed: _undo,
+                    style: TextButton.styleFrom(foregroundColor: scheme.inversePrimary),
+                    child: Text(arabic ? 'تراجع' : 'Undo'),
+                  ),
+                IconButton(
+                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                  icon: Icon(Icons.close, color: scheme.onInverseSurface),
+                  onPressed: _dismissNotice,
+                ),
+              ]),
+            ),
+          ),
+        ),
+    ]);
   }
 }

@@ -174,6 +174,39 @@ class QueueModel {
     return wasCurrent;
   }
 
+  /// The returned operation is single-use and tied to this exact queue. An
+  /// entry ID refers to an occurrence, even when a song appears several times.
+  /// Following queue edits invalidate the operation rather than rolling them
+  /// back. Track metadata and playback progress may change independently.
+  bool Function()? removeOccurrence(int id) {
+    final index = _ids.indexOf(id);
+    if (index < 0 || index == _current || current == null) return null;
+    final removed = _tracks[index];
+    final boundary = _autoplayStart;
+    final shuffle = _shuffleOriginalIds;
+    removeAt(index);
+    final expectedIds = List<int>.of(_ids);
+    final expectedBoundary = _autoplayStart;
+    var spent = false;
+    return () {
+      if (spent) return false;
+      spent = true;
+      if (current == null || expectedBoundary != _autoplayStart ||
+          !identical(shuffle, _shuffleOriginalIds) ||
+          expectedIds.length != _ids.length) {
+        return false;
+      }
+      for (var i = 0; i < expectedIds.length; i++) {
+        if (_ids[i] != expectedIds[i]) return false;
+      }
+      _tracks.insert(index, removed);
+      _ids.insert(index, id);
+      if (index <= _current) _current++;
+      _autoplayStart = boundary;
+      return true;
+    };
+  }
+
   /// Moves a track so it ends up at [newIndex] (the position in the final
   /// list, as the handler's callers already pass it).
   void reorder(int oldIndex, int newIndex) {

@@ -2217,6 +2217,25 @@ class AppAudioHandler {
     await _playQueueItem(index);
   }
 
+  /// Remove a non-playing occurrence without starting another song or seeking.
+  bool Function()? removeQueuedOccurrence(int id) {
+    final generation = _queueGeneration;
+    final autoplay = _autoplayAllowed;
+    final restore = _q.removeOccurrence(id);
+    if (restore == null) return null;
+    _broadcastQueue();
+    _broadcastState();
+    return () {
+      if (generation != _queueGeneration || autoplay != _autoplayAllowed ||
+          !restore()) {
+        return false;
+      }
+      _broadcastQueue();
+      _broadcastState();
+      return true;
+    };
+  }
+
   Future<void> removeFromQueue(int index) async {
     if (index < 0 || index >= _q.length) return;
     final wasCurrent = _q.removeAt(index);
