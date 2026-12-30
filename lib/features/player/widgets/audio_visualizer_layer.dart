@@ -176,21 +176,67 @@ class AudioVisualizerView extends StatefulWidget {
   State<AudioVisualizerView> createState() => _AudioVisualizerViewState();
 }
 
-class _AudioVisualizerViewState extends State<AudioVisualizerView> {
+class _AudioVisualizerViewState extends State<AudioVisualizerView>
+    with WidgetsBindingObserver {
+  bool _foreground = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final state = WidgetsBinding.instance.lifecycleState;
+    _foreground = state == null || state == AppLifecycleState.resumed;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final foreground = state == AppLifecycleState.resumed;
+    if (_foreground == foreground || !mounted) return;
+    // The OS may suspend frames immediately. Detach from the audio source
+    // here instead of waiting for a rebuild to unmount child renderers.
+    if (!foreground) {
+      _stopListening();
+      _stopLevels();
+    }
+    setState(() => _foreground = foreground);
+  }
+
   ReactiveAudioController? _controller;
   StreamSubscription<PcmFrame>? _pcmSub;
   int? _lastTimestampUs;
   Stream<PcmFrame>? _orbSource;
-  Stream<double>? _orbLevels;
+  StreamController<double>? _orbLevels;
+  StreamSubscription<PcmFrame>? _levelSub;
+
+  void _stopLevels() {
+    _levelSub?.cancel();
+    _levelSub = null;
+    _orbSource = null;
+    _orbLevels?.close();
+    _orbLevels = null;
+  }
 
   Stream<double> _levelsFrom(Stream<PcmFrame> source) {
     if (!identical(_orbSource, source)) {
+      _stopLevels();
       _orbSource = source;
-      _orbLevels = source.map((frame) => frame.sampleRate < 8000
-          ? 0.0
-          : particleOrbLevel(frame.samples, frame.channels));
+      final levels = StreamController<double>.broadcast(sync: true);
+      _orbLevels = levels;
+      levels.onListen = () {
+        if (!_foreground || !identical(_orbLevels, levels)) return;
+        _levelSub = source.listen((frame) {
+          levels.add(frame.sampleRate < 8000
+              ? 0.0
+              : particleOrbLevel(frame.samples, frame.channels));
+        }, onError: (_, __) {});
+      };
+      levels.onCancel = () {
+        if (!identical(_orbLevels, levels)) return;
+        _levelSub?.cancel();
+        _levelSub = null;
+      };
     }
-    return _orbLevels!;
+    return _orbLevels!.stream;
   }
 
   void _syncController({required bool playing}) {
@@ -260,6 +306,8 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _stopLevels();
     _stopListening();
     final ctrl = _controller;
     _controller = null;
@@ -275,16 +323,16 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
     // A covered route or disabled tab can remain mounted indefinitely.
     // Drop the renderer as well as its PCM feed until it becomes visible.
     // A visible paused or reduced-motion preview still needs its static frame.
-    if (!widget.preview && !TickerMode.of(context)) {
+    if (!_foreground || (!widget.preview && !TickerMode.of(context))) {
       _stopListening();
-      _orbSource = null;
-      _orbLevels = null;
+      _stopLevels();
       return SizedBox(height: widget.height, width: double.infinity);
     }
     var styleId = widget.styleOverride ??
         context.select<SettingsService, String>((s) => s.visualizerStyle);
     if (styleId == 'off') {
       if (!widget.showWhenOff) {
+        _stopLevels();
         _stopListening();
         return const SizedBox.shrink();
       }
@@ -303,6 +351,7 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
       final playing = !widget.preview && context.select<AudioPlayerService, bool>(
         (p) => p.isPlaying && !p.isBuffering,
       );
+      if (!playing) _stopLevels();
       final water = PixelWaterVisualizer(
         key: ValueKey(playing),
         levels: playing ? _levelsFrom(context.read<AudioPlayerService>().pcmStream) : const Stream.empty(),
@@ -328,6 +377,7 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
         ),
       );
       // Keep the idle/buffering artwork without decoding audio it discards.
+      if (mode != ParticleOrbMode.playing) _stopLevels();
       final levels = mode == ParticleOrbMode.playing
           ? _levelsFrom(context.read<AudioPlayerService>().pcmStream)
           : const Stream<double>.empty();
@@ -355,6 +405,7 @@ class _AudioVisualizerViewState extends State<AudioVisualizerView> {
     final playing = !widget.preview && context.select<AudioPlayerService, bool>(
       (p) => p.isPlaying && !p.isBuffering,
     );
+    _stopLevels();
     _syncController(playing: playing);
     final ctrl = _controller!;
     final box = LayoutBuilder(

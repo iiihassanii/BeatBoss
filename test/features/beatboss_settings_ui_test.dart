@@ -504,6 +504,37 @@ void main() {
     });
   }
 
+  for (final style in ['bars', 'particleOrb', 'voiceOrb', 'pixelWater']) {
+    testWidgets('P11 lifecycle $style releases audio before the next frame', (t) async {
+      final feed = StreamController<PcmFrame>.broadcast();
+      player.pcmStream = feed.stream;
+      addTearDown(feed.close);
+      player.currentTrack = song;
+      player.updateTransport(playing: true);
+      await phone(t, AudioVisualizerView(styleOverride: style, height: 100),
+          settle: false);
+      expect(feed.hasListener, isTrue);
+      try {
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        // Background transitions may suspend frame production immediately.
+        expect(feed.hasListener, isFalse);
+        expect(player.isPlaying, isTrue);
+      } finally {
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      }
+      await t.pump();
+      expect(feed.hasListener, isTrue);
+      expect(player.playPresses, 0);
+      await t.pumpWidget(const SizedBox());
+      expect(feed.hasListener, isFalse);
+    });
+  }
+
+
   testWidgets('P11 lifecycle releases PCM under muted routes and resumes', (t) async {
     final feed = StreamController<PcmFrame>.broadcast();
     player.pcmStream = feed.stream;

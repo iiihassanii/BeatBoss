@@ -353,3 +353,12 @@ Rollback ddc25cd. Add four optional Liquid portrait shortcuts, isolated drafts a
 [99cd2e8 Flutter Linux run](https://github.com/iiihassanii/BeatBoss/actions/runs/52765406337) already underway at owner instruction passed analyzer with warnings nonfatal, 137 focused and 395 full tests, plus 39 + 35 rendering cases. No outstanding failures in this run. [297 PNGs](https://github.com/iiihassanii/BeatBoss/actions/runs/52765406337/artifacts/18247411244). Reviewed 20 new 390 × 844 BeatBoss light and dark images showing all five download shelf choices side by side with their applied states. Both sample cards fit. Hidden removes only the tested section. Existing downloads survived. Aurora/Liquid profile round-trip passed.
 - Settings search opened Player controls via Arabic keyword. Folder move and lifecycle tests passed, including pause/buffer/resume for four effect paths. Same-length provider refresh passed using offline cached conversions.
 - Owner priority: record future test failures with evidence and defer their repair and targeted reruns to P19 while independent work proceeds. Keep unresolved gates open. No skipped failure counts as passing. Native iPhone, remaining themes/layouts and deferred typography still pending. No release.
+
+### P07–P11 independent changes · rollback 0da339a
+
+- P07-03 Optional double tap on swipeable artwork toggles favourites independently of horizontal swipes. Settings → Player controls uses the same gesture surface with isolated feedback. Default off.
+- P08-02 Settings → Downloads on Home → Compact cards. Use 112 logical pixels instead of 150 for both shelves, preview and live, per style.
+- P09-04 Clean up repeated saved order rows after deletion and preserve remaining shared tracks.
+- P10-04 Add per-line semantics for timed seeks and selection, including dual-script labels and selection limits.
+- P11-04 Disconnect audio data feeds immediately on application inactivity and resume on foreground.
+- Linux Flutter and image verification pending. No phase closure.
