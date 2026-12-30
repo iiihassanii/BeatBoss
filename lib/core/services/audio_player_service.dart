@@ -783,83 +783,75 @@ class AudioPlayerService with ChangeNotifier {
   Timer? _sleepTimer;
   Duration? _sleepTimerRemaining;
   bool _sleepAfterCurrentTrack = false;
-  double? _preSleepFadeVolume;
+  bool _sleepFading = false;
+  int _sleepGeneration = 0;
 
   Duration? get sleepTimerRemaining => _sleepTimerRemaining;
   bool get sleepAfterCurrentTrack => _sleepAfterCurrentTrack;
   bool get isSleepTimerActive =>
       _sleepTimerRemaining != null || _sleepAfterCurrentTrack;
 
-  void startSleepTimer(Duration duration) {
-    _sleepTimer?.cancel();
-    _sleepAfterCurrentTrack = false;
-    if (_preSleepFadeVolume != null) {
-      unawaited(_handler.setVolume(_preSleepFadeVolume!));
-      _preSleepFadeVolume = null;
-    }
-    if (duration <= Duration.zero) {
-      _sleepTimerRemaining = null;
-      notifyListeners();
-      return;
-    }
-    _sleepTimerRemaining = duration;
-    notifyListeners();
-    _sleepTimer = Timer.periodic(const Duration(seconds: 1), (timer) async {
-      final rem = _sleepTimerRemaining;
-      if (rem == null) {
-        timer.cancel();
-        return;
-      }
-      final next = rem - const Duration(seconds: 1);
-      if (next <= Duration.zero) {
-        timer.cancel();
-        _sleepTimer = null;
-        _sleepTimerRemaining = null;
-        final restoreVol = _preSleepFadeVolume ?? _volume;
-        _preSleepFadeVolume = null;
-        await pause();
-        await _handler.setVolume(restoreVol);
-        notifyListeners();
-        return;
-      }
-      _sleepTimerRemaining = next;
-      if (next.inSeconds <= 10) {
-        _preSleepFadeVolume ??= _volume;
-        final faded = _preSleepFadeVolume! * (next.inSeconds / 10.0);
-        unawaited(_handler.setVolume(faded.clamp(0.0, 1.0), persist: false));
-      }
-      notifyListeners();
-    });
+  void _restoreSleepVolume() {
+    if (!_sleepFading) return;
+    _sleepFading = false;
+    // The user's latest volume is already persisted. Fade values are transient.
+    unawaited(_handler.setVolume(_volume, persist: false));
   }
 
-  void setSleepAfterCurrentTrack(bool enabled) {
+  void _resetSleepTimer() {
+    _sleepGeneration++;
     _sleepTimer?.cancel();
     _sleepTimer = null;
     _sleepTimerRemaining = null;
-    if (_preSleepFadeVolume != null) {
-      unawaited(_handler.setVolume(_preSleepFadeVolume!));
-      _preSleepFadeVolume = null;
+    _sleepAfterCurrentTrack = false;
+    _restoreSleepVolume();
+  }
+
+  void startSleepTimer(Duration duration) {
+    _resetSleepTimer();
+    if (duration > Duration.zero) {
+      final generation = _sleepGeneration;
+      _sleepTimerRemaining = duration;
+      _sleepTimer = Timer.periodic(const Duration(seconds: 1), (timer) async {
+        final next = duration - Duration(seconds: timer.tick);
+        if (next <= Duration.zero) {
+          timer.cancel();
+          _sleepTimer = null;
+          _sleepTimerRemaining = null;
+          try {
+            await pause();
+          } finally {
+            // A replacement countdown may already be fading while pause waits.
+            if (generation == _sleepGeneration) {
+              _restoreSleepVolume();
+              notifyListeners();
+            }
+          }
+          return;
+        }
+        _sleepTimerRemaining = next;
+        if (next <= const Duration(seconds: 10)) {
+          _sleepFading = true;
+          final faded = _volume * (next.inMilliseconds / 10000);
+          unawaited(_handler.setVolume(faded.clamp(0.0, 1.0), persist: false));
+        }
+        notifyListeners();
+      });
     }
+    notifyListeners();
+  }
+
+  void setSleepAfterCurrentTrack(bool enabled) {
+    _resetSleepTimer();
     _sleepAfterCurrentTrack = enabled;
     notifyListeners();
   }
 
-  void cancelSleepTimer() {
-    _sleepTimer?.cancel();
-    _sleepTimer = null;
-    _sleepTimerRemaining = null;
-    _sleepAfterCurrentTrack = false;
-    if (_preSleepFadeVolume != null) {
-      unawaited(_handler.setVolume(_preSleepFadeVolume!));
-      _preSleepFadeVolume = null;
-    }
-    notifyListeners();
-  }
+  void cancelSleepTimer() => setSleepAfterCurrentTrack(false);
 
   void _updateDiscordPresence({bool debounced = false}) {
     if (debounced) {
       _discordDebounceTimer?.cancel();
-    _sleepTimer?.cancel();
       _discordDebounceTimer = Timer(const Duration(milliseconds: 500), () {
         _performDiscordUpdate();
       });
@@ -908,7 +900,7 @@ class AudioPlayerService with ChangeNotifier {
   void dispose() {
     _settingsService?.removeListener(_onSettingsChanged);
     _discordDebounceTimer?.cancel();
-    _sleepTimer?.cancel();
+    _resetSleepTimer();
     _stopTicker();
     positionNotifier.dispose();
     _discordRpcService.dispose();
