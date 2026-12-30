@@ -1,3 +1,4 @@
+import 'motion_page.dart';
 import '../library/library_hub_layout.dart';
 import 'navigation_picker.dart';
 import 'home_layout_picker.dart';
@@ -262,19 +263,13 @@ class SettingsScreen extends StatelessWidget {
                           strings.playbackSection,
                           'Crossfade, gapless and sleep timer',
                           const _GeneralSettingsPage()),
-                      if (BeatBossHaptics.isSupported)
-                        ListTile(
-                          leading: const Icon(CupertinoIcons.waveform),
-                          title: const Text('Haptic feedback'),
-                          subtitle: const Text(
-                              'Light taps on playback and key controls'),
-                          trailing: _ThemedSwitch(
-                              value: settings.hapticFeedback,
-                              onChanged: (enabled) async {
-                                await settings.setHapticFeedback(enabled);
-                                if (enabled) BeatBossHaptics.tap(settings);
-                              }),
-                        ),
+                      row(
+                        CupertinoIcons.waveform,
+                        const Color(0xFF5869B0),
+                        Localizations.localeOf(context).languageCode == 'ar'
+                            ? 'الحركة والاهتزاز' : 'Motion & haptics',
+                        styleLabel,
+                        MotionPage(themeName: styleLabel)),
                       if (!kIsWeb && PlatformHelper.isAndroid)
                         _SettingsNavRow(
                           icon: Icons.widgets_outlined,

@@ -371,6 +371,40 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const _tempo = 'theme_motion_tempo_v1';
+  static const _strength = 'theme_haptic_strength_v1';
+  static const _reduce = 'reduce_motion_v1';
+
+  double get motionTempo {
+    final value = _initialized ? _box.get(_tempo) : null;
+    return value == 0.7 || value == 1.4 ? (value as num).toDouble() : 1.0;
+  }
+
+  String get hapticStrength {
+    final value = _initialized ? _box.get(_strength) : null;
+    return const ['light', 'medium', 'heavy'].contains(value)
+        ? value as String : 'selection';
+  }
+
+  bool get reduceMotion => _initialized && _box.get(_reduce) == true;
+
+  Future<void> setMotionTempo(double value) async {
+    if (!const [0.7, 1.0, 1.4].contains(value)) return;
+    await _box.put(_tempo, value);
+    notifyListeners();
+  }
+
+  Future<void> setHapticStrength(String value) async {
+    if (!const ['selection', 'light', 'medium', 'heavy'].contains(value)) return;
+    await _box.put(_strength, value);
+    notifyListeners();
+  }
+
+  Future<void> setReduceMotion(bool value) async {
+    await _box.put(_reduce, value);
+    notifyListeners();
+  }
+
   static const _keyHapticFeedback = 'haptic_feedback';
 
   bool get hapticFeedback => !_initialized ||
@@ -816,7 +850,9 @@ class SettingsService extends ChangeNotifier {
         _keyAccentColor: style.defaultAccent.toARGB32(),
         _keyLiquidDockTint: 0.0,
         _keyCardRadius: 12.0,
-        _hubLayout: 'theme',
+        _tempo: 1.0,
+    _strength: 'selection',
+    _hubLayout: 'theme',
         _hubColumns: '2',
         _hubSpacing: '12',
         _hubOrder: '',

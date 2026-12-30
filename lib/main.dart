@@ -374,11 +374,14 @@ class BeatBossApp extends StatelessWidget {
         uiStyle: settings.uiStyle,
       ),
       themeMode: themeMode,
-      themeAnimationDuration: BeatBossMotion.reduce(context)
+      themeAnimationDuration: settings.reduceMotion || BeatBossMotion.reduce(context)
           ? Duration.zero
-          : kThemeAnimationDuration * MotionScope.tempo(settings.uiStyle),
+          : kThemeAnimationDuration * (MotionScope.tempo(settings.uiStyle) * settings.motionTempo),
       builder: (context, child) {
-        final media = MediaQuery.of(context);
+        final system = MediaQuery.of(context);
+        final media = system.copyWith(
+          disableAnimations: system.disableAnimations || settings.reduceMotion,
+        );
         final combinedScale =
             (media.textScaler.scale(1.0) * settings.fontScale).clamp(0.7, 2.0);
         final isDark = settings.isDarkMode;
@@ -436,7 +439,12 @@ class BeatBossApp extends StatelessWidget {
             ),
           ),
         );
-        return MotionScope(style: settings.uiStyle, child: surface);
+        return MotionScope(
+          style: settings.uiStyle,
+          factor: settings.motionTempo,
+          reduced: settings.reduceMotion,
+          child: surface,
+        );
       },
       scrollBehavior: const _SmoothScrollBehavior(),
       home: const AppShell(),

@@ -14,7 +14,12 @@ abstract final class BeatBossHaptics {
 
   static void tap(SettingsService? settings) {
     if (isSupported && settings?.hapticFeedback == true) {
-      unawaited(HapticFeedback.selectionClick());
+      unawaited(switch (settings!.hapticStrength) {
+        'light' => HapticFeedback.lightImpact(),
+        'medium' => HapticFeedback.mediumImpact(),
+        'heavy' => HapticFeedback.heavyImpact(),
+        _ => HapticFeedback.selectionClick(),
+      });
     }
   }
 }

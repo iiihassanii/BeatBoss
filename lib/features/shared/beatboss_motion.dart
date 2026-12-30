@@ -4,9 +4,11 @@ import '../../core/theme/app_theme.dart';
 
 /// One timing policy for theme transitions, queue sheets and touch feedback.
 class MotionScope extends InheritedWidget {
-  const MotionScope({super.key, required this.style, required super.child});
+  const MotionScope({super.key, required this.style, this.factor = 1.0, this.reduced = false, required super.child});
 
   final AppUiStyle style;
+  final double factor;
+  final bool reduced;
 
   static double tempo(AppUiStyle style) => switch (style) {
         AppUiStyle.beatboss => 1.0,
@@ -21,11 +23,12 @@ class MotionScope extends InheritedWidget {
   static Duration resolve(BuildContext context, Duration base) {
     if (BeatBossMotion.reduce(context)) return Duration.zero;
     final scope = context.dependOnInheritedWidgetOfExactType<MotionScope>();
-    return scope == null ? base : base * tempo(scope.style);
+    return scope == null ? base : base * (tempo(scope.style) * scope.factor);
   }
 
   @override
-  bool updateShouldNotify(MotionScope oldWidget) => oldWidget.style != style;
+  bool updateShouldNotify(MotionScope oldWidget) => oldWidget.style != style ||
+      oldWidget.factor != factor || oldWidget.reduced != reduced;
 }
 
 abstract final class BeatBossMotion {
@@ -43,6 +46,7 @@ abstract final class BeatBossMotion {
   static const settle = Curves.easeOutCubic;
 
   static bool reduce(BuildContext context) =>
+      (context.dependOnInheritedWidgetOfExactType<MotionScope>()?.reduced ?? false) ||
       MediaQuery.disableAnimationsOf(context) ||
       MediaQuery.accessibleNavigationOf(context);
 
