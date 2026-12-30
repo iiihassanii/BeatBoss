@@ -43,6 +43,23 @@ class _Player extends ChangeNotifier implements AudioPlayerService {
 class _Settings extends SettingsService {
   List<DownloadedPlaylist>? stagedGroups;
 
+  // Dialog taps run in Flutter's simulated clock. Keep their state observable
+  // here. T02 exercises the same preference through real Hive disk I/O.
+  double? simulatedRadius;
+
+  @override
+  double get cardRadius => simulatedRadius ?? super.cardRadius;
+
+  @override
+  Future<void> setCardRadius(double radius) async {
+    if (simulatedRadius == null) {
+      await super.setCardRadius(radius);
+      return;
+    }
+    simulatedRadius = radius;
+    notifyListeners();
+  }
+
   @override
   Future<bool> saveDownloadedPlaylist(DownloadedPlaylist playlist) async {
     final staged = stagedGroups;
@@ -270,7 +287,7 @@ void main() {
         tester.view.physicalSize = rtl ? const Size(320, 640) : const Size(390, 780);
         await tester.runAsync(() async {
           await settings.setTheme(dark ? 'dark' : 'light');
-          await settings.setCardRadius(4);
+          settings.simulatedRadius = 4;
         });
         await tester.pumpWidget(app(
           Builder(builder: (context) => Center(
@@ -306,14 +323,6 @@ void main() {
         expect(draft, 20);
         expect(settings.cardRadius, 4);
         await press('cover-apply');
-        // Hive completes on real I/O. Let the widget clock deliver the
-        // settings notification before checking the production card.
-        for (var retry = 0; retry < 25 && radius('live-cover') != draft; retry++) {
-          await tester.runAsync(
-              () => Future<void>.delayed(const Duration(milliseconds: 20)));
-          await tester.pump();
-        }
-        await tester.pumpAndSettle();
         expect(radius('live-cover'), draft);
         expect(player.queued, isNull);
         expect(tester.takeException(), isNull);
