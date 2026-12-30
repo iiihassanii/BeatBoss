@@ -1170,7 +1170,10 @@ class AppAudioHandler {
   }) async {
     _failureStreak = 0;
     _resume.clear();
-    if (tracks.isEmpty) _lastRequestId++;
+    if (tracks.isEmpty) {
+      _lastRequestId++;
+      _isSwitchingTrack = false;
+    }
     _queueGeneration++;
     _pendingAutoplay = null;
     _autoplayRetryAfter = null;
@@ -1404,6 +1407,21 @@ class AppAudioHandler {
     }
   }
 
+  // Direct DASH, local DASH proxy and regular media share one resume path.
+  Future<void> _finishNativeOpen(int requestId, String trackId) async {
+    final player = _playerInstance;
+    if (player == null || requestId != _lastRequestId) return;
+    bool current() =>
+        requestId == _lastRequestId && identical(player, _playerInstance);
+    await _resume.applyAfterOpen(trackId, current, (position) async {
+      await player.seek(position);
+    });
+    if (!current()) return;
+    _isSwitchingTrack = false;
+    _failureStreak = 0;
+    _broadcastState();
+  }
+
   Future<void> _playQueueItem(int index) async {
     if (index < 0 || index >= _q.length) return;
     final int requestId = ++_lastRequestId;
@@ -1435,6 +1453,7 @@ class AppAudioHandler {
         : Duration.zero;
     _currentTrackController.add(CurrentTrackEvent(track: track, duration: trackDur));
     await _updateMediaSession(track, duration: trackDur);
+    if (requestId != _lastRequestId) return;
     _homeWidget.update(
       track: track,
       isPlaying: true,
@@ -1446,8 +1465,10 @@ class AppAudioHandler {
 
     try {
       await _player.pause();
+      if (requestId != _lastRequestId) return;
       await _player.seek(Duration.zero);
     } catch (_) {}
+    if (requestId != _lastRequestId) return;
 
     try {
       String? audioUrl;
@@ -1545,6 +1566,7 @@ class AppAudioHandler {
       var activeTrack = _mergeStreamMetadata(track, _currentStreamResult);
       if (!identical(activeTrack, track)) {
         await _applyTrackMetadata(index, activeTrack);
+        if (requestId != _lastRequestId) return;
       }
       if (_needsArtworkUpgrade(
         activeTrack,
@@ -1575,9 +1597,7 @@ class AppAudioHandler {
           if (requestId != _lastRequestId) return;
           if (directOk) {
             _isDashActive = false;
-            _isSwitchingTrack = false;
-            _failureStreak = 0;
-            _broadcastState();
+            await _finishNativeOpen(requestId, track.id);
             return;
           }
           print('[AudioHandler] Direct MPD failed; falling back to DashStreamProxy');
@@ -1636,17 +1656,7 @@ class AppAudioHandler {
               ),
               play: true,
             );
-            if (requestId != _lastRequestId) return;
-            final restorePos = _resume.take(track.id);
-            if (restorePos != null && restorePos > Duration.zero) {
-              try {
-                await _player.seek(restorePos);
-              } catch (_) {}
-            }
-            if (requestId != _lastRequestId) return;
-            _isSwitchingTrack = false;
-            _failureStreak = 0;
-            _broadcastState();
+            await _finishNativeOpen(requestId, track.id);
             return;
           }
         }
@@ -1659,6 +1669,7 @@ class AppAudioHandler {
 
       if (_settingsService.hrirEnabled && !_settingsService.bitPerfectMode) {
         await _applyAudioOptionsTo(_player);
+        if (requestId != _lastRequestId) return;
       }
 
       final mediaUri = isLocalFile ? Uri.file(audioUrl).toString() : audioUrl;
@@ -1676,18 +1687,7 @@ class AppAudioHandler {
         ),
         play: true,
       );
-      if (requestId != _lastRequestId) return;
-      final restorePos = _resume.take(track.id);
-      if (restorePos != null && restorePos > Duration.zero) {
-        try {
-          await _player.seek(restorePos);
-        } catch (_) {}
-      }
-
-      if (requestId != _lastRequestId) return;
-      _isSwitchingTrack = false;
-      _failureStreak = 0;
-      _broadcastState();
+      await _finishNativeOpen(requestId, track.id);
     } catch (e) {
       if (requestId != _lastRequestId) return;
       _isSwitchingTrack = false;

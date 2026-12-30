@@ -25,6 +25,21 @@ class PendingResume {
     return value;
   }
 
+  Future<void> applyAfterOpen(
+    String id,
+    bool Function() current,
+    Future<void> Function(Duration) seek,
+  ) async {
+    if (!current()) return;
+    final position = take(id);
+    if (position == null || position <= Duration.zero) return;
+    try {
+      await seek(position);
+    } catch (_) {
+      // Some sources cannot seek. Keep playback and never replay the offset.
+    }
+  }
+
   void clear() {
     _id = null;
     _position = null;
