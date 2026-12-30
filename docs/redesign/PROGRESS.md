@@ -260,3 +260,5 @@ Rollback aebd6c0. Two additional portrait Liquid choices use the existing audio 
 ### P07-02 mobile mini players
 
 Rollback e82976a. Five opt-in layouts share the same strip in the picker and playback. No override preserves each theme's existing bar. Hook both the Liquid dock and mobile PlayerBar. Add persistence, narrow dock, gesture and transport tests. Verification pending.
+
+[First run d133912](https://github.com/iiihassanii/BeatBoss/actions/runs/52732806063) failed compilation because the new test used the local artwork fixture before declaration. Move its definition above its first use and rerun.

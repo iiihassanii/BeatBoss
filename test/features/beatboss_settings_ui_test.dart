@@ -401,6 +401,25 @@ void main() {
     }
   });
 
+  Future<File> renderVinylFixture(WidgetTester t) async {
+    final poster = File('${dir.path}/cover.png');
+    await t.runAsync(() async {
+      final recorder = ui.PictureRecorder();
+      const size = Size(490, 490);
+      const PlayerDesignDemoCover().paint(Canvas(recorder), size);
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(490, 490);
+      try {
+        final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+        await poster.writeAsBytes(bytes.buffer.asUint8List());
+      } finally {
+        image.dispose();
+        picture.dispose();
+      }
+    });
+    return poster;
+  }
+
   test('P07 mini isolated profiles survive reload and reset', () async {
     expect(settings.miniDesign, isNull);
     expect(MiniPlayerDesign.read('future'), isNull);
@@ -1384,24 +1403,7 @@ void main() {
     await capture(t, 'BeatBoss-History-Theme-Detail');
     expect(t.takeException(), isNull);
   });
-  Future<File> renderVinylFixture(WidgetTester t) async {
-    final poster = File('${dir.path}/cover.png');
-    await t.runAsync(() async {
-      final recorder = ui.PictureRecorder();
-      const size = Size(490, 490);
-      const PlayerDesignDemoCover().paint(Canvas(recorder), size);
-      final picture = recorder.endRecording();
-      final image = await picture.toImage(490, 490);
-      try {
-        final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!;
-        await poster.writeAsBytes(bytes.buffer.asUint8List());
-      } finally {
-        image.dispose();
-        picture.dispose();
-      }
-    });
-    return poster;
-  }
+
 
   testWidgets('P04 theme switch discards an unconfirmed player choice', (t) async {
     await t.runAsync(() => history.addPlayed(song));
