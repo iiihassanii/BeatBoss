@@ -357,6 +357,11 @@ void main() {
             matching: find.byType(ImageFiltered),
           ), findsNothing);
         }
+        if (!rtl) {
+          final slider = tester.widget<Slider>(find.byKey(const Key('lyrics-opacity')));
+          expect(slider.value, style.hasReferenceLyrics ? .47 : .22);
+          expect(inactive.style.color!.a, closeTo(slider.value, .005));
+        }
         await capture(tester, 'lyrics-${style.storageId}-$mode');
         final second = find.text(rtl ? 'والليل يغنّي معانا' : 'Take me home');
         await tester.ensureVisible(second);

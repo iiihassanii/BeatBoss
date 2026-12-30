@@ -70,7 +70,13 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final theme = Theme.of(context);
     final highContrast = MediaQuery.highContrastOf(context);
-    final effectiveDim = highContrast ? LyricsDefaults.highContrastDim : opacity;
+    final minimum = LyricsDefaults.minimumDim(
+      reference: style.hasReferenceLyrics,
+      karaoke: karaoke,
+    );
+    final effectiveDim = highContrast
+        ? LyricsDefaults.highContrastDim
+        : opacity.clamp(minimum, LyricsDefaults.maxDim).toDouble();
     return Scaffold(
       appBar: AppBar(title: Text(s.lyrics)),
       body: SafeArea(
@@ -121,10 +127,11 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
                 )
               else
                 Slider(
-                value: opacity,
-                min: LyricsDefaults.minDim,
+                key: const Key('lyrics-opacity'),
+                value: effectiveDim,
+                min: minimum,
                 max: LyricsDefaults.maxDim,
-                divisions: 45,
+                divisions: ((LyricsDefaults.maxDim - minimum) * 100).round(),
                 semanticFormatterCallback: (v) => '${(v * 100).round()}%',
                 onChanged: (v) => setState(() => opacity = v),
               ),
