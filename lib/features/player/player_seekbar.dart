@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 
-/// Interactive seekbar supporting 'normal', 'wavy' (Android Media3 squiggle),
-/// 'sleek', 'waveform', 'heartbeat', and 'bars'.
+/// Playback timeline. Legacy waveform IDs select decorative peaks, not audio analysis.
 class PlayerSeekBar extends StatelessWidget {
   final String style;
   final int value; // 0..1000
@@ -32,10 +31,14 @@ class PlayerSeekBar extends StatelessWidget {
   });
 
   static const List<({String id, String label})> styles = [
-    (id: 'normal', label: 'Normal'),
+    (id: 'normal', label: 'Classic'),
+    (id: 'thin', label: 'Thin'),
+    (id: 'rounded', label: 'Rounded'),
+    (id: 'dots', label: 'Dots'),
+    (id: 'segmented', label: 'Segmented'),
     (id: 'wavy', label: 'Android Wavy'),
     (id: 'sleek', label: 'Sleek'),
-    (id: 'waveform', label: 'Waveform'),
+    (id: 'waveform', label: 'Decorative peaks'),
     (id: 'heartbeat', label: 'Heartbeat'),
     (id: 'bars', label: 'Equalizer Bars'),
   ];
@@ -51,15 +54,33 @@ class PlayerSeekBar extends StatelessWidget {
         (isDark ? Colors.white : Colors.black).withValues(alpha: 0.28);
 
     switch (style) {
+      case 'thin':
+      case 'rounded':
+      case 'dots':
+      case 'segmented':
+        return _InteractiveTrack(
+          height: 44,
+          progress: progress,
+          onSeek: onChanged,
+          child: RepaintBoundary(
+            child: CustomPaint(
+              painter: _TimelinePainter(
+                style, progress, buffered, accent, bufferColor, inactive,
+                trackHeight, MediaQuery.highContrastOf(context),
+              ),
+            ),
+          ),
+        );
       case 'wavy':
         return _InteractiveTrack(
-          height: 36,
+          height: 44,
+          progress: progress,
           onSeek: onChanged,
           child: RepaintBoundary(
             child: _WavySeekBar(
               progress: progress,
               buffered: buffered,
-              isPlaying: isPlaying,
+              isPlaying: isPlaying && !MediaQuery.disableAnimationsOf(context),
               strokeWidth: trackHeight,
               waveAmplitude: wavyAmplitude,
               activeColor: accent,
@@ -71,7 +92,8 @@ class PlayerSeekBar extends StatelessWidget {
 
       case 'bars':
         return _InteractiveTrack(
-          height: 36,
+          height: 44,
+          progress: progress,
           onSeek: onChanged,
           child: RepaintBoundary(
             child: CustomPaint(
@@ -89,7 +111,8 @@ class PlayerSeekBar extends StatelessWidget {
 
       case 'sleek':
         return _InteractiveTrack(
-          height: 28,
+          height: 44,
+          progress: progress,
           onSeek: onChanged,
           child: SizedBox(
             height: 28,
@@ -138,7 +161,8 @@ class PlayerSeekBar extends StatelessWidget {
 
       case 'waveform':
         return _InteractiveTrack(
-          height: 36,
+          height: 44,
+          progress: progress,
           onSeek: onChanged,
           child: RepaintBoundary(
             child: CustomPaint(
@@ -157,7 +181,8 @@ class PlayerSeekBar extends StatelessWidget {
 
       case 'heartbeat':
         return _InteractiveTrack(
-          height: 36,
+          height: 44,
+          progress: progress,
           onSeek: onChanged,
           child: RepaintBoundary(
             child: CustomPaint(
@@ -203,7 +228,7 @@ class PlayerSeekBar extends StatelessWidget {
                 overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
               ),
               child: Slider(
-                value: value.toDouble(),
+                value: progress * 1000,
                 min: 0,
                 max: 1000,
                 onChanged: (v) => onChanged(v.toInt()),
@@ -217,11 +242,13 @@ class PlayerSeekBar extends StatelessWidget {
 
 class _InteractiveTrack extends StatelessWidget {
   final double height;
+  final double progress;
   final ValueChanged<int> onSeek;
   final Widget child;
 
   const _InteractiveTrack({
     required this.height,
+    required this.progress,
     required this.onSeek,
     required this.child,
   });
@@ -235,14 +262,82 @@ class _InteractiveTrack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (d) => _seekFromDx(context, d.localPosition.dx),
-      onHorizontalDragStart: (d) => _seekFromDx(context, d.localPosition.dx),
-      onHorizontalDragUpdate: (d) => _seekFromDx(context, d.localPosition.dx),
-      child: SizedBox(height: height, width: double.infinity, child: child),
+    final position = (progress * 1000).round();
+    String percent(int v) => '${(v / 10).round()}%';
+    final next = math.min(1000, position + 50);
+    final previous = math.max(0, position - 50);
+    return Semantics(
+      slider: true,
+      value: percent(position),
+      increasedValue: percent(next),
+      decreasedValue: percent(previous),
+      onIncrease: position < 1000 ? () => onSeek(next) : null,
+      onDecrease: position > 0 ? () => onSeek(previous) : null,
+      child: GestureDetector(
+        excludeFromSemantics: true,
+        behavior: HitTestBehavior.opaque,
+        onTapUp: (d) => _seekFromDx(context, d.localPosition.dx),
+        onHorizontalDragStart: (d) => _seekFromDx(context, d.localPosition.dx),
+        onHorizontalDragUpdate: (d) => _seekFromDx(context, d.localPosition.dx),
+        child: SizedBox(height: height, width: double.infinity, child: child),
+      ),
     );
   }
+}
+
+class _TimelinePainter extends CustomPainter {
+  const _TimelinePainter(this.style, this.progress, this.buffered, this.active,
+      this.buffer, this.idle, this.thickness, this.contrast);
+
+  final String style;
+  final double progress, buffered, thickness;
+  final Color active, buffer, idle;
+  final bool contrast;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final w = size.width;
+    final y = size.height / 2;
+    final paint = Paint();
+    final dots = style == 'dots';
+    final segments = style == 'segmented';
+    final thin = style == 'thin';
+    final count = dots || segments
+        ? (w / (dots ? 10 : 19)).floor().clamp(1, 100)
+        : 1;
+    final slot = w / count;
+    final h = math.min(size.height, thin
+        ? (contrast ? 3.0 : 1.5)
+        : dots ? thickness + 2 : thickness + 4);
+    final shape = Path();
+    for (var i = 0; i < count; i++) {
+      final center = Offset((i + .5) * slot, y);
+      if (dots) {
+        shape.addOval(Rect.fromCircle(center: center, radius: math.min(slot * .4, h / 2)));
+      } else {
+        shape.addRRect(RRect.fromRectAndRadius(
+          Rect.fromCenter(center: center, width: segments ? slot * .82 : slot, height: h),
+          Radius.circular(segments ? 2 : h / 2),
+        ));
+      }
+    }
+    canvas.save();
+    canvas.clipPath(shape);
+    canvas.drawColor(idle, BlendMode.srcOver);
+    canvas.drawRect(Rect.fromLTWH(0, 0, buffered * w, size.height), paint..color = buffer);
+    canvas.drawRect(Rect.fromLTWH(0, 0, progress * w, size.height), paint..color = active);
+    canvas.restore();
+    final radius = math.min(w / 2, thin ? 4.0 : h / 2 + 2);
+    final x = (progress * w).clamp(radius, w - radius).toDouble();
+    canvas.drawCircle(Offset(x, y), radius, paint..color = active);
+  }
+
+  @override
+  bool shouldRepaint(_TimelinePainter old) =>
+      old.style != style || old.progress != progress || old.buffered != buffered ||
+      old.active != active || old.buffer != buffer || old.idle != idle ||
+      old.thickness != thickness || old.contrast != contrast;
 }
 
 /// Iconic Android 13+/Material 3 animated wavy squiggle seekbar.
