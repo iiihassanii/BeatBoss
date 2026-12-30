@@ -463,29 +463,39 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
                                   behavior: HitTestBehavior.opaque,
                                   onTap: () => setState(
                                       () => _showControls = !_showControls),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 20, vertical: 8),
-                                    child: AudioBendSurface(
-                                      signal:
-                                          orbStyle && settings.visualizerOrbBend
-                                              ? bend
-                                              : null,
-                                      orb: true,
-                                      child: TickerMode(
-                                        enabled: !reduced,
-                                        child: AudioVisualizerView(
-                                          // Freeze the selected style without consuming PCM.
-                                          preview: reduced,
-                                          styleOverride: currentStyle,
-                                          motionPreset: _motionPreset,
-                                          showWhenOff: true,
-                                          colors: colors,
-                                          voiceOrbCoverPalette:
-                                              coverForOrb ? artwork : null,
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 20, vertical: 8),
+                                        child: AudioBendSurface(
+                                          signal:
+                                              orbStyle && settings.visualizerOrbBend
+                                                  ? bend
+                                                  : null,
+                                          orb: true,
+                                          child: TickerMode(
+                                            enabled: !reduced,
+                                            child: AudioVisualizerView(
+                                              // Freeze the selected style without consuming PCM.
+                                              preview: reduced,
+                                              styleOverride: currentStyle,
+                                              motionPreset: _motionPreset,
+                                              showWhenOff: true,
+                                              colors: colors,
+                                              voiceOrbCoverPalette:
+                                                  coverForOrb ? artwork : null,
+                                            ),
+                                          ),
                                         ),
                                       ),
-                                    ),
+                                      if (settings.visualizerLyrics)
+                                        _CurrentLyricOverlay(
+                                          showStatus: _chromeVisible,
+                                          compact: isCompactLandscape,
+                                        ),
+                                    ],
                                   ),
                                 ),
                               ),
@@ -506,12 +516,18 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
                                             padding: const EdgeInsets.symmetric(
                                                 horizontal: 20),
                                             scrollDirection: Axis.horizontal,
-                                            itemCount: _activeStyles.length,
+                                            itemCount: _activeStyles.length + 1,
                                             separatorBuilder: (_, __) =>
                                                 const SizedBox(width: 8),
                                             itemBuilder: (context, index) {
+                                              if (index == 0) {
+                                                return _LyricsToggle(
+                                                  enabled: settings.visualizerLyrics,
+                                                  onChanged: settings.setVisualizerLyrics,
+                                                );
+                                              }
                                               final style =
-                                                  _activeStyles[index];
+                                                  _activeStyles[index - 1];
                                               final selected =
                                                   currentStyle == style.id;
                                               return ChoiceChip(
@@ -568,6 +584,91 @@ class _VisualizerScreenState extends State<VisualizerScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _LyricsToggle extends StatelessWidget {
+  const _LyricsToggle({required this.enabled, required this.onChanged});
+  final bool enabled;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    return FilterChip(
+      key: const ValueKey('visualizer-lyrics-toggle'),
+      avatar: Icon(Icons.lyrics_outlined, size: 16,
+          color: enabled ? Colors.black : Colors.white),
+      showCheckmark: false,
+      label: Text(ar ? 'الكلمات' : 'Lyrics'),
+      tooltip: ar ? 'عرض السطر المتزامن' : 'Show synced lyrics',
+      labelStyle: TextStyle(
+        fontSize: 12.5,
+        color: enabled ? Colors.black : Colors.white,
+        fontWeight: FontWeight.w600,
+      ),
+      selected: enabled,
+      onSelected: onChanged,
+      selectedColor: Colors.white,
+      backgroundColor: Colors.black54,
+      side: const BorderSide(color: Colors.white38),
+    );
+  }
+}
+
+class _CurrentLyricOverlay extends StatelessWidget {
+  const _CurrentLyricOverlay({required this.showStatus, required this.compact});
+
+  final bool showStatus, compact;
+
+  @override
+  Widget build(BuildContext context) {
+    // The player already applies the song's timing offset. Only rebuild this
+    // small subtree when the current text or loading state actually changes.
+    final (line, loading) = context.select<AudioPlayerService, (String, bool)>((p) {
+      final i = p.currentLyricIndex;
+      final rows = p.lyrics;
+      if (i >= 0 && i < rows.length && rows[i].hasTimestamp) {
+        return (rows[i].text.trim(), false);
+      }
+      return ('', p.isFetchingLyrics);
+    });
+    if (line.isEmpty && !showStatus) return const SizedBox.shrink();
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final text = line.isNotEmpty
+        ? line
+        : loading
+            ? (ar ? 'جارٍ تحميل الكلمات…' : 'Loading lyrics…')
+            : (ar ? 'لا يوجد سطر متزامن الآن' : 'No synced line right now');
+    return IgnorePointer(
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, compact ? 2 : 16),
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 620),
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: compact ? 4 : 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              color: const Color(0xC0101014),
+            ),
+            child: Text(
+              text,
+              key: const ValueKey('visualizer-current-lyric'),
+              textAlign: TextAlign.center,
+              maxLines: compact ? 1 : 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: line.isEmpty ? 14 : (compact ? 16 : 19),
+                color: line.isEmpty ? Colors.white70 : Colors.white,
+                height: 1.25,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

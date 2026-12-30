@@ -424,6 +424,14 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool get visualizerLyrics =>
+      _initialized && _box.get('visualizer_lyrics_v1') == true;
+
+  Future<void> setVisualizerLyrics(bool value) async {
+    await _box.put('visualizer_lyrics_v1', value);
+    notifyListeners();
+  }
+
   bool get visualizerOrbBend =>
       _box.get('visualizer_orb_bend', defaultValue: false) == true;
 
@@ -778,6 +786,7 @@ class SettingsService extends ChangeNotifier {
         _keyVisualizerCoverPalette: true,
         _keyLiquidVoiceOrbCoverPalette: true,
         'visualizer_background_bend': true,
+        'visualizer_lyrics_v1': false,
         'visualizer_orb_bend': false,
         _playlistHeader: 'default',
         _keyPlayerDesign: PlayerDesign.current.id,

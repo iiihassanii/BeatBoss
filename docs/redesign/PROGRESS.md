@@ -396,3 +396,12 @@ Owner requested no new images and deferred checks. These boxes track code delive
 - [x] P11 reduced motion changes and lifecycle test written.
 - [ ] P19 run formatting, analyzer, new and existing Flutter tests. Check real app launch for all destinations, duplicate dialog and copied playlist, and hardware playback. No captures unless reauthorized.
 - [ ] P19 complete the remaining device, accessibility, Arabic typography and acceptance tasks. All five phases remain open.
+
+### Concurrent change set · base dd8fdfd · implementation only
+
+- [x] P07-03 Settings → Player controls → Playback buttons. Standard, repeat-first and essential arrangements. Shared TransportRow keeps previous, play/pause and next in order. Live rows retain theme-specific buttons and podcast actions. The settings example uses generic icons and isolated taps. Scope is mobile portrait, with other orientations only where they share a row.
+- [x] P08-01 Settings → Home layout. Added six optional compositions with different recent-music features and section sequences. Editorial, Compact, Bento, Minimal, Immersive and Dashboard use the same HomeFeature in the sample and on Home. Layout selection is per theme. The preview covers the top section only. Default keeps the existing theme route. Dashboard counts reflect actual playlists and downloaded tracks.
+- [x] P09-03 Local playlists → Search playlist. Search title, artist and album by words, sort visible results by original order/title/artist/album/duration. Play the filtered order and map removal to source positions. Cloud playlists unchanged.
+- [x] P10-02 Lyrics options → Import lyrics. Preview and import UTF-8 LRC or TXT up to 512 KiB. Store an app-local per-song override. Restore source removes the override, leaving the picked file untouched. Imported text uses original script.
+- [x] P11-03 Fullscreen Visualizer → Lyrics. Toggle the current timed line directly over live effects per theme. Unsynced lines do not masquerade as timed lyrics.
+- [ ] P19 verification deferred by owner. No checks, renders or screenshots for this set. Check compact widths, accessibility, transport and settings parity, all six Home routes including empty history, filtered removal, iOS file picker, persistence, lyric overlay and energy. Code checkboxes do not indicate acceptance. Remaining scope includes freely arranged playback controls, Home section editing, smart playlists, lyric editing and effect families. No merge or release.

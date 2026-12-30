@@ -2628,6 +2628,61 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('P11 lyrics overlay follows real timing without changing playback',
+      (t) async {
+    const window = MethodChannel('window_manager');
+    messenger.setMockMethodCallHandler(window, (_) async => false);
+    addTearDown(() => messenger.setMockMethodCallHandler(window, null));
+    await t.runAsync(() async {
+      await settings.hideVisualizerBackdrop();
+      await settings.setVisualizerStyle('particleOrb');
+    });
+    player.currentTrack = song;
+    player.lyrics = [
+      LyricLine(timestamp: Duration.zero, text: 'Untimed'),
+      LyricLine(timestamp: const Duration(seconds: 1), text: 'First light'),
+      LyricLine(timestamp: const Duration(seconds: 4), text: 'Second light'),
+    ];
+    player.currentLyricIndex = 1;
+    player.updateTransport(playing: true);
+    await phone(t, const VisualizerScreen(), settle: false);
+    expect(find.text('First light'), findsNothing);
+    await t.runAsync(() async {
+      final done = Completer<void>();
+      void changed() {
+        if (settings.visualizerLyrics && !done.isCompleted) done.complete();
+      }
+      settings.addListener(changed);
+      try {
+        await t.tap(find.byKey(const ValueKey('visualizer-lyrics-toggle')));
+        await done.future.timeout(const Duration(seconds: 4));
+      } finally {
+        settings.removeListener(changed);
+      }
+    });
+    await t.pump();
+    expect(find.text('First light'), findsOneWidget);
+    player.currentLyricIndex = 2;
+    player.updateTransport(playing: true);
+    await t.pump();
+    expect(find.text('Second light'), findsOneWidget);
+    player.currentLyricIndex = 0;
+    player.updateTransport(playing: true);
+    await t.pump();
+    expect(find.text('Untimed'), findsNothing);
+    expect(find.text('No synced line right now'), findsOneWidget);
+    expect(player.lyricSeek, isNull);
+    expect(player.playPresses, 0);
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.runAsync(() async {
+      await settings.setUiStyle(AppUiStyle.aurora);
+      expect(settings.visualizerLyrics, isFalse);
+      await settings.setUiStyle(AppUiStyle.liquid);
+      await settings.reloadFromStorage();
+      expect(settings.visualizerLyrics, isTrue);
+    });
+  });
+
   testWidgets('P11 lifecycle fullscreen respects reduced motion and keeps exit accessible',
       (t) async {
     const window = MethodChannel('window_manager');
