@@ -64,3 +64,15 @@ Added regression cases for a 350 × 62 Liquid mini bar (Play, Next, then transpa
 
 - [652b27f on Linux](https://github.com/iiihassanii/BeatBoss/actions/runs/52658737844) passed analysis, 32 focused tests, 278 full tests and 7 render cases. All five T07 state checks passed. Inspection also found the direct DASH success branch skipped the pending seek. Consolidated native completion for standard files, direct DASH and DASH proxy, checked request identity after async boundaries, and added stale-open and unseekable-source checks. Verify native timing separately.
 - Read-only review of [9ceebed](https://github.com/TheVolecitor/BeatBoss/commit/9ceebedee430eddc2f6d2f18cec6b32d9b50d5a4) confirms the upstream gapless path awaits session detachment and outgoing stop, then updates the session before playing. The fork has a synchronous promotion returning bool, with non-awaited start, session release and disposal. Do not transplant those awaits without a tested cancellation and ownership handoff.
+- [76f89dd Linux verification](https://github.com/iiihassanii/BeatBoss/actions/runs/52659153911) passed analysis with nonfatal warnings, 34 focused tests, 280 full tests and 7 render cases. The seven restore cases exercise the state machine, including superseded requests and unavailable seek. Real decoding, native seek timing and lock-screen metadata remain unverified. Pre-resume rollback point 03185e6. No further port while the device gate is open.
+- [Simulator attempt 2](https://github.com/iiihassanii/BeatBoss/actions/runs/52619916973/attempts/2) queued at 02:04 UTC on 2026-12-30 when checked. This run targets the earlier b21aa3b baseline only.
+
+### P00-02 — persistence inventory for T01
+
+- Preserve Hive (web hive_ce) beatboss_settings keys ui_style, accent_color, player_design, appearance_v1_<style>, downloaded_tracks, downloaded_tracks_meta, downloaded_playlists and addons_list. Player IDs are classic_square, current, reflect and vinyl. Retain server/user addon identities.
+- Native beatboss_playback_session stores session with tracks (up to 200), index, positionMs and durationMs. Also reconcile local_libraries_meta, local_library_tracks, local_favorites and local_saved_albums. Account for js_plugins_box and js_plugin_storage_box in beatboss_backup v1 without logging values. No personal data inspected.
+- Inventory includes 37 files under assets and ten iOS app icon sets including the primary. Preserve AGPL and attribution. Installed build and migration rehearsal still pending.
+
+### P00-03 — offline Home baseline
+
+Inspected all 14 [fixture renders](https://github.com/iiihassanii/BeatBoss/actions/runs/52659153911/artifacts/18203555491) at 76f89dd. All seven current styles show the saved collection with a singular song count separately from the loose track, in both appearances. Mixed-script titles are visible. The English fixture does not establish RTL layout or large-type behavior.
