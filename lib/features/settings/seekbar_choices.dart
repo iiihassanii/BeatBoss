@@ -47,6 +47,7 @@ class _SeekbarChoicesState extends State<SeekbarChoices> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           child: PlayerSeekBar(
             style: draft,
+            accentColor: colors.primary,
             value: position,
             bufferedValue: 740,
             seed: 'settings_preview',
@@ -70,11 +71,13 @@ class _SeekbarChoicesState extends State<SeekbarChoices> {
         const Text('Decorative pattern only. No audio analysis.'),
       Wrap(alignment: WrapAlignment.end, spacing: 8, children: [
         TextButton(
+          style: TextButton.styleFrom(foregroundColor: accent),
           onPressed: draft == 'normal' ? null : () => setState(() => draft = 'normal'),
           child: const Text('Reset'),
         ),
         if (changed) ...[
           TextButton(
+            style: TextButton.styleFrom(foregroundColor: accent),
             onPressed: () => setState(() => draft = widget.current),
             child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
           ),

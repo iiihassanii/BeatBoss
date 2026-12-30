@@ -288,6 +288,31 @@ void main() {
   });
 
   for (final mode in ['dark', 'light']) {
+    testWidgets('P07 seekbar choices menu $mode', (t) async {
+      await t.runAsync(() async {
+        await settings.setUiStyle(AppUiStyle.beatboss);
+        await settings.setTheme(mode);
+      });
+      final selections = <String>[];
+      await phone(t, Center(child: PopupMenuButton<String>(
+        onSelected: selections.add,
+        itemBuilder: (context) => seekbarMenuItems(
+          current: 'dots', scheme: Theme.of(context).colorScheme,
+          thickness: 3.5, amplitude: 3.5,
+        ),
+        child: const Text('Open menu'),
+      )), size: const Size(320, 740));
+      await t.tap(find.text('Open menu'));
+      await t.pumpAndSettle();
+      expect(find.byType(PlayerSeekBar), findsNWidgets(PlayerSeekBar.styles.length));
+      await capture(t, 'menu-$mode');
+      final sample = find.byWidgetPredicate((w) => w is PlayerSeekBar && w.style == 'segmented');
+      await t.tapAt(t.getCenter(sample));
+      await t.pumpAndSettle();
+      expect(selections, ['seekbar:segmented']);
+      expect(t.takeException(), isNull);
+    });
+
     testWidgets('P07 seekbar choices $mode', (t) async {
       await t.runAsync(() async {
         await settings.setUiStyle(AppUiStyle.beatboss);

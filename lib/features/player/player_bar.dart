@@ -1542,25 +1542,12 @@ PopupMenuItem(
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold)),
                               ),
-                              for (final style in PlayerSeekBar.styles)
-                                PopupMenuItem(
-                                  value: 'seekbar:${style.id}',
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        settings.seekbarStyle == style.id
-                                            ? Icons.check_rounded
-                                            : Icons.circle_outlined,
-                                        size: 16,
-                                        color: settings.seekbarStyle == style.id
-                                            ? scheme.primary
-                                            : null,
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Text(style.label),
-                                    ],
-                                  ),
-                                ),
+                              ...seekbarMenuItems(
+                                current: settings.seekbarStyle,
+                                scheme: scheme,
+                                thickness: settings.seekbarHeight,
+                                amplitude: settings.wavyAmplitude,
+                              ),
                             ];
                             },
                           ),

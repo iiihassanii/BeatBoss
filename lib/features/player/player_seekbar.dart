@@ -669,3 +669,52 @@ class _HeartbeatPainter extends CustomPainter {
   bool shouldRepaint(covariant _HeartbeatPainter old) =>
       old.progress != progress || old.activeColor != activeColor;
 }
+
+/// Static samples within the player menu. The menu owns all pointer and
+/// accessibility actions, so tapping a sample cannot seek the live track.
+List<PopupMenuEntry<String>> seekbarMenuItems({
+  required String current,
+  required ColorScheme scheme,
+  required double thickness,
+  required double amplitude,
+}) {
+  final accent = AppTheme.labelAccent(scheme.primary, scheme.surface);
+  return [
+    for (final choice in PlayerSeekBar.styles)
+      PopupMenuItem<String>(
+        value: 'seekbar:${choice.id}',
+        child: Semantics(
+          selected: choice.id == current,
+          child: Row(children: [
+            Icon(choice.id == current ? Icons.check_rounded : Icons.circle_outlined,
+                size: 16, color: choice.id == current ? accent : null),
+            const SizedBox(width: 8),
+            Expanded(child: Text(choice.label)),
+            const SizedBox(width: 8),
+            ExcludeSemantics(child: IgnorePointer(child: SizedBox(
+              width: 84,
+              height: 32,
+              child: FittedBox(
+                child: SizedBox(
+                  width: 164,
+                  height: 44,
+                  child: PlayerSeekBar(
+                    style: choice.id,
+                    value: 420,
+                    bufferedValue: 740,
+                    seed: 'settings_preview',
+                    isPlaying: false,
+                    isDark: scheme.brightness == Brightness.dark,
+                    accentColor: scheme.primary,
+                    trackHeight: thickness,
+                    wavyAmplitude: amplitude,
+                    onChanged: (_) {},
+                  ),
+                ),
+              ),
+            ))),
+          ]),
+        ),
+      ),
+  ];
+}
