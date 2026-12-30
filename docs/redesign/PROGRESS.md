@@ -154,3 +154,11 @@ P03 and P04 remain partial. No device or golden approval inferred from Flutter w
 - P02-01 (42979a9) rejected malformed active fields, nested maps, lyric sizes and alignments before selected boxes changed. T01/T15 cover synthetic data only. Continue P02-02 with staged legacy conversion and explicit download ownership.
 - P03-02 (db9636b) shared lyric sizing and dim limits between persistence and the editor. T02 verified clamping, independent Liquid and Night Glow values and stale draft rejection. Arabic fallback on both production MediaCard captions restored visible glyphs. Continue layout and system policy checks.
 - P04-02 (f2d6374) verified 21 cover samples across seven styles, light, dark and 320 × 640 RTL with 140% text. The Arabic title, three options and action row are visible. The 42 Home captures retained separate collection and track rows. Widget tests compared the selected and applied radius, not pixel goldens. English controls remain in the RTL fixture. Continue P04-03/04 for other controls and parity tests. P19 owns the pending device checks above.
+
+### P02-02 / P03-03 / P04-03 — 2026-12-30
+
+[5de1e34](https://github.com/iiihassanii/BeatBoss/actions/runs/52688941740) passed 67 focused tests and 28 render cases. Full suite reported MissingPluginException for temporary and support directories during the Player Design confirmation test. Use the test's isolated directory for these two methods. Rollback point 039d6c1.
+
+- P02 f3e690d stages legacy visual fields only, checks before promotion and replays from the original keys. T01 reopened Hive after simulated pre- and post-promotion interruptions and skipped unknown styles. No user device data accessed.
+- P03 7791839 resolves row timing from MotionScope, removes blur/glow and raises inactive line contrast when requested by the OS, with Arabic font fallback.
+- P04 5de1e34 rendered the actual Lyrics editor and local selection gestures across seven styles, both appearances and small RTL. [21 lyric captures](https://github.com/iiihassanii/BeatBoss/actions/runs/52688941740/artifacts/18214308668) showed a misleading saved value of 22% under high contrast. Show the effective 82% with the system reason and keep the saved choice unchanged.

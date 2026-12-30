@@ -171,6 +171,18 @@ void main() {
 
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('beatboss-settings-');
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async {
+        switch (call.method) {
+          case 'getTemporaryDirectory':
+          case 'getApplicationSupportDirectory':
+            return dir.path;
+          default:
+            throw MissingPluginException(call.method);
+        }
+      },
+    );
     Hive.init(dir.path);
     final box = await Hive.openBox('beatboss_settings');
     await box.put('hrir_path', '/unused-test.wav');
@@ -197,6 +209,8 @@ void main() {
     history.dispose();
     settings.dispose();
     await Hive.close();
+    messenger.setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/path_provider'), null);
     await dir.delete(recursive: true);
   });
 

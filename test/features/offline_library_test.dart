@@ -204,6 +204,40 @@ void main() {
     });
   }
 
+  test('T09 single and two collections retain one copy until last removal', () async {
+    await save(one);
+    await save(two);
+    final file = File(settings.getDownloadedTracks()[one.id]!);
+    await settings.markIndividualDownload(one.id);
+    await settings.markIndividualDownload(one.id);
+    await settings.saveDownloadedPlaylist(group);
+    const other = DownloadedPlaylist(
+      id: 'album:other',
+      name: 'آخر الليل',
+      trackIds: ['one'],
+    );
+    await settings.saveDownloadedPlaylist(other);
+    await settings.saveDownloadedPlaylist(other);
+    await settings.reloadFromStorage();
+
+    OfflineShelf shelf() => OfflineShelf(settings.getAvailableDownloadedTracks(),
+        settings.getDownloadedPlaylists(), individual: settings.individualDownloadIds);
+    expect(shelf().groups.length, 2);
+    expect(shelf().singles.single.id, one.id);
+    expect(settings.individualDownloadIds, {one.id});
+    expect(await downloads.removeOfflineEntry(one.id, collectionId: group.id), isTrue);
+    expect(shelf().orderedTracks(shelf().groups.first).single.id, two.id);
+    expect(shelf().singles.single.id, one.id);
+    expect(await downloads.removeOfflineEntry(one.id), isTrue);
+    expect(file.existsSync(), isTrue);
+    expect(shelf().singles, isEmpty);
+    expect(shelf().orderedTracks(other).single.id, one.id);
+    expect(await downloads.removeOfflineEntry(one.id, collectionId: other.id), isTrue);
+    expect(settings.getDownloadedTracks().containsKey(one.id), isFalse);
+    expect(file.existsSync(), isFalse);
+    expect(settings.isDownloaded(two.id), isTrue);
+  });
+
   testWidgets('groups offline tracks by playlist order without duplicate rows',
       (tester) async {
     await installPhoneSize(tester);
@@ -299,6 +333,9 @@ void main() {
             : BeatBossMotion.lyricLine * MotionScope.tempo(style));
         if (rtl) {
           expect(inactive.style.color!.a, greaterThanOrEqualTo(.81));
+          expect(find.byKey(const ValueKey('lyrics-high-contrast'),
+              skipOffstage: false), findsOneWidget);
+          expect(find.textContaining('82%', skipOffstage: false), findsOneWidget);
           expect(find.descendant(
             of: find.byType(LyricsSample),
             matching: find.byType(ImageFiltered),

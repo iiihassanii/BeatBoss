@@ -69,6 +69,8 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
     final s = AppStrings.of(context);
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final theme = Theme.of(context);
+    final highContrast = MediaQuery.highContrastOf(context);
+    final effectiveDim = highContrast ? LyricsDefaults.highContrastDim : opacity;
     return Scaffold(
       appBar: AppBar(title: Text(s.lyrics)),
       body: SafeArea(
@@ -92,6 +94,7 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
                 rtl ? 'اضغط على سطر لتجربته' : 'Tap a line to highlight it',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurface,
                   fontFamilyFallback: const ['PlexArabic'],
                 ),
               ),
@@ -106,8 +109,18 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
                 semanticFormatterCallback: (v) => '${v.round()} pt',
                 onChanged: (v) => setState(() => size = v),
               ),
-              Text('${s.inactiveLyricsBrightness} · ${(opacity * 100).round()}%'),
-              Slider(
+              Text('${s.inactiveLyricsBrightness} · ${(effectiveDim * 100).round()}%'),
+              if (highContrast)
+                Text(
+                  rtl ? 'التباين العالي مفعّل' : 'High contrast is on',
+                  key: const ValueKey('lyrics-high-contrast'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurface,
+                    fontFamilyFallback: const ['PlexArabic'],
+                  ),
+                )
+              else
+                Slider(
                 value: opacity,
                 min: LyricsDefaults.minDim,
                 max: LyricsDefaults.maxDim,
