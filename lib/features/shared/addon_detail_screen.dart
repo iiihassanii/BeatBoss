@@ -366,6 +366,12 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
             AppUiStyle.aurora => 24.0,
             AppUiStyle.mornye => 10.0,
             AppUiStyle.monolith => 0.0,
+            AppUiStyle.retroAnalog => 6.0,
+            AppUiStyle.cyberpunk => 2.0,
+            AppUiStyle.amoledBlack => 12.0,
+            AppUiStyle.monochrome => 8.0,
+            AppUiStyle.softTouch => 20.0,
+            AppUiStyle.soft3d => 16.0,
             AppUiStyle.liquid ||
             AppUiStyle.nightGlow ||
             AppUiStyle.outlinePop ||
@@ -417,12 +423,18 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
                               switch (uiStyle) {
                                 AppUiStyle.aurora => Broken.arrow_left_2,
                                 AppUiStyle.mornye ||
-                                AppUiStyle.liquid =>
+                                AppUiStyle.liquid ||
+                                AppUiStyle.softTouch =>
                                   CupertinoIcons.back,
                                 AppUiStyle.nightGlow ||
                                 AppUiStyle.outlinePop ||
                                 AppUiStyle.beatboss ||
-                                AppUiStyle.monolith =>
+                                AppUiStyle.monolith ||
+                                AppUiStyle.retroAnalog ||
+                                AppUiStyle.cyberpunk ||
+                                AppUiStyle.amoledBlack ||
+                                AppUiStyle.monochrome ||
+                                AppUiStyle.soft3d =>
                                   Icons.arrow_back,
                               },
                               color: Colors.white,
@@ -488,12 +500,18 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
                                     switch (uiStyle) {
                                       AppUiStyle.aurora => Broken.music_playlist,
                                       AppUiStyle.mornye ||
-                                      AppUiStyle.liquid =>
+                                      AppUiStyle.liquid ||
+                                      AppUiStyle.softTouch =>
                                         CupertinoIcons.plus_square,
                                       AppUiStyle.nightGlow ||
                                       AppUiStyle.outlinePop ||
                                       AppUiStyle.beatboss ||
-                                      AppUiStyle.monolith =>
+                                      AppUiStyle.monolith ||
+                                      AppUiStyle.retroAnalog ||
+                                      AppUiStyle.cyberpunk ||
+                                      AppUiStyle.amoledBlack ||
+                                      AppUiStyle.monochrome ||
+                                      AppUiStyle.soft3d =>
                                         Icons.library_add_rounded,
                                     },
                                     color: Colors.white,
@@ -512,12 +530,18 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
                                       AppUiStyle.aurora =>
                                         Broken.document_download,
                                       AppUiStyle.mornye ||
-                                      AppUiStyle.liquid =>
+                                      AppUiStyle.liquid ||
+                                      AppUiStyle.softTouch =>
                                         CupertinoIcons.arrow_down_circle,
                                       AppUiStyle.nightGlow ||
                                       AppUiStyle.outlinePop ||
                                       AppUiStyle.beatboss ||
-                                      AppUiStyle.monolith =>
+                                      AppUiStyle.monolith ||
+                                      AppUiStyle.retroAnalog ||
+                                      AppUiStyle.cyberpunk ||
+                                      AppUiStyle.amoledBlack ||
+                                      AppUiStyle.monochrome ||
+                                      AppUiStyle.soft3d =>
                                         Icons.download_rounded,
                                     },
                                     color: Colors.white,
@@ -661,6 +685,12 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
                                           AppUiStyle.liquid =>
                                             14,
                                           AppUiStyle.monolith => 0,
+                                          AppUiStyle.retroAnalog => 6,
+                                          AppUiStyle.cyberpunk => 2,
+                                          AppUiStyle.amoledBlack => 14,
+                                          AppUiStyle.monochrome => 10,
+                                          AppUiStyle.softTouch => 22,
+                                          AppUiStyle.soft3d => 18,
                                           AppUiStyle.nightGlow ||
                                           AppUiStyle.outlinePop ||
                                           AppUiStyle.beatboss =>
@@ -673,12 +703,18 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
                                   icon: Icon(switch (uiStyle) {
                                     AppUiStyle.aurora => Broken.play,
                                     AppUiStyle.mornye ||
-                                    AppUiStyle.liquid =>
+                                    AppUiStyle.liquid ||
+                                    AppUiStyle.softTouch =>
                                       CupertinoIcons.play_fill,
                                     AppUiStyle.nightGlow ||
                                     AppUiStyle.outlinePop ||
                                     AppUiStyle.beatboss ||
-                                    AppUiStyle.monolith =>
+                                    AppUiStyle.monolith ||
+                                    AppUiStyle.retroAnalog ||
+                                    AppUiStyle.cyberpunk ||
+                                    AppUiStyle.amoledBlack ||
+                                    AppUiStyle.monochrome ||
+                                    AppUiStyle.soft3d =>
                                       Icons.play_arrow,
                                   }),
                                   label: Text(

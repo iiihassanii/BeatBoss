@@ -16,6 +16,8 @@ import '../utils/custom_font_loader.dart';
 
 import '../models/models.dart';
 import '../models/player_design.dart';
+import '../theme/amoled_theme.dart';
+import '../theme/monochrome_theme.dart';
 import '../models/downloaded_playlist.dart';
 import '../models/addon_models.dart';
 import '../theme/app_theme.dart';
@@ -898,7 +900,13 @@ class SettingsService extends ChangeNotifier {
   Map<String, Object?> _appearanceDefaults(AppUiStyle style) => {
         _keyAccentColor: style.defaultAccent.toARGB32(),
         _keyLiquidDockTint: 0.0,
-        _keyCardRadius: 12.0,
+        // Each identity starts at its own geometry; the user can still change
+        // any of it and the value is stored in that style's own profile.
+        _keyCardRadius: switch (style) {
+          AppUiStyle.amoledBlack => AmoledTheme.radius,
+          AppUiStyle.monochrome => MonochromeTheme.radius,
+          _ => 12.0,
+        },
         _tempo: 1.0,
     _strength: 'selection',
     _downloadView: 'classic',
@@ -937,8 +945,18 @@ class SettingsService extends ChangeNotifier {
         'visualizer_lyrics_v1': false,
         'visualizer_orb_bend': false,
         _playlistHeader: 'default',
-        _keyPlayerDesign: PlayerDesign.current.id,
-        _keySeekbarStyle: 'normal',
+        _keyPlayerDesign: switch (style) {
+          AppUiStyle.amoledBlack => PlayerDesign.minimal.id,
+          AppUiStyle.monochrome => PlayerDesign.lyricsFocus.id,
+          AppUiStyle.retroAnalog => PlayerDesign.cassette.id,
+          AppUiStyle.cyberpunk => PlayerDesign.visualizer.id,
+          _ => PlayerDesign.current.id,
+        },
+        _keySeekbarStyle: switch (style) {
+          AppUiStyle.amoledBlack => 'thin',
+          AppUiStyle.monochrome => 'segmented',
+          _ => 'normal',
+        },
         _keySeekbarHeight: 3.5,
         _keyWavyAmplitude: 3.5,
         _keyPlayerArtRadius: 16.0,

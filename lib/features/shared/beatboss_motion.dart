@@ -23,6 +23,18 @@ class MotionScope extends InheritedWidget {
         AppUiStyle.liquid => 1.0,
         AppUiStyle.nightGlow => 1.12,
         AppUiStyle.outlinePop => .88,
+        // Mechanical and slightly slow: reels and dials settle, never snap.
+        AppUiStyle.retroAnalog => .86,
+        // Controlled transitions, never accelerated: no rapid flashing.
+        AppUiStyle.cyberpunk => 1.0,
+        // Quiet fade, nothing moves without a reason.
+        AppUiStyle.amoledBlack => .84,
+        // Fast fade: the hierarchy carries the change, not motion.
+        AppUiStyle.monochrome => .92,
+        // Gentle slide, soft settle.
+        AppUiStyle.softTouch => 1.0,
+        // Short spring, then flat.
+        AppUiStyle.soft3d => .94,
       };
 
   static Duration resolve(BuildContext context, Duration base) {

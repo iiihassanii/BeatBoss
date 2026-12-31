@@ -4,8 +4,12 @@ import 'package:provider/provider.dart';
 
 import '../../core/services/settings_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/amoled_theme.dart';
+import '../../core/theme/cyberpunk_theme.dart';
 import '../../core/theme/liquid_theme.dart';
+import '../../core/theme/monochrome_theme.dart';
 import '../../core/theme/monolith_theme.dart';
+import '../../core/theme/retro_analog_theme.dart';
 import '../../core/theme/reference_theme.dart';
 import 'media_card.dart';
 
@@ -120,6 +124,12 @@ class QuickPickTile extends StatelessWidget {
       AppUiStyle.aurora || AppUiStyle.liquid => 14.0,
       AppUiStyle.mornye => 10.0,
       AppUiStyle.monolith => 0.0,
+      AppUiStyle.retroAnalog => 6.0,
+      AppUiStyle.cyberpunk => 2.0,
+      AppUiStyle.amoledBlack => AmoledTheme.radiusSmall,
+      AppUiStyle.monochrome => MonochromeTheme.radiusSmall,
+      AppUiStyle.softTouch => 18.0,
+      AppUiStyle.soft3d => 14.0,
       AppUiStyle.nightGlow ||
       AppUiStyle.outlinePop ||
       AppUiStyle.beatboss =>
@@ -187,11 +197,19 @@ class QuickPickTile extends StatelessWidget {
               color: MonolithTheme.border(isDark),
               width: 1,
             ),
+          AppUiStyle.retroAnalog =>
+            BorderSide(color: RetroAnalogTheme.rule(isDark), width: 1),
+          AppUiStyle.cyberpunk =>
+            BorderSide(color: CyberpunkTheme.grid(isDark), width: 1),
           AppUiStyle.nightGlow ||
           AppUiStyle.outlinePop ||
           AppUiStyle.beatboss ||
           AppUiStyle.aurora ||
-          AppUiStyle.liquid =>
+          AppUiStyle.liquid ||
+          AppUiStyle.amoledBlack ||
+          AppUiStyle.monochrome ||
+          AppUiStyle.softTouch ||
+          AppUiStyle.soft3d =>
             BorderSide.none,
         },
       ),

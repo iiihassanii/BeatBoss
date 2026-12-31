@@ -598,76 +598,138 @@ class _AppShellState extends State<AppShell> {
     final uiStyle = context.select<SettingsService, AppUiStyle>((s) => s.uiStyle);
     final homeIcon = switch (uiStyle) {
       AppUiStyle.aurora => Broken.home_2,
-      AppUiStyle.mornye || AppUiStyle.liquid => CupertinoIcons.house,
+      AppUiStyle.mornye ||
+      AppUiStyle.liquid ||
+      AppUiStyle.softTouch =>
+        CupertinoIcons.house,
       AppUiStyle.nightGlow ||
       AppUiStyle.outlinePop ||
       AppUiStyle.beatboss ||
-      AppUiStyle.monolith =>
+      AppUiStyle.monolith ||
+      AppUiStyle.retroAnalog ||
+      AppUiStyle.cyberpunk ||
+      AppUiStyle.amoledBlack ||
+      AppUiStyle.monochrome ||
+      AppUiStyle.soft3d =>
         Icons.home_outlined,
     };
     final homeActive = switch (uiStyle) {
       AppUiStyle.aurora => Broken.home_2,
-      AppUiStyle.mornye || AppUiStyle.liquid => CupertinoIcons.house_fill,
+      AppUiStyle.mornye ||
+      AppUiStyle.liquid ||
+      AppUiStyle.softTouch =>
+        CupertinoIcons.house_fill,
       AppUiStyle.nightGlow ||
       AppUiStyle.outlinePop ||
       AppUiStyle.beatboss ||
-      AppUiStyle.monolith =>
+      AppUiStyle.monolith ||
+      AppUiStyle.retroAnalog ||
+      AppUiStyle.cyberpunk ||
+      AppUiStyle.amoledBlack ||
+      AppUiStyle.monochrome ||
+      AppUiStyle.soft3d =>
         Icons.home_rounded,
     };
     final searchIcon = switch (uiStyle) {
       AppUiStyle.aurora => Broken.search_normal_1,
-      AppUiStyle.mornye || AppUiStyle.liquid => CupertinoIcons.search,
+      AppUiStyle.mornye ||
+      AppUiStyle.liquid ||
+      AppUiStyle.softTouch =>
+        CupertinoIcons.search,
       AppUiStyle.nightGlow ||
       AppUiStyle.outlinePop ||
       AppUiStyle.beatboss ||
-      AppUiStyle.monolith =>
+      AppUiStyle.monolith ||
+      AppUiStyle.retroAnalog ||
+      AppUiStyle.cyberpunk ||
+      AppUiStyle.amoledBlack ||
+      AppUiStyle.monochrome ||
+      AppUiStyle.soft3d =>
         Icons.search_rounded,
     };
     final libIcon = switch (uiStyle) {
       AppUiStyle.aurora => Broken.music_library_2,
-      AppUiStyle.mornye || AppUiStyle.liquid => CupertinoIcons.music_albums,
+      AppUiStyle.mornye ||
+      AppUiStyle.liquid ||
+      AppUiStyle.softTouch =>
+        CupertinoIcons.music_albums,
       AppUiStyle.nightGlow ||
       AppUiStyle.outlinePop ||
       AppUiStyle.beatboss ||
-      AppUiStyle.monolith =>
+      AppUiStyle.monolith ||
+      AppUiStyle.retroAnalog ||
+      AppUiStyle.cyberpunk ||
+      AppUiStyle.amoledBlack ||
+      AppUiStyle.monochrome ||
+      AppUiStyle.soft3d =>
         Icons.library_music_outlined,
     };
     final libActive = switch (uiStyle) {
       AppUiStyle.aurora => Broken.music_library_2,
       AppUiStyle.mornye ||
-      AppUiStyle.liquid =>
+      AppUiStyle.liquid ||
+      AppUiStyle.softTouch =>
         CupertinoIcons.music_albums_fill,
       AppUiStyle.nightGlow ||
       AppUiStyle.outlinePop ||
       AppUiStyle.beatboss ||
-      AppUiStyle.monolith =>
+      AppUiStyle.monolith ||
+      AppUiStyle.retroAnalog ||
+      AppUiStyle.cyberpunk ||
+      AppUiStyle.amoledBlack ||
+      AppUiStyle.monochrome ||
+      AppUiStyle.soft3d =>
         Icons.library_music_rounded,
     };
     final addIcon = switch (uiStyle) {
       AppUiStyle.aurora => Broken.add_square,
-      AppUiStyle.mornye || AppUiStyle.liquid => CupertinoIcons.plus_square,
+      AppUiStyle.mornye ||
+      AppUiStyle.liquid ||
+      AppUiStyle.softTouch =>
+        CupertinoIcons.plus_square,
       AppUiStyle.nightGlow ||
       AppUiStyle.outlinePop ||
       AppUiStyle.beatboss ||
-      AppUiStyle.monolith =>
+      AppUiStyle.monolith ||
+      AppUiStyle.retroAnalog ||
+      AppUiStyle.cyberpunk ||
+      AppUiStyle.amoledBlack ||
+      AppUiStyle.monochrome ||
+      AppUiStyle.soft3d =>
         Icons.add_box_outlined,
     };
     final settingsIcon = switch (uiStyle) {
       AppUiStyle.aurora => Broken.setting_2,
-      AppUiStyle.mornye || AppUiStyle.liquid => CupertinoIcons.gear_alt,
+      AppUiStyle.mornye ||
+      AppUiStyle.liquid ||
+      AppUiStyle.softTouch =>
+        CupertinoIcons.gear_alt,
       AppUiStyle.nightGlow ||
       AppUiStyle.outlinePop ||
       AppUiStyle.beatboss ||
-      AppUiStyle.monolith =>
+      AppUiStyle.monolith ||
+      AppUiStyle.retroAnalog ||
+      AppUiStyle.cyberpunk ||
+      AppUiStyle.amoledBlack ||
+      AppUiStyle.monochrome ||
+      AppUiStyle.soft3d =>
         Icons.settings_outlined,
     };
     final settingsActive = switch (uiStyle) {
       AppUiStyle.aurora => Broken.setting_2,
-      AppUiStyle.mornye || AppUiStyle.liquid => CupertinoIcons.gear_alt_fill,
+      AppUiStyle.mornye ||
+      AppUiStyle.liquid ||
+      AppUiStyle.softTouch =>
+        CupertinoIcons.gear_alt_fill,
       AppUiStyle.nightGlow ||
       AppUiStyle.outlinePop ||
       AppUiStyle.beatboss ||
-      AppUiStyle.monolith =>
+      AppUiStyle.monolith ||
+      AppUiStyle.retroAnalog ||
+      AppUiStyle.cyberpunk ||
+      AppUiStyle.amoledBlack ||
+      AppUiStyle.monochrome ||
+      AppUiStyle.soft3d =>
         Icons.settings_rounded,
     };
 
@@ -691,8 +753,12 @@ class _AppShellState extends State<AppShell> {
     final isSelected = _selectedIndex == index;
     final uiStyle = context.select<SettingsService, AppUiStyle>((s) => s.uiStyle);
     final navRadius = switch (uiStyle) {
-      AppUiStyle.aurora || AppUiStyle.liquid => 14.0,
+      AppUiStyle.aurora || AppUiStyle.liquid || AppUiStyle.softTouch => 14.0,
       AppUiStyle.monolith => 0.0,
+      AppUiStyle.retroAnalog || AppUiStyle.monochrome => 6.0,
+      AppUiStyle.cyberpunk => 2.0,
+      AppUiStyle.amoledBlack => 10.0,
+      AppUiStyle.soft3d => 14.0,
       AppUiStyle.nightGlow ||
       AppUiStyle.outlinePop ||
       AppUiStyle.beatboss ||
@@ -702,7 +768,18 @@ class _AppShellState extends State<AppShell> {
     final selectedBg = switch (uiStyle) {
       AppUiStyle.nightGlow ||
       AppUiStyle.outlinePop ||
-      AppUiStyle.beatboss =>
+      AppUiStyle.beatboss ||
+      AppUiStyle.retroAnalog ||
+      AppUiStyle.cyberpunk =>
+        AppTheme.primaryGreen.withValues(alpha: isDark ? 0.16 : 0.12),
+      AppUiStyle.amoledBlack =>
+        AppTheme.primaryGreen.withValues(alpha: isDark ? 0.14 : 0.10),
+      AppUiStyle.monochrome =>
+        (isDark ? Colors.white : Colors.black)
+            .withValues(alpha: isDark ? 0.12 : 0.08),
+      AppUiStyle.softTouch =>
+        AppTheme.primaryGreen.withValues(alpha: isDark ? 0.14 : 0.10),
+      AppUiStyle.soft3d =>
         AppTheme.primaryGreen.withValues(alpha: isDark ? 0.16 : 0.12),
       AppUiStyle.aurora =>
         Theme.of(context).colorScheme.primary.withValues(alpha: isDark ? 0.22 : 0.15),

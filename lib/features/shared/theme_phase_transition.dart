@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/services/settings_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/style_registry.dart';
 import 'beatboss_motion.dart';
 
 enum PhaseWipeDirection {
@@ -63,6 +64,10 @@ class ThemePhaseTransitionHostState extends State<ThemePhaseTransitionHost>
     (AppUiStyle.mornye, 'Mornye', Color(0xFF00BFA5)),
     (AppUiStyle.monolith, 'Monolith', Color(0xFFFFFFFF)),
     (AppUiStyle.liquid, 'Liquid', Color(0xFF38BDF8)),
+    (AppUiStyle.retroAnalog, 'Retro', Color(0xFFE0762A)),
+    (AppUiStyle.cyberpunk, 'Cyber', Color(0xFF4FE3D2)),
+    (AppUiStyle.amoledBlack, 'AMOLED', Color(0xFF64D2FF)),
+    (AppUiStyle.monochrome, 'Mono', Color(0xFFBFBFBF)),
   ];
 
   @override
@@ -231,9 +236,7 @@ class ThemePhaseTransitionHostState extends State<ThemePhaseTransitionHost>
     void step() {
       if (!mounted || !_autoCycling) return;
       final cur = context.read<SettingsService>().uiStyle;
-      final idx = AppUiStyle.values.indexOf(cur);
-      final next = AppUiStyle.values[(idx + 1) % AppUiStyle.values.length];
-      triggerThemeSwitch(next);
+      triggerThemeSwitch(StyleRegistry.nextSelectable(cur));
     }
 
     step();

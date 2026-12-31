@@ -841,6 +841,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
       AppUiStyle.monolith => 0.0,
       AppUiStyle.mornye => 14.0,
       AppUiStyle.aurora => 16.0,
+      AppUiStyle.retroAnalog || AppUiStyle.monochrome => 6.0,
+      AppUiStyle.cyberpunk => 2.0,
+      AppUiStyle.amoledBlack => 10.0,
+      AppUiStyle.softTouch => 18.0,
+      AppUiStyle.soft3d => 14.0,
       AppUiStyle.nightGlow ||
       AppUiStyle.outlinePop ||
       AppUiStyle.beatboss ||
@@ -855,7 +860,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
       AppUiStyle.nightGlow ||
       AppUiStyle.outlinePop ||
       AppUiStyle.beatboss ||
-      AppUiStyle.liquid =>
+      AppUiStyle.liquid ||
+      AppUiStyle.retroAnalog ||
+      AppUiStyle.cyberpunk ||
+      AppUiStyle.amoledBlack ||
+      AppUiStyle.monochrome ||
+      AppUiStyle.softTouch ||
+      AppUiStyle.soft3d =>
         AppTheme.cardBackground(isDark, style),
     };
 
@@ -868,9 +879,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
       AppUiStyle.nightGlow ||
       AppUiStyle.outlinePop ||
       AppUiStyle.beatboss ||
-      AppUiStyle.liquid =>
+      AppUiStyle.liquid ||
+      AppUiStyle.retroAnalog ||
+      AppUiStyle.cyberpunk ||
+      AppUiStyle.amoledBlack ||
+      AppUiStyle.monochrome ||
+      AppUiStyle.softTouch ||
+      AppUiStyle.soft3d =>
         Border.all(
-          color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.06),
+          color: (isDark ? Colors.white : Colors.black)
+              .withValues(alpha: style == AppUiStyle.amoledBlack ? 0.04 : 0.06),
         ),
     };
 

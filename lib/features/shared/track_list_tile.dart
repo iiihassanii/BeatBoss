@@ -9,7 +9,9 @@ import 'universal_image.dart';
 
 import '../../core/l10n/app_strings.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/amoled_theme.dart';
 import '../../core/theme/liquid_theme.dart';
+import '../../core/theme/monochrome_theme.dart';
 import '../../core/theme/monolith_theme.dart';
 import '../../core/services/local_library_service.dart';
 
@@ -103,6 +105,12 @@ class TrackListTile extends StatelessWidget {
       AppUiStyle.aurora || AppUiStyle.liquid => 16.0,
       AppUiStyle.mornye => 12.0,
       AppUiStyle.monolith => 0.0,
+      AppUiStyle.retroAnalog => 6.0,
+      AppUiStyle.cyberpunk => 2.0,
+      AppUiStyle.amoledBlack => AmoledTheme.radius,
+      AppUiStyle.monochrome => MonochromeTheme.radius,
+      AppUiStyle.softTouch => 16.0,
+      AppUiStyle.soft3d => 14.0,
       AppUiStyle.nightGlow ||
       AppUiStyle.outlinePop ||
       AppUiStyle.beatboss =>

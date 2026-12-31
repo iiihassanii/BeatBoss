@@ -306,8 +306,10 @@ class SearchScreenState extends State<SearchScreen> {
                   IconButton(
                     icon: Icon(switch (settings.uiStyle) {
                       AppUiStyle.aurora => Broken.arrow_left_2,
-                      AppUiStyle.mornye || AppUiStyle.liquid => CupertinoIcons.back,
-                      AppUiStyle.nightGlow || AppUiStyle.outlinePop || AppUiStyle.beatboss || AppUiStyle.monolith => Icons.arrow_back,
+                      AppUiStyle.mornye || AppUiStyle.liquid || AppUiStyle.softTouch => CupertinoIcons.back,
+                      AppUiStyle.nightGlow || AppUiStyle.outlinePop || AppUiStyle.beatboss || AppUiStyle.monolith ||
+                      AppUiStyle.retroAnalog || AppUiStyle.cyberpunk || AppUiStyle.amoledBlack ||
+                      AppUiStyle.monochrome || AppUiStyle.soft3d => Icons.arrow_back,
                     }),
                     color: isDark ? Colors.white : Colors.black,
                     onPressed: () => widget.onNavigate?.call(0),
@@ -478,6 +480,12 @@ class SearchScreenState extends State<SearchScreen> {
                           AppUiStyle.monolith => 0.0,
                           AppUiStyle.aurora => 24.0,
                           AppUiStyle.liquid => 16.0,
+                          AppUiStyle.retroAnalog => 6.0,
+                          AppUiStyle.cyberpunk => 2.0,
+                          AppUiStyle.amoledBlack => 12.0,
+                          AppUiStyle.monochrome => 8.0,
+                          AppUiStyle.softTouch => 18.0,
+                          AppUiStyle.soft3d => 16.0,
                           AppUiStyle.mornye || AppUiStyle.nightGlow || AppUiStyle.outlinePop || AppUiStyle.beatboss => 12.0,
                         },
                       ),
@@ -491,8 +499,10 @@ class SearchScreenState extends State<SearchScreen> {
                     ),
               prefixIcon: Icon(switch (settings.uiStyle) {
                 AppUiStyle.aurora => Broken.search_normal_1,
-                AppUiStyle.mornye || AppUiStyle.liquid => CupertinoIcons.search,
-                AppUiStyle.nightGlow || AppUiStyle.outlinePop || AppUiStyle.beatboss || AppUiStyle.monolith => Icons.search,
+                AppUiStyle.mornye || AppUiStyle.liquid || AppUiStyle.softTouch => CupertinoIcons.search,
+                AppUiStyle.nightGlow || AppUiStyle.outlinePop || AppUiStyle.beatboss || AppUiStyle.monolith ||
+                AppUiStyle.retroAnalog || AppUiStyle.cyberpunk || AppUiStyle.amoledBlack ||
+                AppUiStyle.monochrome || AppUiStyle.soft3d => Icons.search,
               }),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
@@ -1410,6 +1420,12 @@ class AddonAlbumCard extends StatelessWidget {
       AppUiStyle.aurora => 16.0,
       AppUiStyle.mornye => 10.0,
       AppUiStyle.monolith => 0.0,
+      AppUiStyle.retroAnalog => 6.0,
+      AppUiStyle.cyberpunk => 2.0,
+      AppUiStyle.amoledBlack => 12.0,
+      AppUiStyle.monochrome => 8.0,
+      AppUiStyle.softTouch => 16.0,
+      AppUiStyle.soft3d => 14.0,
       AppUiStyle.liquid || AppUiStyle.nightGlow || AppUiStyle.outlinePop || AppUiStyle.beatboss => 12.0,
     };
 

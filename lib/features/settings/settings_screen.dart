@@ -3587,6 +3587,12 @@ class _SettingsSection extends StatelessWidget {
         16.0,
       AppUiStyle.monolith => 0.0,
       AppUiStyle.liquid => 16.0,
+      AppUiStyle.retroAnalog => 6.0,
+      AppUiStyle.cyberpunk => 2.0,
+      AppUiStyle.amoledBlack => 14.0,
+      AppUiStyle.monochrome => 10.0,
+      AppUiStyle.softTouch => 20.0,
+      AppUiStyle.soft3d => 16.0,
     };
     final cardColor = AppTheme.cardBackground(isDark, uiStyle);
 

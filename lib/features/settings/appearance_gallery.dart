@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/services/settings_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/style_registry.dart';
 import '../shared/quick_pick_tile.dart';
 
 String styleName(AppStrings s, AppUiStyle style) => switch (style) {
@@ -14,6 +15,40 @@ String styleName(AppStrings s, AppUiStyle style) => switch (style) {
       AppUiStyle.liquid => s.uiThemeLiquid,
       AppUiStyle.nightGlow => s.uiThemeNightGlow,
       AppUiStyle.outlinePop => s.uiThemeOutlinePop,
+      AppUiStyle.retroAnalog => s.uiThemeRetroAnalog,
+      AppUiStyle.cyberpunk => s.uiThemeCyberpunk,
+      AppUiStyle.amoledBlack => s.uiThemeAmoledBlack,
+      AppUiStyle.monochrome => s.uiThemeMonochrome,
+      AppUiStyle.softTouch => s.uiThemeSoftTouch,
+      AppUiStyle.soft3d => s.uiThemeSoft3d,
+    };
+
+/// One line of what the identity actually looks like. The four styles that
+/// predate this copy return an empty string so the tile keeps its old height.
+String styleSubtitle(AppStrings s, AppUiStyle style) => switch (style) {
+      AppUiStyle.beatboss => s.uiThemeBeatbossSub,
+      AppUiStyle.aurora => s.uiThemeAuroraSub,
+      AppUiStyle.mornye => s.uiThemeMornyeSub,
+      AppUiStyle.retroAnalog => s.uiThemeRetroAnalogSub,
+      AppUiStyle.cyberpunk => s.uiThemeCyberpunkSub,
+      AppUiStyle.amoledBlack => s.uiThemeAmoledBlackSub,
+      AppUiStyle.monochrome => s.uiThemeMonochromeSub,
+      AppUiStyle.softTouch => s.uiThemeSoftTouchSub,
+      AppUiStyle.soft3d => s.uiThemeSoft3dSub,
+      AppUiStyle.monolith ||
+      AppUiStyle.liquid ||
+      AppUiStyle.nightGlow ||
+      AppUiStyle.outlinePop =>
+        '',
+    };
+
+/// Corner radius of the preview card, taken from the identity's own geometry so
+/// the list itself shows how sharp or round the theme is.
+double styleCardRadius(AppUiStyle style) => switch (style) {
+      AppUiStyle.monolith => 0,
+      AppUiStyle.cyberpunk => 8,
+      AppUiStyle.retroAnalog || AppUiStyle.monochrome => 10,
+      _ => 22,
     };
 
 class AppearanceGallery extends StatefulWidget {
@@ -28,6 +63,7 @@ class _AppearanceGalleryState extends State<AppearanceGallery> {
   bool saving = false;
 
   Future<void> apply(AppUiStyle style) async {
+    if (!StyleRegistry.isSelectable(style)) return;
     setState(() => saving = true);
     try {
       await context.read<SettingsService>().setUiStyle(style);
@@ -59,6 +95,7 @@ class _AppearanceGalleryState extends State<AppearanceGallery> {
           separatorBuilder: (_, __) => const SizedBox(height: 16),
           itemBuilder: (context, index) {
             final style = AppUiStyle.values[index];
+            final ready = StyleRegistry.isSelectable(style);
             final accent = Color(settings.accentForStyle(style));
             final theme = dark
                 ? AppTheme.buildDarkTheme(
@@ -66,10 +103,12 @@ class _AppearanceGalleryState extends State<AppearanceGallery> {
                 : AppTheme.buildLightTheme(
                     uiStyle: style, accent: accent, fontFamily: settings.fontFamily);
             final name = styleName(s, style);
-            final radius = BorderRadius.circular(style == AppUiStyle.monolith ? 0 : 22);
+            final subtitle = styleSubtitle(s, style);
+            final radius = BorderRadius.circular(styleCardRadius(style));
             return Semantics(
-              label: name,
-              button: true,
+              label: subtitle.isEmpty ? name : '$name. $subtitle',
+              button: ready,
+              enabled: ready,
               selected: style == selected,
               child: Theme(
                 data: theme,
@@ -85,27 +124,62 @@ class _AppearanceGalleryState extends State<AppearanceGallery> {
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
                     key: ValueKey('preview-${style.name}'),
-                    onTap: saving ? null : () => setState(() => draft = style),
+                    onTap: saving || !ready
+                        ? null
+                        : () => setState(() => draft = style),
                     child: ExcludeSemantics(
                       child: Padding(
                         padding: const EdgeInsets.all(16),
                         child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(children: [
-                              Expanded(child: Text(name, style: theme.textTheme.titleMedium)),
-                              Icon(
-                                style == selected
-                                    ? Icons.check_circle
-                                    : Icons.radio_button_unchecked,
-                                color: theme.colorScheme.onSurface,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(name, style: theme.textTheme.titleMedium),
+                                    if (subtitle.isNotEmpty) ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        subtitle,
+                                        style: theme.textTheme.bodySmall?.copyWith(
+                                          color: theme.colorScheme.onSurface
+                                              .withValues(alpha: ready ? .7 : .5),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
                               ),
+                              if (!ready)
+                                Padding(
+                                  padding: const EdgeInsetsDirectional.only(start: 8),
+                                  child: Text(
+                                    s.uiThemePending,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: theme.colorScheme.onSurface
+                                          .withValues(alpha: .7),
+                                    ),
+                                  ),
+                                )
+                              else
+                                Icon(
+                                  style == selected
+                                      ? Icons.check_circle
+                                      : Icons.radio_button_unchecked,
+                                  color: theme.colorScheme.onSurface,
+                                ),
                             ]),
                             const SizedBox(height: 12),
-                            IgnorePointer(
-                              child: QuickPickTile(
-                                previewStyle: style,
-                                title: arabic ? 'آخر الليل' : 'After midnight',
-                                playing: true,
+                            Opacity(
+                              opacity: ready ? 1 : .45,
+                              child: IgnorePointer(
+                                child: QuickPickTile(
+                                  previewStyle: style,
+                                  title: arabic ? 'آخر الليل' : 'After midnight',
+                                  playing: true,
+                                ),
                               ),
                             ),
                           ],

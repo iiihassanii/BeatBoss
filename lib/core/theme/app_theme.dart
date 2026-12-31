@@ -2,11 +2,17 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'amoled_theme.dart';
 import 'aurora_theme.dart';
+import 'cyberpunk_theme.dart';
 import 'liquid_theme.dart';
+import 'monochrome_theme.dart';
 import 'monolith_theme.dart';
 import 'mornye_theme.dart';
 import 'reference_theme.dart';
+import 'retro_analog_theme.dart';
+import 'soft_3d_theme.dart';
+import 'soft_touch_theme.dart';
 
 /// App-wide UI layout & visual theme preset.
 enum AppUiStyle {
@@ -16,7 +22,15 @@ enum AppUiStyle {
   monolith('monolith', 0),
   liquid('liquid', 16),
   nightGlow('nightGlow', 22),
-  outlinePop('outlinePop', 14);
+  outlinePop('outlinePop', 14),
+  // Appended only. Every value above keeps its original storage id because
+  // those ids are written into v1 backups and per-style profile keys.
+  retroAnalog('retroAnalog', RetroAnalogTheme.defaultCoverRadius),
+  cyberpunk('cyberpunk', CyberpunkTheme.defaultCoverRadius),
+  amoledBlack('amoledBlack', AmoledTheme.radius),
+  monochrome('monochrome', MonochromeTheme.radius),
+  softTouch('softTouch', SoftTouchTheme.radius),
+  soft3d('soft3d', Soft3DTheme.radius);
 
   const AppUiStyle(this.storageId, this.defaultCoverRadius);
 
@@ -24,9 +38,16 @@ enum AppUiStyle {
   final String storageId;
   final double defaultCoverRadius;
 
-  Color get defaultAccent => this == AppUiStyle.monolith
-      ? MonolithTheme.defaultAccent
-      : const Color(0xFF1DB954);
+  Color get defaultAccent => switch (this) {
+        AppUiStyle.monolith => MonolithTheme.defaultAccent,
+        AppUiStyle.retroAnalog => RetroAnalogTheme.defaultAccent,
+        AppUiStyle.cyberpunk => CyberpunkTheme.defaultAccent,
+        AppUiStyle.amoledBlack => AmoledTheme.defaultAccent,
+        AppUiStyle.monochrome => MonochromeTheme.defaultAccent,
+        AppUiStyle.softTouch => SoftTouchTheme.light.control,
+        AppUiStyle.soft3d => Soft3DTheme.light.control,
+        _ => const Color(0xFF1DB954),
+      };
 }
 
 extension ReferenceUiStyle on AppUiStyle {
@@ -105,12 +126,24 @@ class AppTheme {
     final tint = switch (style) {
       AppUiStyle.nightGlow => ReferenceTheme.mint,
       AppUiStyle.outlinePop => ReferenceTheme.lavender,
+      AppUiStyle.retroAnalog => RetroAnalogTheme.panelTint(dark),
+      AppUiStyle.cyberpunk => CyberpunkTheme.panelTint(dark),
+      AppUiStyle.amoledBlack => AmoledTheme.defaultAccent,
+      AppUiStyle.monochrome => MonochromeTheme.defaultAccent,
+      AppUiStyle.softTouch => SoftTouchTheme.light.control,
+      AppUiStyle.soft3d => Soft3DTheme.light.control,
       _ => scheme.primary,
     };
     final strength = switch (style) {
       AppUiStyle.monolith => 0.0,
       AppUiStyle.aurora || AppUiStyle.liquid => .19,
       AppUiStyle.nightGlow || AppUiStyle.outlinePop => .15,
+      AppUiStyle.retroAnalog => RetroAnalogTheme.panelTintStrength,
+      AppUiStyle.cyberpunk => CyberpunkTheme.panelTintStrength,
+      AppUiStyle.amoledBlack => .05,
+      AppUiStyle.monochrome => .07,
+      AppUiStyle.softTouch => .12,
+      AppUiStyle.soft3d => .14,
       _ => .08,
     };
     final halo = highContrast ? surface : Color.lerp(surface, tint, strength)!;
@@ -142,6 +175,18 @@ class AppTheme {
         return MonolithTheme.scaffoldBackground(isDark);
       case AppUiStyle.liquid:
         return LiquidGlassTheme.scaffoldBackground(isDark);
+      case AppUiStyle.retroAnalog:
+        return RetroAnalogTheme.scaffoldBackground(isDark);
+      case AppUiStyle.cyberpunk:
+        return CyberpunkTheme.scaffoldBackground(isDark);
+      case AppUiStyle.amoledBlack:
+        return AmoledTheme.scaffoldBackground(isDark);
+      case AppUiStyle.monochrome:
+        return MonochromeTheme.scaffoldBackground(isDark);
+      case AppUiStyle.softTouch:
+        return SoftTouchTheme.scaffoldBackground(isDark);
+      case AppUiStyle.soft3d:
+        return Soft3DTheme.scaffoldBackground(isDark);
     }
   }
 
@@ -161,6 +206,18 @@ class AppTheme {
         return MonolithTheme.sidebarBackground(isDark);
       case AppUiStyle.liquid:
         return LiquidGlassTheme.sidebarBackground(isDark);
+      case AppUiStyle.retroAnalog:
+        return RetroAnalogTheme.sidebarBackground(isDark);
+      case AppUiStyle.cyberpunk:
+        return CyberpunkTheme.sidebarBackground(isDark);
+      case AppUiStyle.amoledBlack:
+        return AmoledTheme.sidebarBackground(isDark);
+      case AppUiStyle.monochrome:
+        return MonochromeTheme.sidebarBackground(isDark);
+      case AppUiStyle.softTouch:
+        return SoftTouchTheme.sidebarBackground(isDark);
+      case AppUiStyle.soft3d:
+        return Soft3DTheme.sidebarBackground(isDark);
     }
   }
 
@@ -181,6 +238,18 @@ class AppTheme {
         return MonolithTheme.cardBackground(isDark);
       case AppUiStyle.liquid:
         return LiquidGlassTheme.cardBackground(isDark);
+      case AppUiStyle.retroAnalog:
+        return RetroAnalogTheme.cardBackground(isDark);
+      case AppUiStyle.cyberpunk:
+        return CyberpunkTheme.cardBackground(isDark);
+      case AppUiStyle.amoledBlack:
+        return AmoledTheme.cardBackground(isDark);
+      case AppUiStyle.monochrome:
+        return MonochromeTheme.cardBackground(isDark);
+      case AppUiStyle.softTouch:
+        return SoftTouchTheme.cardBackground(isDark);
+      case AppUiStyle.soft3d:
+        return Soft3DTheme.cardBackground(isDark);
     }
   }
 
@@ -224,6 +293,12 @@ class AppTheme {
       AppUiStyle.mornye => 18.0,
       AppUiStyle.liquid => 22.0,
       AppUiStyle.nightGlow => 24.0,
+      AppUiStyle.retroAnalog => 6.0,
+      AppUiStyle.cyberpunk => 2.0,
+      AppUiStyle.amoledBlack => AmoledTheme.radius,
+      AppUiStyle.monochrome => MonochromeTheme.radius,
+      AppUiStyle.softTouch => SoftTouchTheme.radius,
+      AppUiStyle.soft3d => Soft3DTheme.radius,
     };
     final edge = pop
         ? BorderSide(
@@ -341,6 +416,48 @@ class AppTheme {
     }
     if (uiStyle == AppUiStyle.liquid) {
       return _withFluidTransitions(LiquidGlassTheme.buildTheme(
+        isDark: true,
+        accent: resolvedAccent,
+        fontFamily: fontFamily,
+      ));
+    }
+    if (uiStyle == AppUiStyle.retroAnalog) {
+      return _withFluidTransitions(RetroAnalogTheme.buildTheme(
+        isDark: true,
+        accent: resolvedAccent,
+        fontFamily: fontFamily,
+      ));
+    }
+    if (uiStyle == AppUiStyle.cyberpunk) {
+      return _withFluidTransitions(CyberpunkTheme.buildTheme(
+        isDark: true,
+        accent: resolvedAccent,
+        fontFamily: fontFamily,
+      ));
+    }
+    if (uiStyle == AppUiStyle.amoledBlack) {
+      return _withFluidTransitions(AmoledTheme.buildTheme(
+        isDark: true,
+        accent: resolvedAccent,
+        fontFamily: fontFamily,
+      ));
+    }
+    if (uiStyle == AppUiStyle.monochrome) {
+      return _withFluidTransitions(MonochromeTheme.buildTheme(
+        isDark: true,
+        accent: resolvedAccent,
+        fontFamily: fontFamily,
+      ));
+    }
+    if (uiStyle == AppUiStyle.softTouch) {
+      return _withFluidTransitions(SoftTouchTheme.buildTheme(
+        isDark: true,
+        accent: resolvedAccent,
+        fontFamily: fontFamily,
+      ));
+    }
+    if (uiStyle == AppUiStyle.soft3d) {
+      return _withFluidTransitions(Soft3DTheme.buildTheme(
         isDark: true,
         accent: resolvedAccent,
         fontFamily: fontFamily,
@@ -505,6 +622,48 @@ class AppTheme {
     }
     if (uiStyle == AppUiStyle.liquid) {
       return _withFluidTransitions(LiquidGlassTheme.buildTheme(
+        isDark: false,
+        accent: resolvedAccent,
+        fontFamily: fontFamily,
+      ));
+    }
+    if (uiStyle == AppUiStyle.retroAnalog) {
+      return _withFluidTransitions(RetroAnalogTheme.buildTheme(
+        isDark: false,
+        accent: resolvedAccent,
+        fontFamily: fontFamily,
+      ));
+    }
+    if (uiStyle == AppUiStyle.cyberpunk) {
+      return _withFluidTransitions(CyberpunkTheme.buildTheme(
+        isDark: false,
+        accent: resolvedAccent,
+        fontFamily: fontFamily,
+      ));
+    }
+    if (uiStyle == AppUiStyle.amoledBlack) {
+      return _withFluidTransitions(AmoledTheme.buildTheme(
+        isDark: false,
+        accent: resolvedAccent,
+        fontFamily: fontFamily,
+      ));
+    }
+    if (uiStyle == AppUiStyle.monochrome) {
+      return _withFluidTransitions(MonochromeTheme.buildTheme(
+        isDark: false,
+        accent: resolvedAccent,
+        fontFamily: fontFamily,
+      ));
+    }
+    if (uiStyle == AppUiStyle.softTouch) {
+      return _withFluidTransitions(SoftTouchTheme.buildTheme(
+        isDark: false,
+        accent: resolvedAccent,
+        fontFamily: fontFamily,
+      ));
+    }
+    if (uiStyle == AppUiStyle.soft3d) {
+      return _withFluidTransitions(Soft3DTheme.buildTheme(
         isDark: false,
         accent: resolvedAccent,
         fontFamily: fontFamily,

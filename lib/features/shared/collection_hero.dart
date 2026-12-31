@@ -45,9 +45,11 @@ class CollectionHero extends StatelessWidget {
       CollectionTreatment.amoled => (0xff000000, 0xffffffff, 0xff91f9d6, 0xff005d47),
       CollectionTreatment.monochrome => (0xff141414, 0xfff1f1ef, 0xffffffff, 0xff000000),
       CollectionTreatment.retroAnalog => (0xff282019, 0xffffedcd, 0xffffa46d, 0xff942e0c),
-      CollectionTreatment.softTouch => (0xff312528, 0xfffff3ec, 0xffffbbba, 0xff89364e),
+      // Retinted to the Soft Touch palette: warm neutral canvas, muted accent.
+      CollectionTreatment.softTouch => (0xff1b1815, 0xfffaf6f1, 0xffe0c3b2, 0xff6e6459),
       CollectionTreatment.cyberpunk => (0xff0b0c20, 0xffedf1ff, 0xff69ffed, 0xff3726af),
-      CollectionTreatment.soft3d => (0xff22263b, 0xffe9eefa, 0xffbcbaff, 0xff493a9c),
+      // Retinted to the Soft 3D palette: cool neutral canvas, raised surfaces.
+      CollectionTreatment.soft3d => (0xff171a20, 0xffeef1f6, 0xffc3cbff, 0xff59616f),
     };
     final paper = contrast
         ? (dark ? Colors.black : Colors.white)

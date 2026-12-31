@@ -18,10 +18,16 @@ import '../../core/services/listenbrainz_service.dart';
 import '../../core/services/settings_service.dart';
 import '../../core/theme/app_theme.dart';
 import 'home_controller.dart';
+import 'styles/amoled_home.dart';
 import 'styles/aurora_home.dart';
+import 'styles/cyberpunk_home.dart';
 import 'styles/liquid_home.dart';
+import 'styles/monochrome_home.dart';
 import 'styles/monolith_home.dart';
 import 'styles/mornye_home.dart';
+import 'styles/retro_analog_home.dart';
+import 'styles/soft_3d_home.dart';
+import 'styles/soft_touch_home.dart';
 import 'widgets/home_header.dart';
 import 'widgets/home_sections.dart';
 import 'widgets/home_playlists.dart';
@@ -163,6 +169,48 @@ class _HomeScreenState extends State<HomeScreen>
     }
     if (uiStyle == AppUiStyle.liquid) {
       return LiquidHomeView(
+        controller: _controller,
+        recent: recent,
+        onNavigate: _goTo,
+      );
+    }
+    if (uiStyle == AppUiStyle.retroAnalog) {
+      return RetroAnalogHomeView(
+        controller: _controller,
+        recent: recent,
+        onNavigate: _goTo,
+      );
+    }
+    if (uiStyle == AppUiStyle.cyberpunk) {
+      return CyberpunkHomeView(
+        controller: _controller,
+        recent: recent,
+        onNavigate: _goTo,
+      );
+    }
+    if (uiStyle == AppUiStyle.amoledBlack) {
+      return AmoledHomeView(
+        controller: _controller,
+        recent: recent,
+        onNavigate: _goTo,
+      );
+    }
+    if (uiStyle == AppUiStyle.monochrome) {
+      return MonochromeHomeView(
+        controller: _controller,
+        recent: recent,
+        onNavigate: _goTo,
+      );
+    }
+    if (uiStyle == AppUiStyle.softTouch) {
+      return SoftTouchHomeView(
+        controller: _controller,
+        recent: recent,
+        onNavigate: _goTo,
+      );
+    }
+    if (uiStyle == AppUiStyle.soft3d) {
+      return Soft3DHomeView(
         controller: _controller,
         recent: recent,
         onNavigate: _goTo,

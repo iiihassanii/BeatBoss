@@ -66,6 +66,12 @@ class LyricsScreen extends StatelessWidget {
               AppUiStyle.mornye => 32.0,
               AppUiStyle.liquid => LiquidGlassTheme.radiusLarge,
               AppUiStyle.monolith => 0.0,
+              AppUiStyle.retroAnalog => 6.0,
+              AppUiStyle.cyberpunk => 2.0,
+              AppUiStyle.amoledBlack => 24.0,
+              AppUiStyle.monochrome => 12.0,
+              AppUiStyle.softTouch => 28.0,
+              AppUiStyle.soft3d => 20.0,
               AppUiStyle.nightGlow ||
               AppUiStyle.outlinePop ||
               AppUiStyle.beatboss =>
@@ -115,6 +121,12 @@ class LyricsScreen extends StatelessWidget {
                                   AppUiStyle.aurora ||
                                   AppUiStyle.liquid =>
                                     12.0,
+                                  AppUiStyle.retroAnalog => 6.0,
+                                  AppUiStyle.cyberpunk => 2.0,
+                                  AppUiStyle.amoledBlack => 8.0,
+                                  AppUiStyle.monochrome => 4.0,
+                                  AppUiStyle.softTouch => 14.0,
+                                  AppUiStyle.soft3d => 12.0,
                                   AppUiStyle.mornye ||
                                   AppUiStyle.nightGlow ||
                                   AppUiStyle.outlinePop ||
@@ -140,6 +152,12 @@ class LyricsScreen extends StatelessWidget {
                                   AppUiStyle.aurora ||
                                   AppUiStyle.liquid =>
                                     12.0,
+                                  AppUiStyle.retroAnalog => 6.0,
+                                  AppUiStyle.cyberpunk => 2.0,
+                                  AppUiStyle.amoledBlack => 8.0,
+                                  AppUiStyle.monochrome => 4.0,
+                                  AppUiStyle.softTouch => 14.0,
+                                  AppUiStyle.soft3d => 12.0,
                                   AppUiStyle.mornye ||
                                   AppUiStyle.nightGlow ||
                                   AppUiStyle.outlinePop ||

@@ -28,6 +28,12 @@ import '../../core/services/youtube_music_addon_handler.dart';
 import '../../core/services/ytmusic_innertube.dart';
 import '../queue/queue_screen.dart';
 import '../queue/queue_widgets.dart';
+import 'styles/amoled_players.dart';
+import 'styles/cyberpunk_players.dart';
+import 'styles/monochrome_players.dart';
+import 'styles/retro_analog_players.dart';
+import 'styles/soft_3d_players.dart';
+import 'styles/soft_touch_players.dart';
 import 'widgets/sleep_timer_sheet.dart';
 import '../shared/artist_navigation.dart';
 import '../shared/marquee_text.dart';
@@ -196,6 +202,24 @@ class _PlayerBarState extends State<PlayerBar> {
               case AppUiStyle.mornye:
                 showMornyeExpandedPlayer(context);
                 break;
+              case AppUiStyle.retroAnalog:
+                showRetroAnalogExpandedPlayer(context);
+                break;
+              case AppUiStyle.cyberpunk:
+                showCyberpunkExpandedPlayer(context);
+                break;
+              case AppUiStyle.amoledBlack:
+                showAmoledExpandedPlayer(context);
+                break;
+              case AppUiStyle.monochrome:
+                showMonochromeExpandedPlayer(context);
+                break;
+              case AppUiStyle.softTouch:
+                showSoftTouchExpandedPlayer(context);
+                break;
+              case AppUiStyle.soft3d:
+                showSoft3DExpandedPlayer(context);
+                break;
               default:
                 _MobilePlayerBar._showExpandedPlayer(context);
             }
@@ -317,6 +341,116 @@ class _PlayerBarState extends State<PlayerBar> {
                   onLyricsTap: () => _toggleLyrics(context, isDark),
                   onCloseLyrics: _removeLyricsOverlay,
                 ),
+        ),
+      );
+    }
+
+    if (uiStyle == AppUiStyle.retroAnalog) {
+      return Padding(
+        padding: EdgeInsets.only(bottom: bottomInset),
+        child: SizedBox(
+          height: isMobile ? 62 : 74,
+          child: RetroAnalogMobileMiniBar(
+            track: track,
+            player: player,
+            isDark: isDark,
+          ),
+        ),
+      );
+    }
+
+    if (uiStyle == AppUiStyle.cyberpunk) {
+      return Padding(
+        padding: EdgeInsets.only(bottom: bottomInset),
+        child: SizedBox(
+          height: isMobile ? 62 : 74,
+          child: CyberpunkMobileMiniBar(
+            track: track,
+            player: player,
+            isDark: isDark,
+          ),
+        ),
+      );
+    }
+
+    if (uiStyle == AppUiStyle.amoledBlack) {
+      return Padding(
+        padding: EdgeInsets.only(bottom: bottomInset),
+        child: SizedBox(
+          height: isMobile ? 60 : 74,
+          child: isMobile
+              ? AmoledMobileMiniBar(track: track, player: player, isDark: isDark)
+              : AmoledDesktopBar(
+                  track: track,
+                  player: player,
+                  isDark: isDark,
+                  isLyricsOpen: _lyricsOverlay != null,
+                  onLyricsTap: () => _toggleLyrics(context, isDark),
+                  onCloseLyrics: _removeLyricsOverlay,
+                ),
+        ),
+      );
+    }
+
+    if (uiStyle == AppUiStyle.monochrome) {
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+          isMobile ? 8 : 12,
+          0,
+          isMobile ? 8 : 12,
+          (widget.avoidBottomInset ? 6 : 4) + bottomInset,
+        ),
+        child: SizedBox(
+          height: isMobile ? 58 : 74,
+          child: isMobile
+              ? MonochromeMobileMiniBar(
+                  track: track, player: player, isDark: isDark)
+              : MonochromeDesktopBar(
+                  track: track,
+                  player: player,
+                  isDark: isDark,
+                  isLyricsOpen: _lyricsOverlay != null,
+                  onLyricsTap: () => _toggleLyrics(context, isDark),
+                  onCloseLyrics: _removeLyricsOverlay,
+                ),
+        ),
+      );
+    }
+
+    if (uiStyle == AppUiStyle.softTouch || uiStyle == AppUiStyle.soft3d) {
+      final soft3d = uiStyle == AppUiStyle.soft3d;
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+          isMobile ? 10 : 14,
+          0,
+          isMobile ? 10 : 14,
+          (widget.avoidBottomInset ? 6 : 4) + bottomInset,
+        ),
+        child: SizedBox(
+          height: isMobile ? 62 : 76,
+          child: isMobile
+              ? (soft3d
+                  ? Soft3DMobileMiniBar(
+                      track: track, player: player, isDark: isDark)
+                  : SoftTouchMobileMiniBar(
+                      track: track, player: player, isDark: isDark))
+              : (soft3d
+                  ? Soft3DDesktopBar(
+                      track: track,
+                      player: player,
+                      isDark: isDark,
+                      isLyricsOpen: _lyricsOverlay != null,
+                      onLyricsTap: () => _toggleLyrics(context, isDark),
+                      onCloseLyrics: _removeLyricsOverlay,
+                    )
+                  : SoftTouchDesktopBar(
+                      track: track,
+                      player: player,
+                      isDark: isDark,
+                      isLyricsOpen: _lyricsOverlay != null,
+                      onLyricsTap: () => _toggleLyrics(context, isDark),
+                      onCloseLyrics: _removeLyricsOverlay,
+                    )),
         ),
       );
     }
