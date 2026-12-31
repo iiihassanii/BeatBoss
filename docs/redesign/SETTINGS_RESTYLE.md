@@ -101,12 +101,16 @@ Converted so far (branch `redesign/ios-integration`):
 - Seekbar choices: style chips share one card.
 - Home layout page: layout chips in a card, section labels for the preview and
   the sections list.
+- Player controls page: section labels and card-wrapped chip groups; the
+  favourite switch is a kit row.
+- Start page page: the tab choices are kit rows in one card with a check on the
+  selected one.
 
 Still on the old row shapes:
 
 - `player_design_settings.dart` (cover choices, seekbar, player layout),
-  `player_controls_page.dart`, `playlist_header_picker.dart`,
-  `cover_choices.dart`, `start_page_picker.dart`, `app_icon_picker.dart`,
-  `performance_page.dart`, `accent_theme_previews.dart`.
+  `playlist_header_picker.dart`, `app_icon_picker.dart`,
+  `performance_page.dart`, `accent_theme_previews.dart`, and the cover radius
+  dialog in `cover_choices.dart`.
 - Home layout page: the preview is not pinned yet and the reorder rows are not
   in a card.

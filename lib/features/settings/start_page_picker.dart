@@ -5,6 +5,7 @@ import '../../core/l10n/app_strings.dart';
 import '../../core/models/start_page.dart';
 import '../../core/services/settings_service.dart';
 import '../../core/theme/app_theme.dart';
+import 'widgets/settings_kit.dart';
 
 String startPageName(StartPage page, AppStrings s) => switch (page) {
   StartPage.home => s.home,
@@ -44,24 +45,29 @@ class _StartPagePickerState extends State<StartPagePicker> {
         Text(ar ? 'اختر الصفحة التي تفتح عند تشغيل التطبيق بهذا الثيم.'
             : 'Choose where BeatBoss opens next time you launch it with this theme.'),
         const SizedBox(height: 20),
-        for (final page in settings.mobileNavigation.tabs)
-          Padding(padding: const EdgeInsets.only(bottom: 8), child: ListTile(
-            key: ValueKey('start-${page.id}'),
-            selected: page == selected,
-            selectedColor: accent,
-            selectedTileColor: accent.withValues(alpha: .12),
-            tileColor: scheme.surfaceContainerLow,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            leading: Icon(switch (page) {
-              StartPage.home => Icons.home_rounded,
-              StartPage.library => Icons.library_music_rounded,
-              StartPage.search => Icons.search_rounded,
-              StartPage.settings => Icons.settings_rounded,
-            }),
-            title: Text(startPageName(page, s)),
-            trailing: Icon(page == selected ? Icons.check_circle : Icons.circle_outlined),
-            onTap: saving ? null : () => choose(page),
-          )),
+        SettingsGroupCard(children: [
+          for (final page in settings.mobileNavigation.tabs)
+            SettingsRow(
+              key: ValueKey('start-${page.id}'),
+              label: startPageName(page, s),
+              icon: switch (page) {
+                StartPage.home => Icons.home_rounded,
+                StartPage.library => Icons.library_music_rounded,
+                StartPage.search => Icons.search_rounded,
+                StartPage.settings => Icons.settings_rounded,
+              },
+              iconColor: page == selected ? accent : null,
+              trailing: Icon(
+                  page == selected
+                      ? Icons.check_circle_rounded
+                      : Icons.circle_outlined,
+                  size: 22,
+                  color: page == selected
+                      ? accent
+                      : scheme.onSurfaceVariant),
+              onTap: saving ? null : () => choose(page),
+            ),
+        ]),
         const SizedBox(height: 12),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           TextButton(onPressed: saving ? null : () => choose(StartPage.home),
