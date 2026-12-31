@@ -106,11 +106,23 @@ Converted so far (branch `redesign/ios-integration`):
 - Start page page: the tab choices are kit rows in one card with a check on the
   selected one.
 
+Deliberately left as they are, because the kit would make them worse:
+
+- `player_design_settings.dart` is a swipeable carousel of full phone mockups
+  with a page indicator and one apply button. It already is the reference
+  app's thumbnail-choice pattern, at a larger scale.
+- `app_icon_picker.dart` is a thumbnail grid with a check on the selected
+  icon.
+- `accent_theme_previews.dart` renders real theme previews; its list tiles are
+  content inside those previews, not settings rows.
+- `performance_page.dart` already uses cards with section labels.
+- `cover_choices.dart` is a small radius dialog with live corner previews.
+
 Still on the old row shapes:
 
-- `player_design_settings.dart` (cover choices, seekbar, player layout),
-  `playlist_header_picker.dart`, `app_icon_picker.dart`,
-  `performance_page.dart`, `accent_theme_previews.dart`, and the cover radius
-  dialog in `cover_choices.dart`.
-- Home layout page: the preview is not pinned yet and the reorder rows are not
-  in a card.
+- The cover radius dialog in `cover_choices.dart` (small, optional).
+
+Done after the first status pass:
+
+- Home layout page: the preview is now pinned above the scrolling sections
+  list, and the reorder rows sit inside a card.

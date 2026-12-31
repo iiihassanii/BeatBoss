@@ -60,6 +60,41 @@ class _HomeLayoutPickerState extends State<HomeLayoutPicker> {
     return Scaffold(
       appBar: AppBar(title: Text(ar ? 'تخطيط الرئيسية' : 'Home layout')),
       body: SafeArea(child: Column(children: [
+        if (layout != HomeLayout.theme)
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Column(children: [
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                      ar ? 'معاينة أعلى الصفحة ببيانات تجريبية' : 'Preview · Sample music and counts',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                ),
+                const SizedBox(height: 8),
+                Material(
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(20),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: HomeFeature(
+                      layout: layout,
+                      tracks: sample,
+                      playlists: 6,
+                      downloads: 48,
+                      openTrack: (i) =>
+                          setState(() => feedback = sample[i].title),
+                      openDownloads: () => setState(
+                          () => feedback = ar ? 'التنزيلات' : 'Downloads'),
+                      openTab: (_) => setState(
+                          () => feedback = ar ? 'المكتبة' : 'Library'),
+                    ),
+                  ),
+                ),
+              ]),
+            ),
+          ),
         Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [
           SettingsSectionHeader(ar ? 'التخطيط' : 'Layout'),
           SettingsGroupCard(children: [
@@ -80,25 +115,16 @@ class _HomeLayoutPickerState extends State<HomeLayoutPicker> {
             Text(ar ? 'يستعيد ترتيب الصفحة الأصلي للثيم الحالي.'
                 : 'Restores the original Home screen for this theme.')
           else ...[
-            Text(ar ? 'معاينة أعلى الصفحة ببيانات تجريبية' : 'Preview · Sample music and counts'),
-            const SizedBox(height: 12),
-            Material(
-              color: Theme.of(context).colorScheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(20),
-              child: Padding(padding: const EdgeInsets.all(16),
-                child: HomeFeature(layout: layout, tracks: sample,
-                  playlists: 6, downloads: 48,
-                  openTrack: (i) => setState(() => feedback = sample[i].title),
-                  openDownloads: () => setState(() => feedback = ar ? 'التنزيلات' : 'Downloads'),
-                  openTab: (_) => setState(() => feedback = ar ? 'المكتبة' : 'Library'),
-                )),
-            ),
-            const SizedBox(height: 16),
             SettingsSectionHeader(
                 ar ? 'الأقسام بعد المقدمة' : 'Sections below the header'),
             Text(ar ? 'اسحب للترتيب. تظهر الأقسام عند توفر محتوى.'
                 : 'Drag to reorder. Sections appear when content is available.'),
-            ReorderableListView.builder(
+            Material(
+              color: AppTheme.cardBackground(
+                  Theme.of(context).brightness == Brightness.dark),
+              borderRadius: BorderRadius.circular(20),
+              clipBehavior: Clip.antiAlias,
+              child: ReorderableListView.builder(
               physics: const NeverScrollableScrollPhysics(),
               shrinkWrap: true,
               primary: false,
@@ -179,6 +205,7 @@ class _HomeLayoutPickerState extends State<HomeLayoutPicker> {
                     ),
                 ]);
               },
+              ),
             ),
             Align(alignment: AlignmentDirectional.centerStart, child: TextButton(
               onPressed: saving ? null : () => setState(() {
