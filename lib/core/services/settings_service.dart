@@ -1583,6 +1583,30 @@ class SettingsService extends ChangeNotifier {
       _box.get(_keyRecProvider, defaultValue: 'ytmusic');
 
   /// A recommendation source is switched on (not [recSourceOff]).
+  // Global and explicitly user-selected. Never store provider artwork URLs.
+  static const _artistFollows = 'artist_follows_v1';
+  Map<String, String> get followedArtists {
+    final raw = _initialized ? _box.get(_artistFollows) : null;
+    if (raw is! Map) return const {};
+    return {
+      for (final entry in raw.entries)
+        if (entry.key is String && entry.value is String)
+          entry.key as String: entry.value as String,
+    };
+  }
+
+  Future<void> setFollowedArtist(String key, String? name) async {
+    final next = <String, String>{...followedArtists};
+    if (name == null) {
+      next.remove(key);
+    } else {
+      next[key] = name;
+    }
+    await _box.put(_artistFollows, next);
+    notifyListeners();
+  }
+
+
   bool get privateListening =>
       _initialized && _box.get('private_listening_v1') == true;
 

@@ -17,7 +17,7 @@ Development branch: redesign/ios-integration. Base: reflect-ios-intel at 5380b57
 | P10 | Local lyric imports, manual text editing and search | Full timing editor, translation and export |
 | P11 | Per-style visualizer preferences and four added renderers | Remaining renderer options and energy profiles |
 | P12 | Local track and lyrics search, submitted providers, four song layouts, six local mixes and privacy guards | Artist and album surfaces, provider coverage |
-| P13 | Four layouts, multi-select, undo and custom sleep timers | Queue snapshots, end-of-queue timer and audio pipeline |
+| P13 | Four layouts, multi-select, undo and custom sleep timers | Queue snapshots and audio pipeline |
 | P14 | Standalone ownership, availability and retry of partial groups | Cloud-only metadata gaps, manager views and deletion scenarios |
 | P15 | Grouped lookup, scoped reset, device-local backup exclusions | Provider management, restore and sync validation |
 | P16 | Shared timing, haptic choices and targeted transparency override | Other translucent surfaces, VoiceOver, RTL and hardware feedback |
@@ -444,7 +444,7 @@ Owner requested no new images and deferred checks. These boxes track code delive
 
 - [x] P13 Queue header offers Classic, Floating, Compact and Artwork layouts with shared row previews. P12 Track results support Classic, Minimal, Explore Grid and Editorial with shared preview slivers. Search and queue have independent profile keys. Artist/album sections retain theme rendering.
 - [x] P14 Retry partial groups using saved membership and available source metadata. A cloud-only ID with no retained source requires reopening the original collection.
-- [x] P13 Timer adds 5/10/90 and custom 1–1440 minutes, optional last ten-second fade gated by bit-perfect mode. End of queue is still open.
+- [x] P13 Timer adds 5/10/90 and custom 1–1440 minutes, optional last ten-second fade gated by bit-perfect mode. End of queue added in follow-up below.
 - [x] P15 Restore defaults for Home, library/search/queue, player, lyrics, motion or all known appearance slots of the active theme. Named confirmation, no global reset or media deletion.
 - [ ] Deferred: preview/live comparisons, theme switch isolation after restart, source retry and shared files, fade cancellation and interruption, reset persistence. No validation run.
 
@@ -463,3 +463,12 @@ Owner requested no new images and deferred checks. These boxes track code delive
 - [ ] P19-01 Compare previews and live surfaces on each real style, including compact devices, large text and RTL. Arabic font tuning last. No captures performed.
 - [ ] P19-02 Retest legacy v1 and new v2 exports, rejected unsupported versions, unselected scopes, private listening, queue reordering and audio, offline retention, platform builds and hardware. Run static analysis and tests before any release.
 - [ ] P19-03/04 Resolve failures, rehearse rollback and obtain explicit release approval. No merge or publication.
+
+### Five parallel changes · source only · 2026-12-31
+
+- [x] P13-03 Sleep timer → End of queue. Gate repeat and autoplay at natural queue completion, disarm on queue replacement or radio. Pending: device playback with crossfade, interruptions, loop, autoplay and cancellation.
+- [x] P13-01 Save the full queue as a named local playlist in snapshot order, retaining repeated occurrences without copying media. This is not a playback-position snapshot.
+- [x] P09-03 Smart playlists: six combinable session rules for liked, downloaded, shared across playlists, outside playlists and short/long tracks.
+- [x] P10-02 Shift local LRC source lines by ±100 or ±1000 ms with a live timestamp and reset. Repeated stamps and word marks move together. TXT remains text only.
+- [x] P12-03 Local artist follows keyed by source and artist ID, reachable in Search. Retain names without storing artwork URLs.
+- [ ] P19 checks, screenshots, device review and Arabic font pass deferred. No test or build results claimed.

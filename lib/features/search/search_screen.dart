@@ -1,3 +1,4 @@
+import 'artist_follows.dart';
 import 'dart:async';
 
 import '../../core/services/imported_lyrics.dart';
@@ -228,6 +229,19 @@ class SearchScreenState extends State<SearchScreen> {
               },
             ),
           ),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: 8),
+          child: ActionChip(
+            avatar: const Icon(Icons.people_outline, size: 18),
+            label: Text(ar ? 'الفنانون المتابَعون' : 'Followed artists'),
+            onPressed: () {
+              _focusNode.unfocus();
+              Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => const FollowedArtistsPage(),
+              ));
+            },
+          ),
+        ),
         for (final source in _Scope.values)
             Padding(padding: const EdgeInsetsDirectional.only(end: 8),
               child: ChoiceChip(
@@ -928,7 +942,7 @@ class SearchScreenState extends State<SearchScreen> {
             child: HorizontalScrollWrapper(
               title: AppStrings.of(context).artists,
               titleStyle: _sectionStyle(isDark),
-              listHeight: 140,
+              listHeight: 160 + MediaQuery.textScalerOf(context).scale(22),
               itemWidth: 100, // Artists have 100 width
               itemSpacing: 15,
               builder: (context, controller) => ListView.builder(
@@ -1177,7 +1191,7 @@ class SearchScreenState extends State<SearchScreen> {
                     child: HorizontalScrollWrapper(
                       title: AppStrings.of(context).artists,
                       titleStyle: _sectionStyle(isDark),
-                      listHeight: 145,
+                      listHeight: 160 + MediaQuery.textScalerOf(context).scale(22),
                       itemWidth: 100,
                       itemSpacing: 15,
                       builder: (context, c) => ListView.builder(
@@ -1299,7 +1313,7 @@ class SearchScreenState extends State<SearchScreen> {
                     child: HorizontalScrollWrapper(
                       title: AppStrings.of(context).artists,
                       titleStyle: _sectionStyle(isDark),
-                      listHeight: 145,
+                      listHeight: 160 + MediaQuery.textScalerOf(context).scale(22),
                       itemWidth: 100,
                       itemSpacing: 15,
                       builder: (context, c) => ListView.builder(
@@ -1587,6 +1601,7 @@ class AddonArtistCard extends StatelessWidget {
         margin: const EdgeInsets.only(right: 15),
         child: Column(
           children: [
+            Stack(children: [
             Container(
               width: 100,
               height: 100,
@@ -1613,6 +1628,11 @@ class AddonArtistCard extends StatelessWidget {
                     )
                   : const Icon(Icons.person, size: 60, color: Colors.white24),
             ),
+            PositionedDirectional(
+              end: 0, bottom: 0,
+              child: ArtistFollowButton(artist: artist),
+            ),
+            ]),
             const SizedBox(height: 8),
             Text(
               artist.name,
@@ -1631,6 +1651,8 @@ class AddonArtistCard extends StatelessWidget {
                 ),
                 child: Text(
                   artist.infoText!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 9,
                     fontWeight: FontWeight.w600,
