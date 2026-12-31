@@ -12,6 +12,7 @@ import '../../core/models/models.dart';
 import '../../core/services/settings_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../home/widgets/home_feature.dart';
+import 'widgets/settings_kit.dart';
 
 class HomeLayoutPicker extends StatefulWidget {
   const HomeLayoutPicker({super.key});
@@ -60,15 +61,21 @@ class _HomeLayoutPickerState extends State<HomeLayoutPicker> {
       appBar: AppBar(title: Text(ar ? 'تخطيط الرئيسية' : 'Home layout')),
       body: SafeArea(child: Column(children: [
         Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [
-          Wrap(spacing: 8, runSpacing: 4, children: [
-            for (final item in HomeLayout.values)
-              ChoiceChip(
-                label: Text(ar ? item.arabic : item.label),
-                selected: item == layout,
-                onSelected: saving ? null : (_) => select(item),
-              ),
+          SettingsSectionHeader(ar ? 'التخطيط' : 'Layout'),
+          SettingsGroupCard(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              child: Wrap(spacing: 8, runSpacing: 4, children: [
+                for (final item in HomeLayout.values)
+                  ChoiceChip(
+                    label: Text(ar ? item.arabic : item.label),
+                    selected: item == layout,
+                    onSelected: saving ? null : (_) => select(item),
+                  ),
+              ]),
+            ),
           ]),
-          const SizedBox(height: 16),
+          const SizedBox(height: 4),
           if (layout == HomeLayout.theme)
             Text(ar ? 'يستعيد ترتيب الصفحة الأصلي للثيم الحالي.'
                 : 'Restores the original Home screen for this theme.')
@@ -87,8 +94,8 @@ class _HomeLayoutPickerState extends State<HomeLayoutPicker> {
                 )),
             ),
             const SizedBox(height: 16),
-            Text(ar ? 'الأقسام بعد المقدمة' : 'Sections below the header',
-                style: Theme.of(context).textTheme.titleMedium),
+            SettingsSectionHeader(
+                ar ? 'الأقسام بعد المقدمة' : 'Sections below the header'),
             Text(ar ? 'اسحب للترتيب. تظهر الأقسام عند توفر محتوى.'
                 : 'Drag to reorder. Sections appear when content is available.'),
             ReorderableListView.builder(

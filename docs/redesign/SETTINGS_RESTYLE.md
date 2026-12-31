@@ -82,3 +82,31 @@ never saves a value until the page's own Apply.
   chevron flips with the text direction.
 - Screen readers: the icon tile is decorative; a row speaks its label and its
   current value; a switch row is one control, not two.
+
+## Status
+
+Converted so far (branch `redesign/ios-integration`):
+
+- Hub: default branch, Mornye branch, Aurora branch, Liquid branch. All rows
+  now show the icon tile, the label, the current value and a chevron that
+  flips in RTL.
+- Lyrics appearance page: the sample is pinned above the controls, the two
+  sliders and two switches live in one card with their current reading.
+- Motion page: grouped into Motion, Transparency and Haptics cards; speed and
+  strength keep their chips, now with the selected value shown on the row.
+- Mini player page: every design in one card with a check on the selected row
+  and a rounded thumbnail of the design.
+- Navigation page: style chips, the tab list, hidden pages and both size
+  sliders in cards with section labels.
+- Seekbar choices: style chips share one card.
+- Home layout page: layout chips in a card, section labels for the preview and
+  the sections list.
+
+Still on the old row shapes:
+
+- `player_design_settings.dart` (cover choices, seekbar, player layout),
+  `player_controls_page.dart`, `playlist_header_picker.dart`,
+  `cover_choices.dart`, `start_page_picker.dart`, `app_icon_picker.dart`,
+  `performance_page.dart`, `accent_theme_previews.dart`.
+- Home layout page: the preview is not pinned yet and the reorder rows are not
+  in a card.
