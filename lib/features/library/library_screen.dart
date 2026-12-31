@@ -1,3 +1,4 @@
+import 'smart_playlists.dart';
 import 'library_hub_layout.dart';
 import 'playlist_stats.dart';
 import '../settings/playlist_header_picker.dart';
@@ -1428,6 +1429,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
             ),
             const SizedBox(height: 16),
           ],
+          if (!_reorderingPlaylists)
+            TextButton.icon(
+              icon: const Icon(Icons.auto_awesome_rounded),
+              label: Text(Localizations.localeOf(context).languageCode == 'ar'
+                  ? 'قوائم التشغيل الذكية' : 'Smart playlists'),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const SmartPlaylistsPage(),
+              )),
+            ),
           Expanded(
             child: entries.isEmpty
                 ? Center(
