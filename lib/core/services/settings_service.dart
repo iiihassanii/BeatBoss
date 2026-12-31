@@ -46,6 +46,8 @@ class SettingsService extends ChangeNotifier {
   static const String _keyDownloadedPlaylists = 'downloaded_playlists';
   // Addon system
   static const String _keyAddonsList = 'addons_list';
+  /// Recovery switch: no add-on is contacted until the owner turns it off.
+  static const String _keySafeMode = 'safe_mode';
   static const String _keyActiveAddonId = 'active_addon_id';
   static const String _keyRemovedBuiltins = 'removed_builtins';
   static const String _keyAccentColor = 'accent_color';
@@ -1571,6 +1573,15 @@ class SettingsService extends ChangeNotifier {
   Future<void> setAddonNotificationsEnabled(
       String addonId, bool enabled) async {
     await _box.put('addon_notices_$addonId', enabled);
+    notifyListeners();
+  }
+
+  /// Safe mode: the app runs on the local library only and no add-on server
+  /// is contacted. Global, not per style, because it is a recovery state.
+  bool get safeMode => (_box.get(_keySafeMode, defaultValue: false) as bool?) ?? false;
+
+  Future<void> setSafeMode(bool enabled) async {
+    await _box.put(_keySafeMode, enabled);
     notifyListeners();
   }
 

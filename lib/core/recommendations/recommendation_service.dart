@@ -69,7 +69,10 @@ class RecommendationService extends ChangeNotifier {
 
   /// A recommendation source is switched on in Settings (not "Off").
   /// Disabled altogether on Flutter Web.
-  bool get sourceEnabled => !kIsWeb && _settings.recSourceEnabled;
+  /// Safe mode keeps the app on the local library, so no recommendation
+  /// provider is asked either: this is the same gate Home already reads.
+  bool get sourceEnabled =>
+      !kIsWeb && _settings.recSourceEnabled && !_settings.safeMode;
 
   /// The user switched on personal recommendations in Settings (and a source
   /// is on).

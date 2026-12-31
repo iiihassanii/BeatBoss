@@ -62,6 +62,8 @@ class AppStrings {
   String get search => _t('search');
   String get settings => _t('settings');
   String get addons => _t('addons');
+  String get safeMode => _t('safeMode');
+  String get safeModeSub => _t('safeModeSub');
   String get goodMorning => _t('goodMorning');
   String get goodAfternoon => _t('goodAfternoon');
   String get goodEvening => _t('goodEvening');
@@ -582,6 +584,8 @@ class AppStrings {
       'search': 'Search',
       'settings': 'Settings',
       'addons': 'Addons',
+      'safeMode': 'Safe mode',
+      'safeModeSub': 'Run on your own library only. No add-on or recommendation server is contacted until you turn this off.',
       'goodMorning': 'Good morning',
       'goodAfternoon': 'Good afternoon',
       'goodEvening': 'Good evening',
@@ -983,6 +987,8 @@ class AppStrings {
       'search': 'Buscar',
       'settings': 'Configuración',
       'addons': 'Complementos',
+      'safeMode': 'Modo seguro',
+      'safeModeSub': 'Solo con tu biblioteca. No se contacta ningún servidor de complementos ni de recomendaciones hasta que lo desactives.',
       'goodMorning': 'Buenos días',
       'goodAfternoon': 'Buenas tardes',
       'goodEvening': 'Buenas noches',
@@ -1384,6 +1390,8 @@ class AppStrings {
       'search': '検索',
       'settings': '設定',
       'addons': 'アドオン',
+      'safeMode': 'セーフモード',
+      'safeModeSub': '自分のライブラリのみで動作します。オフにするまでアドオンやレコメンドのサーバーには接続しません。',
       'goodMorning': 'おはようございます',
       'goodAfternoon': 'こんにちは',
       'goodEvening': 'こんばんは',
@@ -1785,6 +1793,8 @@ class AppStrings {
       'search': 'Suche',
       'settings': 'Einstellungen',
       'addons': 'Add-ons',
+      'safeMode': 'Sicherer Modus',
+      'safeModeSub': 'Nur mit deiner eigenen Bibliothek. Kein Add-on- oder Empfehlungsserver wird kontaktiert, bis du das ausschaltest.',
       'goodMorning': 'Guten Morgen',
       'goodAfternoon': 'Guten Tag',
       'goodEvening': 'Guten Abend',
@@ -2186,6 +2196,8 @@ class AppStrings {
       'search': 'Rechercher',
       'settings': 'Paramètres',
       'addons': 'Extensions',
+      'safeMode': 'Mode sans échec',
+      'safeModeSub': "Fonctionne uniquement avec votre bibliothèque. Aucun serveur d'extension ni de recommandations n'est contacté tant que vous ne désactivez pas ce mode.",
       'goodMorning': 'Bonjour',
       'goodAfternoon': 'Bon après-midi',
       'goodEvening': 'Bonsoir',
@@ -2587,6 +2599,8 @@ class AppStrings {
       'search': '搜索',
       'settings': '设置',
       'addons': '插件',
+      'safeMode': '安全模式',
+      'safeModeSub': '仅使用你自己的音乐库。关闭此模式前不会连接任何插件或推荐服务器。',
       'goodMorning': '早上好',
       'goodAfternoon': '下午好',
       'goodEvening': '晚上好',
@@ -2988,6 +3002,8 @@ class AppStrings {
       'search': '검색',
       'settings': '설정',
       'addons': '애드온',
+      'safeMode': '안전 모드',
+      'safeModeSub': '내 라이브러리만 사용합니다. 끄기 전까지 애드온이나 추천 서버에 연결하지 않습니다.',
       'goodMorning': '좋은 아침입니다',
       'goodAfternoon': '좋은 오후입니다',
       'goodEvening': '좋은 저녁입니다',
@@ -3389,6 +3405,8 @@ class AppStrings {
       'search': 'Szukaj',
       'settings': 'Ustawienia',
       'addons': 'Dodatki',
+      'safeMode': 'Tryb awaryjny',
+      'safeModeSub': 'Tylko Twoja biblioteka. Żaden serwer dodatków ani rekomendacji nie jest odpytywany, dopóki tego nie wyłączysz.',
       'goodMorning': 'Dzień dobry',
       'goodAfternoon': 'Miłego popołudnia',
       'goodEvening': 'Dobry wieczór',

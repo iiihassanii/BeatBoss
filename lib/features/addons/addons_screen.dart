@@ -80,6 +80,7 @@ class _AddonsScreenState extends State<AddonsScreen> {
           constraints: const BoxConstraints(maxWidth: 800),
           child: Column(
             children: [
+              _buildSafeModeTile(context, isDark),
               if (!addonService.installedAddons.any((a) => a.id == 'io.thevolecitor.beatboss-sync'))
                 _buildSyncSetupWidget(context, isDark),
               Expanded(
@@ -91,6 +92,51 @@ class _AddonsScreenState extends State<AddonsScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// Safe mode lives at the top of the add-on list because it is the way out
+  /// when an add-on is misbehaving: one switch, no server contacted, and the
+  /// app keeps working on the local library.
+  Widget _buildSafeModeTile(BuildContext context, bool isDark) {
+    final settings = context.watch<SettingsService>();
+    final strings = AppStrings.of(context);
+    final isLiquid =
+        context.select<SettingsService, AppUiStyle>((s) => s.uiStyle) ==
+            AppUiStyle.liquid;
+    final tile = SwitchListTile(
+      key: const Key('addons-safe-mode'),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      shape: isLiquid
+          ? null
+          : RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.05)
+                    : Colors.black.withValues(alpha: 0.05),
+              ),
+            ),
+      tileColor: isLiquid
+          ? Colors.transparent
+          : (isDark ? AppTheme.darkCard : AppTheme.lightCard),
+      secondary: Icon(Icons.shield_outlined,
+          color: settings.safeMode ? AppTheme.primaryGreen : null, size: 28),
+      title: Text(strings.safeMode,
+          style: const TextStyle(fontWeight: FontWeight.bold)),
+      subtitle: Text(strings.safeModeSub),
+      value: settings.safeMode,
+      onChanged: (value) => settings.setSafeMode(value),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: isLiquid
+          ? GlassContainer.card(
+              surfaceStyle: GlassSurfaceStyle.solid,
+              padding: EdgeInsets.zero,
+              child: tile,
+            )
+          : tile,
     );
   }
 

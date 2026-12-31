@@ -59,7 +59,38 @@ class AddonService extends ChangeNotifier {
 
   AddonService({required SettingsService settingsService})
       : _settings = settingsService {
+    // Safe mode is one switch over every request this service makes, instead
+    // of a guard at each endpoint that a later endpoint could forget.
+    _dio.interceptors.add(InterceptorsWrapper(
+      onRequest: (options, handler) {
+        if (_settings.safeMode) {
+          handler.reject(DioException(
+            requestOptions: options,
+            type: DioExceptionType.cancel,
+            error: 'safe mode',
+          ));
+          return;
+        }
+        handler.next(options);
+      },
+    ));
     _initNetworkMonitor();
+  }
+
+  /// True while the owner has asked the app to run without add-on servers.
+  bool get safeMode => _settings.safeMode;
+
+  /// Error text that is safe to log: method, host and path only. Add-on
+  /// settings travel as query parameters, so a raw exception can carry a
+  /// token into the logs.
+  String redactedError(Object error) {
+    if (error is DioException) {
+      final uri = error.requestOptions.uri;
+      final status = error.response?.statusCode;
+      final target = '${error.requestOptions.method} ${uri.host}${uri.path}';
+      return '${error.type.name} $target${status == null ? '' : ' ($status)'}';
+    }
+    return error.runtimeType.toString();
   }
 
   void _initNetworkMonitor() {
@@ -407,6 +438,7 @@ class AddonService extends ChangeNotifier {
       orElse: () => throw Exception('Addon $id not found'),
     );
     if (!isAddonEnabled(manifest.id)) return null;
+    if (safeMode) return null;
 
     if (manifest.addonType == AddonType.user) {
       return _userHandlers[id]?.search(query); // User handlers handle limit internally if they want
@@ -437,9 +469,9 @@ class AddonService extends ChangeNotifier {
       if (e.response?.data != null) {
         _emitNoticeFromData(manifest, e.response!.data);
       }
-      print('[AddonService] Server search error for ${manifest.id}: $e');
+      print('[AddonService] Server search error for ${manifest.id}: ${redactedError(e)}');
     } catch (e) {
-      print('[AddonService] Server search error for ${manifest.id}: $e');
+      print('[AddonService] Server search error for ${manifest.id}: ${redactedError(e)}');
     }
     return null;
   }
@@ -521,7 +553,7 @@ class AddonService extends ChangeNotifier {
         );
       }
     } catch (e) {
-      print('[AddonService] resolve-isrc error for ${manifest.id}: $e');
+      print('[AddonService] resolve-isrc error for ${manifest.id}: ${redactedError(e)}');
     }
     return null;
   }
@@ -586,7 +618,7 @@ class AddonService extends ChangeNotifier {
         return (handled: true, track: null);
       }
     } catch (e) {
-      print('[AddonService] resolve error for ${manifest.id}: $e');
+      print('[AddonService] resolve error for ${manifest.id}: ${redactedError(e)}');
     }
     return (handled: false, track: null);
   }
@@ -841,7 +873,7 @@ class AddonService extends ChangeNotifier {
         }
         return null;
       } catch (e) {
-        print('[AddonService] Server stream error for ${manifest.id}/$trackId: $e');
+        print('[AddonService] Server stream error for ${manifest.id}/$trackId: ${redactedError(e)}');
         return null;
       }
     }
@@ -895,7 +927,7 @@ class AddonService extends ChangeNotifier {
               }
             }
           } catch (e) {
-            print('[AddonService] Catalog ${cat.id} error for ${manifest.id}: $e');
+            print('[AddonService] Catalog ${cat.id} error for ${manifest.id}: ${redactedError(e)}');
           }
         }
         final result = AddonSearchResult(
@@ -931,7 +963,7 @@ class AddonService extends ChangeNotifier {
         return AddonAlbum.fromJson(albumData, addonId: id);
       }
     } catch (e) {
-      print('[AddonService] Album detail error: $e');
+      print('[AddonService] Album detail error: ${redactedError(e)}');
     }
     return null;
   }
@@ -971,7 +1003,7 @@ class AddonService extends ChangeNotifier {
         return _rememberArtistArtwork(id, artistId, AddonArtist.fromJson(artistData, addonId: id));
       }
     } catch (e) {
-      print('[AddonService] Artist detail error: $e');
+      print('[AddonService] Artist detail error: ${redactedError(e)}');
     }
     return null;
   }
@@ -997,7 +1029,7 @@ class AddonService extends ChangeNotifier {
         return AddonPlaylist.fromJson(playlistData, addonId: id);
       }
     } catch (e) {
-      print('[AddonService] Playlist detail error: $e');
+      print('[AddonService] Playlist detail error: ${redactedError(e)}');
     }
     return null;
   }
@@ -1137,7 +1169,7 @@ class AddonService extends ChangeNotifier {
         }
       }
     } catch (e) {
-      print('[AddonService] Server getLibraries error for ${manifest.id}: $e');
+      print('[AddonService] Server getLibraries error for ${manifest.id}: ${redactedError(e)}');
     }
     return [];
   }
@@ -1169,7 +1201,7 @@ class AddonService extends ChangeNotifier {
         }
       }
     } catch (e) {
-      print('[AddonService] Server getLibraryTracks error for ${manifest.id}: $e');
+      print('[AddonService] Server getLibraryTracks error for ${manifest.id}: ${redactedError(e)}');
     }
     return [];
   }
@@ -1194,7 +1226,7 @@ class AddonService extends ChangeNotifier {
         if (created) notifyListeners();
         return created;
       } catch (e) {
-        print('[AddonService] Server createLibrary error for ${manifest.id}: $e');
+        print('[AddonService] Server createLibrary error for ${manifest.id}: ${redactedError(e)}');
         return false;
       }
     }
@@ -1214,7 +1246,7 @@ class AddonService extends ChangeNotifier {
         );
         return response.statusCode == 200;
       } catch (e) {
-        print('[AddonService] Server updateLibrary error for ${manifest.id}: $e');
+        print('[AddonService] Server updateLibrary error for ${manifest.id}: ${redactedError(e)}');
         return false;
       }
     }
@@ -1232,7 +1264,7 @@ class AddonService extends ChangeNotifier {
             .delete(_endpointUrl(manifest.baseUrl!, '/libraries/$libraryId'));
         return response.statusCode == 200;
       } catch (e) {
-        print('[AddonService] Server deleteLibrary error for ${manifest.id}: $e');
+        print('[AddonService] Server deleteLibrary error for ${manifest.id}: ${redactedError(e)}');
         return false;
       }
     }
@@ -1252,7 +1284,7 @@ class AddonService extends ChangeNotifier {
         );
         return response.statusCode == 200;
       } catch (e) {
-        print('[AddonService] Server sync error for ${manifest.id}: $e');
+        print('[AddonService] Server sync error for ${manifest.id}: ${redactedError(e)}');
         return false;
       }
     }
@@ -1276,7 +1308,7 @@ class AddonService extends ChangeNotifier {
           // If 404, the track might not be on the server anyway, consider it "removed" success
           return true;
         }
-        print('[AddonService] Server removeTrack error for ${manifest.id}: $e');
+        print('[AddonService] Server removeTrack error for ${manifest.id}: ${redactedError(e)}');
         return false;
       }
     }
@@ -1291,7 +1323,7 @@ class AddonService extends ChangeNotifier {
       }
       print('[AddonService] Auto-sync favourite successful: ${track.title} (${isAdding ? 'Added' : 'Removed'})');
     } catch (e) {
-      print('[AddonService] Auto-sync favourite failed: $e');
+      print('[AddonService] Auto-sync favourite failed: ${redactedError(e)}');
     }
   }
 
@@ -1318,7 +1350,7 @@ class AddonService extends ChangeNotifier {
         return jsonDecode(data);
       }
     } catch (e) {
-      print('[AddonService] JSON decode error: $e');
+      print('[AddonService] JSON decode error: ${redactedError(e)}');
     }
     return {};
   }
