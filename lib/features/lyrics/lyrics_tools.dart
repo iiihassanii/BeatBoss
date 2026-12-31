@@ -240,6 +240,94 @@ class _ImportedLyricsEditorState extends State<ImportedLyricsEditor> {
   late final draft = ImportedLyricsDraft(widget.source);
   bool saving = false;
   bool get ar => Localizations.localeOf(context).languageCode == 'ar';
+  bool finding = false;
+  String needle = '';
+  final _index = <int, String>{};
+  final _matches = <int>[];
+  int _cursor = 0;
+
+  // Index the editable draft, never the serialized LRC tags. A hit always
+  // points to the source row, including when a chorus occurs several times.
+  void _find(String value, {int? keepRow}) {
+    needle = _fold(value);
+    _matches.clear();
+    _cursor = 0;
+    if (needle.isEmpty) return;
+    for (var i = 0; i < draft.length; i++) {
+      final text = _index.putIfAbsent(i, () => _fold(draft.words(i).join(' ')));
+      if (text.contains(needle)) _matches.add(i);
+    }
+    if (keepRow != null) {
+      final next = _matches.indexWhere((row) => row >= keepRow);
+      if (next >= 0) _cursor = next;
+    }
+  }
+
+  void _step(int delta) {
+    if (_matches.length < 2) return;
+    setState(() => _cursor = (_cursor + delta) % _matches.length);
+  }
+
+  void _toggleFind() {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      finding = !finding;
+      _find('');
+    });
+  }
+
+  Widget _line(int row, {bool active = false}) {
+    final cue = draft.cue(row);
+    return ListTile(
+      key: ValueKey(row),
+      selected: active,
+      selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
+      selectedColor: Theme.of(context).colorScheme.onSecondaryContainer,
+      leading: Text('${row + 1}'),
+      title: Text(draft.words(row).join(' ')),
+      subtitle: cue.isEmpty ? null : Text(cue),
+      trailing: const Icon(Icons.edit_outlined),
+      onTap: saving ? null : () => editLine(row),
+    );
+  }
+
+  Widget _results() {
+    if (_matches.isEmpty) {
+      return Center(child: Text(ar ? 'لا توجد نتائج' : 'No matching lines'));
+    }
+    final row = _matches[_cursor];
+    return ListView.builder(
+      key: ValueKey((needle, row)),
+      primary: false,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      itemCount: _matches.length + 1,
+      itemBuilder: (context, index) {
+        if (index > 0) {
+          final hit = _matches[(_cursor + index - 1) % _matches.length];
+          return _line(hit, active: index == 1);
+        }
+        return Row(children: [
+          IconButton(
+            tooltip: ar ? 'النتيجة السابقة' : 'Previous match',
+            onPressed: _matches.length > 1 ? () => _step(-1) : null,
+            icon: const Icon(Icons.keyboard_arrow_up),
+          ),
+          Expanded(child: Semantics(
+            liveRegion: true,
+            child: Text(ar
+                ? 'النتيجة ${_cursor + 1} من ${_matches.length}'
+                : 'Match ${_cursor + 1} of ${_matches.length}',
+                textAlign: TextAlign.center),
+          )),
+          IconButton(
+            tooltip: ar ? 'النتيجة التالية' : 'Next match',
+            onPressed: _matches.length > 1 ? () => _step(1) : null,
+            icon: const Icon(Icons.keyboard_arrow_down),
+          ),
+        ]);
+      },
+    );
+  }
 
   Future<void> editLine(int row) async {
     final parts = draft.words(row);
@@ -309,6 +397,8 @@ class _ImportedLyricsEditorState extends State<ImportedLyricsEditor> {
       setState(() {
         draft.update(row, parts);
         if (start != null) draft.setShift(row, delta);
+        _index.remove(row);
+        if (needle.isNotEmpty) _find(needle, keepRow: row);
       });
     }
   }
@@ -412,24 +502,51 @@ class _ImportedLyricsEditorState extends State<ImportedLyricsEditor> {
   @override
   Widget build(BuildContext context) {
     return PopScope<bool>(
-      canPop: !saving && !draft.changed,
+      canPop: !saving && !finding && !draft.changed,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped && !saving) discard();
+        if (popped || saving) return;
+        if (finding) {
+          _toggleFind();
+        } else {
+          discard();
+        }
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(ar ? 'تعديل الكلمات' : 'Edit lyrics'),
+          leading: finding ? CloseButton(onPressed: _toggleFind) : null,
+          title: finding
+              ? TextField(
+                  autofocus: true,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: ar ? 'بحث في التعديلات' : 'Find in draft',
+                  ),
+                  onChanged: (text) => setState(() => _find(text)),
+                  onSubmitted: (_) => FocusScope.of(context).unfocus(),
+                )
+              : Text(ar ? 'تعديل الكلمات' : 'Edit lyrics'),
           actions: [
-            IconButton(
-              tooltip: ar ? 'تصدير نسخة بالتعديلات الحالية' : 'Export copy with current edits',
-              onPressed: saving ? null : exportDraft,
-              icon: const Icon(Icons.file_download_outlined),
-            ),
+            if (!finding)
+              IconButton(
+                tooltip: ar ? 'بحث في التعديلات' : 'Find in draft',
+                onPressed: saving ? null : _toggleFind,
+                icon: const Icon(Icons.search),
+              ),
+            if (!finding)
+              IconButton(
+                tooltip: ar ? 'تصدير نسخة بالتعديلات الحالية' : 'Export copy with current edits',
+                onPressed: saving ? null : exportDraft,
+                icon: const Icon(Icons.file_download_outlined),
+              ),
             TextButton(onPressed: draft.changed && !saving ? save : null,
                 child: Text(ar ? 'حفظ' : 'Save')),
           ],
         ),
-        body: SafeArea(child: ListView.builder(
+        body: SafeArea(child: needle.isNotEmpty ? _results() : ListView.builder(
+          key: const PageStorageKey('imported-lyrics-edit'),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           itemCount: draft.length + 1,
           itemBuilder: (context, index) {
             if (index == 0) {
@@ -440,14 +557,7 @@ class _ImportedLyricsEditorState extends State<ImportedLyricsEditor> {
                     : 'Edit text and synced line timing in the app copy. Your original file stays intact.'),
               );
             }
-            final row = index - 1;
-            return ListTile(
-              leading: Text('${row + 1}'),
-              title: Text(draft.words(row).join(' ')),
-              subtitle: draft.cue(row).isEmpty ? null : Text(draft.cue(row)),
-              trailing: const Icon(Icons.edit_outlined),
-              onTap: saving ? null : () => editLine(row),
-            );
+            return _line(index - 1);
           },
         )),
       ),
