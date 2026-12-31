@@ -16,6 +16,14 @@ class BbdatBackupPreview {
   final bool hasLibraries;
   final bool hasAddons;
   final bool hasUserData;
+  Map? get history {
+    final source = sections['history'] ?? sections['userData'];
+    if (source is! Map || (!source.containsKey('recentlyPlayed') &&
+        !source.containsKey('recentSearches'))) return null;
+    return source;
+  }
+
+  bool get hasHistory => history != null;
   final Map<String, dynamic> sections;
 
   const BbdatBackupPreview({
@@ -63,6 +71,7 @@ class BackupService {
   static const Set<String> _excludedDeviceKeys = {
     'user', // serialized account includes the bearer token
     'private_listening_v1',
+    'play_history', // legacy history must not travel inside preferences
     SettingsService.appearanceStage,
     SettingsService.individualDownloadsKey,
     'download_location',
@@ -122,6 +131,7 @@ class BackupService {
     required bool includeLibraries,
     required bool includeAddons,
     required bool includeUserData,
+    bool? includeHistory,
     HistoryService? historyService,
   }) async {
     final sections = <String, dynamic>{};
@@ -158,17 +168,19 @@ class BackupService {
           settingsBox,
           filter: _isUserDataSettingsKey,
         ),
-        if (historyService != null) ...{
-          'recentlyPlayed':
-              historyService.recentlyPlayed.map((t) => t.toJson()).toList(),
-          'recentSearches': List<String>.from(historyService.recentSearches),
-        },
+      };
+    }
+
+    if ((includeHistory ?? includeUserData) && historyService != null) {
+      sections['history'] = {
+        'recentlyPlayed': historyService.recentlyPlayed.map((t) => t.toJson()).toList(),
+        'recentSearches': List<String>.from(historyService.recentSearches),
       };
     }
 
     final payload = <String, dynamic>{
       'format': _formatTag,
-      'version': (includeAddons || includeUserData) ? _formatVersion : 1,
+      'version': (includeAddons || includeUserData || sections.containsKey('history')) ? _formatVersion : 1,
       'exportedAt': DateTime.now().toIso8601String(),
       'sections': sections,
     };
@@ -214,6 +226,7 @@ class BackupService {
     required bool restoreLibraries,
     required bool restoreAddons,
     required bool restoreUserData,
+    bool? restoreHistory,
     required SettingsService settingsService,
     required LocalLibraryService localLibraryService,
     required AddonService addonService,
@@ -243,12 +256,22 @@ class BackupService {
       final data = requireMap(preview.sections['userData']);
       final values = requireMap(data['settings']);
       settingsService.validateAppearanceBackup(values);
-      if ((values.containsKey('ui_style') && values['ui_style'] is! String) ||
-          (data['recentSearches'] != null && data['recentSearches'] is! List) ||
-          (data['recentlyPlayed'] != null && data['recentlyPlayed'] is! List)) {
-        throw const FormatException('Invalid backup settings or history');
+      if (values.containsKey('ui_style') && values['ui_style'] is! String) {
+        throw const FormatException('Invalid backup settings');
       }
-      for (final entry in data['recentlyPlayed'] as List? ?? const []) {
+    }
+    final history = (restoreHistory ?? restoreUserData) ? preview.history : null;
+    if (restoreHistory == true && (history == null || historyService == null)) {
+      throw const FormatException('History unavailable');
+    }
+    if (history != null) {
+      final searches = history['recentSearches'];
+      final plays = history['recentlyPlayed'];
+      if ((searches != null && (searches is! List || searches.any((s) => s is! String))) ||
+          (plays != null && plays is! List)) {
+        throw const FormatException('Invalid backup history');
+      }
+      for (final entry in plays as List? ?? const []) {
         Track.fromJson(Map<String, dynamic>.from(requireMap(entry)));
       }
     }
@@ -302,13 +325,13 @@ class BackupService {
           await settingsBox.put(entry.key, entry.value);
         }
       }
-      if (historyService != null) {
-        await historyService.restoreFromBackup(
-          recentlyPlayed: userData['recentlyPlayed'] as List?,
-          recentSearches: userData['recentSearches'] as List?,
-        );
-      }
       await settingsService.reloadFromStorage();
+    }
+    if (history != null && historyService != null) {
+      await historyService.restoreFromBackup(
+        recentlyPlayed: history['recentlyPlayed'] as List?,
+        recentSearches: history['recentSearches'] as List?,
+      );
     }
   }
 

@@ -18,7 +18,7 @@ Development branch: redesign/ios-integration. Base: reflect-ios-intel at 5380b57
 | P11 | Per-style visualizer preferences and four added renderers | Remaining renderer options and energy profiles |
 | P12 | Local track and lyrics search, submitted providers, four song layouts, six local mixes and privacy guards | Artist and album surfaces, provider coverage |
 | P13 | Four layouts, multi-select, undo and custom sleep timers | Snapshot restore coverage and audio pipeline |
-| P14 | Standalone ownership, availability and retry of partial groups | Cloud-only metadata gaps, manager views and deletion scenarios |
+| P14 | Standalone ownership, availability and retry of partial groups | Cloud-only metadata gaps, transfer priority and deletion scenarios |
 | P15 | Grouped lookup, scoped reset, device-local backup exclusions | Provider management, restore and sync validation |
 | P16 | Shared timing, haptic choices and targeted transparency override | Other translucent surfaces, VoiceOver, RTL and hardware feedback |
 | P17 | CarPlay / Dynamic Island feasibility | Native integration review and hardware validation |
@@ -496,3 +496,12 @@ Owner requested no new images and deferred checks. These boxes track code delive
 - [x] P16-03 Queue drag handle also presents move up/down and first/last actions. Stale order changes cancel the move.
 - [x] P13-01 Rename an explicit saved queue and search saved names locally. Edits retain snapshot order and position.
 - [ ] P19 deferred by owner: evaluate shuffle, duplicate selections, partial download repair, RTL lyric editing, drag vs tap and VoiceOver, renamed snapshot restore. No checks, images, release or merge.
+
+### Five parallel changes · Home, playlists, queue, downloads and backup · 2026-12-31
+
+- [x] P08-02 Home layout → seven card groups offer carousel, grid and list with per-theme initial counts (2, 4, 6, 8, 12) and expansion. Quick Picks has adaptive grid/list options. Preview shares components with the applied shelves. Downloads keep their dedicated controls. Feature banners unchanged.
+- [x] P09-03 Pin, unpin or bring local playlists to the top of pins. Store shortcuts separately from playlist and folder order.
+- [x] P13-01 Reverse upcoming manual occurrences with guarded Undo. The playing item and autoplay tail stay in place. Block reversal during active transitions.
+- [x] P14-02 Download views: Classic, Artwork Grid, Manager and Storage Dashboard. Per-theme draft, apply or cancel on the live layout. No sample artwork when empty. Existing transfer progress and registered file sizes only. Background work and priorities still pending.
+- [x] P15-03 Recent searches and plays now have a separate opt-in checkbox on export and restore. Support older nested history, exclude legacy play_history from preference replacement. No encryption or cloud upload added.
+- [ ] Deferred P19: preview parity, theme switching, folder ordering, duplicate occurrences during autoplay, offline transitions, history-only and unselected restore scopes. No tests, images, merge or release for this batch.

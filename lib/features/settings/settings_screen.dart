@@ -2685,6 +2685,8 @@ class _BackupRestoreSettingsPage extends StatelessWidget {
     bool incLibs = true;
     bool incAddons = false;
     bool incUser = true;
+    bool incHistory = false;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -2711,8 +2713,16 @@ class _BackupRestoreSettingsPage extends StatelessWidget {
               CheckboxListTile(
                 value: incUser,
                 onChanged: (v) => setLocal(() => incUser = v ?? false),
-                title: const Text('Preferences & history'),
-                subtitle: const Text('Theme, EQ and history. Excludes account login. Settings and add-ons require a v2 reader.'),
+                title: Text(ar ? 'التفضيلات' : 'Preferences'),
+                subtitle: Text(ar ? 'الثيم وإعدادات الصوت دون تسجيل الدخول' : 'Theme and EQ. Excludes account login.'),
+                controlAffinity: ListTileControlAffinity.leading,
+              ),
+              CheckboxListTile(
+                value: incHistory,
+                onChanged: (v) => setLocal(() => incHistory = v ?? false),
+                title: Text(ar ? 'السجل الأخير' : 'Recent history'),
+                subtitle: Text(ar ? 'آخر الأغاني وعمليات البحث. الملف غير مشفر.'
+                    : 'Recent plays and searches. The file is not encrypted.'),
                 controlAffinity: ListTileControlAffinity.leading,
               ),
             ],
@@ -2723,7 +2733,7 @@ class _BackupRestoreSettingsPage extends StatelessWidget {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              onPressed: (!incLibs && !incAddons && !incUser)
+              onPressed: (!incLibs && !incAddons && !incUser && !incHistory)
                   ? null
                   : () => Navigator.pop(ctx, true),
               child: const Text('Export .bbdat'),
@@ -2739,6 +2749,7 @@ class _BackupRestoreSettingsPage extends StatelessWidget {
         includeLibraries: incLibs,
         includeAddons: incAddons,
         includeUserData: incUser,
+        includeHistory: incHistory,
         historyService: history,
       );
       final now = DateTime.now();
@@ -2847,6 +2858,8 @@ class _BackupRestoreSettingsPage extends StatelessWidget {
       bool restLibs = preview.hasLibraries;
       bool restAddons = false;
       bool restUser = preview.hasUserData;
+      bool restHistory = false;
+      final ar = Localizations.localeOf(context).languageCode == 'ar';
 
       final confirmed = await showDialog<bool>(
         context: context,
@@ -2884,9 +2897,20 @@ class _BackupRestoreSettingsPage extends StatelessWidget {
                   onChanged: preview.hasUserData
                       ? (v) => setLocal(() => restUser = v ?? false)
                       : null,
-                  title: const Text('Preferences & history'),
+                  title: Text(ar ? 'التفضيلات' : 'Preferences'),
                   subtitle: Text(preview.hasUserData
-                      ? 'Theme, EQ and history. Excludes account login.'
+                      ? (ar ? 'الثيم وإعدادات الصوت' : 'Theme and EQ')
+                      : 'Not included in this file'),
+                  controlAffinity: ListTileControlAffinity.leading,
+                ),
+                CheckboxListTile(
+                  value: restHistory,
+                  onChanged: preview.hasHistory
+                      ? (v) => setLocal(() => restHistory = v ?? false) : null,
+                  title: Text(ar ? 'السجل الأخير' : 'Recent history'),
+                  subtitle: Text(preview.hasHistory
+                      ? (ar ? 'يستبدل السجل الموجود بالقوائم المضمّنة في الملف'
+                          : 'Replace recent plays and searches included in the file')
                       : 'Not included in this file'),
                   controlAffinity: ListTileControlAffinity.leading,
                 ),
@@ -2898,7 +2922,7 @@ class _BackupRestoreSettingsPage extends StatelessWidget {
                 child: const Text('Cancel'),
               ),
               FilledButton(
-                onPressed: (!restLibs && !restAddons && !restUser)
+                onPressed: (!restLibs && !restAddons && !restUser && !restHistory)
                     ? null
                     : () => Navigator.pop(ctx, true),
                 child: const Text('Import'),
@@ -2914,6 +2938,7 @@ class _BackupRestoreSettingsPage extends StatelessWidget {
         restoreLibraries: restLibs,
         restoreAddons: restAddons,
         restoreUserData: restUser,
+        restoreHistory: restHistory,
         settingsService: context.read<SettingsService>(),
         localLibraryService: context.read<LocalLibraryService>(),
         addonService: context.read<AddonService>(),
