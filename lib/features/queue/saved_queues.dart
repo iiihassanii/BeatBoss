@@ -17,6 +17,41 @@ class SavedQueues extends StatefulWidget {
 class _SavedQueuesState extends State<SavedQueues> {
   late final Future<Box> storage = Hive.openBox('beatboss_saved_queues_v1');
   bool working = false;
+  String query = '';
+
+  String _normalize(String input) => input.trim().toLowerCase()
+      .replaceAll(RegExp(r'[أإآ]'), 'ا').replaceAll(RegExp(r'[ً-ْـ]'), '');
+
+  Future<void> _rename(Box box, int id, String title, bool ar) async {
+    var draft = title;
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, refresh) => AlertDialog(
+        scrollable: true,
+        title: Text(ar ? 'تسمية النسخة' : 'Name this queue'),
+        content: TextFormField(
+          initialValue: title,
+          autofocus: true,
+          maxLength: 100,
+          decoration: InputDecoration(labelText: ar ? 'الاسم' : 'Name'),
+          onChanged: (value) => refresh(() => draft = value.trim()),
+          onFieldSubmitted: (value) {
+            if (value.trim().isNotEmpty) Navigator.pop(ctx, value.trim());
+          },
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx),
+              child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel)),
+          FilledButton(onPressed: draft.isEmpty || draft == title ? null
+              : () => Navigator.pop(ctx, draft), child: Text(ar ? 'حفظ' : 'Save')),
+        ],
+      )),
+    );
+    if (result == null || !mounted) return;
+    final current = box.get(id);
+    if (current is! Map || current['title'] != title) return;
+    await box.put(id, {...current, 'title': result});
+  }
 
   Future<void> _run(Future<void> Function() work, bool ar) async {
     if (working) return;
@@ -65,7 +100,12 @@ class _SavedQueuesState extends State<SavedQueues> {
           }
           final box = snapshot.data;
           if (box == null) return const Center(child: CircularProgressIndicator());
-          final ids = box.keys.whereType<int>().toList()..sort((a,b) => b.compareTo(a));
+          final term = _normalize(query);
+          final ids = box.keys.whereType<int>().where((id) {
+            if (term.isEmpty) return true;
+            final value = box.get(id);
+            return value is Map && _normalize(value['title']?.toString() ?? '').contains(term);
+          }).toList()..sort((a,b) => b.compareTo(a));
           return ListView.builder(
             itemCount: ids.length + 1,
             itemBuilder: (context, i) {
@@ -95,7 +135,19 @@ class _SavedQueuesState extends State<SavedQueues> {
                         ? (ar ? 'الحفظ متوقف أثناء الاستماع الخاص.' : 'Saving disabled in private listening.')
                         : (ar ? 'يحفظ الترتيب والموضع على هذا الجهاز فقط، دون نسخ الصوت.'
                             : 'Save order and position on this device. Audio files are not copied.')),
-                    if (ids.isEmpty) Padding(padding: const EdgeInsets.only(top: 24),
+                    if (box.isNotEmpty || query.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      TextField(
+                        decoration: InputDecoration(
+                          prefixIcon: const Icon(Icons.search),
+                          labelText: ar ? 'البحث بالاسم' : 'Search by name',
+                        ),
+                        onChanged: (value) => setState(() => query = value),
+                      ),
+                    ],
+                    if (term.isNotEmpty && ids.isEmpty)
+                      Text(ar ? 'لا توجد نتائج' : 'No matching queues'),
+                    if (term.isEmpty && ids.isEmpty) Padding(padding: const EdgeInsets.only(top: 24),
                         child: Text(ar ? 'لا توجد طوابير محفوظة' : 'No saved queues yet')),
                   ],
                 ));
@@ -135,10 +187,19 @@ class _SavedQueuesState extends State<SavedQueues> {
                   await player.restoreSavedQueue(tracks, index as int, Duration(milliseconds: offset as int));
                   if (mounted) Navigator.of(context).pop();
                 }, ar),
-                trailing: IconButton(
-                  tooltip: ar ? 'حذف النسخة' : 'Delete snapshot',
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: working ? null : () => _run(() async {
+                trailing: PopupMenuButton<String>(
+                  enabled: !working,
+                  tooltip: ar ? 'خيارات $title' : 'Options for $title',
+                  itemBuilder: (_) => [
+                    if (valid)
+                      PopupMenuItem(value: 'rename', child: Text(ar ? 'إعادة التسمية' : 'Rename')),
+                    PopupMenuItem(value: 'delete', child: Text(ar ? 'حذف النسخة' : 'Delete snapshot')),
+                  ],
+                  onSelected: (action) => _run(() async {
+                    if (action == 'rename') {
+                      await _rename(box, id, title, ar);
+                      return;
+                    }
                     if (await _confirm(title, ar ? 'حذف النسخة المحفوظة فقط؟' : 'Delete this saved copy only?',
                         ar ? 'حذف' : 'Delete')) await box.delete(id);
                   }, ar),

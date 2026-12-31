@@ -13,8 +13,8 @@ Development branch: redesign/ios-integration. Base: reflect-ios-intel at 5380b57
 | P06 | Six collection header candidates | Routing, persistence, remaining identities and page coverage |
 | P07 | Eight Liquid portrait designs, four configurable shortcuts, five mini layouts, track swipe settings and ten seekbar styles | Further gestures, transport arrangements and cross-style integration |
 | P08 | Six Home compositions, nine reorderable groups and six mobile dock options | Theme defaults, screen coverage and gesture review |
-| P09 | Four library hub layouts, playlist search/sort, duplication, stats and offline filter | Bulk operations, smart rule coverage and playlist safety |
-| P10 | Local lyric imports, manual text editing and search | Full timing editor, translation and export |
+| P09 | Four library hub layouts, playlist search/sort, duplication, stats and offline filter | Bulk action validation, smart rule coverage and playlist safety |
+| P10 | Local lyric imports, manual text editing and search | Translation, full timing coverage and sharing |
 | P11 | Per-style visualizer preferences and four added renderers | Remaining renderer options and energy profiles |
 | P12 | Local track and lyrics search, submitted providers, four song layouts, six local mixes and privacy guards | Artist and album surfaces, provider coverage |
 | P13 | Four layouts, multi-select, undo and custom sleep timers | Snapshot restore coverage and audio pipeline |
@@ -487,3 +487,12 @@ Owner requested no new images and deferred checks. These boxes track code delive
 - [x] R04/R07 Queue totals, playlist statistics and smart length filters use Track.duration seconds even above 10,000 seconds. Unknown durations are not estimated.
 - [x] R07 Automatic session snapshots retain a bounded window containing the actual playing occurrence beyond track 200. Explicit snapshots keep the entire queue. Skip automatic session reads and writes during private listening without deleting the earlier session. This does not erase already saved data or prevent all provider requests.
 - [ ] P19 checks still open for queues of 199, 200, 201 and 500 items, private mode toggles, long audio, cold start and interruptions. No acceptance changes.
+
+### Playlist selection, local search and queue controls · 2026-12-31
+
+- [x] P09-02 Select multiple playlist occurrences from full, filtered or sorted lists, play the selection or append to queue. Current shuffle settings still apply to playback. Queue append failures retain unfinished selections.
+- [x] P14-02 Search downloaded collections and individual songs by name, artist or album. Filter complete and partial groups or individual downloads, play filtered results, keep full collection membership for repair.
+- [x] P10-02 Search an imported lyrics draft, navigate matching lines in either direction and edit the match while retaining source numbering.
+- [x] P16-03 Queue drag handle also presents move up/down and first/last actions. Stale order changes cancel the move.
+- [x] P13-01 Rename an explicit saved queue and search saved names locally. Edits retain snapshot order and position.
+- [ ] P19 deferred by owner: evaluate shuffle, duplicate selections, partial download repair, RTL lyric editing, drag vs tap and VoiceOver, renamed snapshot restore. No checks, images, release or merge.
