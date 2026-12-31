@@ -129,6 +129,25 @@ class LocalLibraryService extends ChangeNotifier {
     return covers.toList(growable: false);
   }
 
+  // Pinned shortcuts are separate from the canonical folder and reorder lists.
+  static const _pinsKey = '__playlist_pins_v1__';
+
+  List<String> get pinnedPlaylistIds {
+    if (!_initialized) return const [];
+    final raw = _metaBox.get(_pinsKey);
+    if (raw is! List) return const [];
+    return raw.whereType<String>().where((id) =>
+        !id.startsWith('__') && _metaBox.containsKey(id)).toSet().toList();
+  }
+
+  Future<void> setPlaylistPinned(String id, bool pinned) async {
+    if (_readLibrary(id) == null) return;
+    final ids = pinnedPlaylistIds.where((v) => v != id).toList();
+    if (pinned) ids.insert(0, id);
+    await _metaBox.put(_pinsKey, ids);
+    notifyListeners();
+  }
+
   // ========== PLAYLIST FOLDERS & ORDERING ==========
 
   List<String> _getRawOrder() {
@@ -563,6 +582,9 @@ class LocalLibraryService extends ChangeNotifier {
     // Folder/order records share this box but are never playlist IDs.
     if (_readLibrary(libraryId) == null) return false;
 
+    if (pinnedPlaylistIds.contains(libraryId)) {
+      await _metaBox.put(_pinsKey, pinnedPlaylistIds.where((id) => id != libraryId).toList());
+    }
     await _metaBox.delete(libraryId);
     await _tracksBox.delete(libraryId);
 

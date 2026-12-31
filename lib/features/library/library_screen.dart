@@ -1273,6 +1273,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Widget _buildLocalLibraryList(bool isDark, SettingsService settings) {
     final localService = context.watch<LocalLibraryService>();
     final entries = localService.getTopLevelPlaylistEntries();
+    final pinned = localService.pinnedPlaylistIds
+        .map(localService.getLibrary).whereType<MusicLibrary>().toList();
+    final pinnedIds = pinned.map((lib) => lib.id).toSet();
+    final visible = entries.where((e) =>
+        e.isFolder || !pinnedIds.contains(e.playlist?.id)).toList();
+    final foldersByPlaylist = <String, String>{
+      if (pinned.isNotEmpty)
+        for (final folder in localService.getFolders())
+          for (final id in folder.playlistIds) id: folder.id,
+    };
     final liquid = settings.uiStyle == AppUiStyle.liquid;
     final bottomClearance =
         liquid ? LiquidGlassTheme.scrollBottomClearance(context, base: 4) : 0.0;
@@ -1520,9 +1530,22 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           padding: liquid
                               ? EdgeInsets.only(bottom: bottomClearance)
                               : null,
-                          itemCount: entries.length,
+                          itemCount: pinned.length + visible.length,
                           itemBuilder: (context, index) {
-                            final entry = entries[index];
+                            if (index < pinned.length) {
+                              final lib = pinned[index];
+                              final folder = foldersByPlaylist[lib.id];
+                              return folder == null
+                                  ? _wrapPlaylistDragAndDrop(
+                                      lib: lib,
+                                      localService: localService,
+                                      isDark: isDark,
+                                      settings: settings,
+                                    )
+                                  : _buildLibraryItem(lib, isDark, true, settings,
+                                      insideFolderId: folder);
+                            }
+                            final entry = visible[index - pinned.length];
                             if (entry.isFolder) {
                               return _wrapFolderDropTarget(
                                 folder: entry.folder!,
@@ -2146,6 +2169,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }) {
     final addonService = context.read<AddonService>();
     final isSystem = !isLocal && addonService.isSystemLibrary(lib.name);
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final pins = isLocal
+        ? context.read<LocalLibraryService>().pinnedPlaylistIds : const <String>[];
+    final pinned = pins.contains(lib.id);
     final liquid = settings.uiStyle == AppUiStyle.liquid;
     final radius = BorderRadius.circular(
       liquid
@@ -2188,6 +2215,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     const SizedBox(height: 3),
                     Text(
                       [
+                        if (pinned) ar ? 'مثبتة' : 'Pinned',
                         isLocal
                             ? s.localPlaylistLabel
                             : (addonService.libraryAddonName != null
@@ -2217,7 +2245,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         : (isDark ? Colors.white38 : Colors.black38),
                   ),
                   onSelected: (value) async {
-                    if (value == 'duplicate' && isLocal) {
+                    if (isLocal && (value == 'pin' || value == 'unpin')) {
+                      try {
+                        await context.read<LocalLibraryService>()
+                            .setPlaylistPinned(lib.id, value == 'pin');
+                      } catch (_) {
+                        if (mounted) {
+                          AppToast.show(context, ar ? 'تعذّر تحديث التثبيت' : 'Could not update pins');
+                        }
+                      }
+                    } else if (value == 'duplicate' && isLocal) {
                       await _duplicatePlaylist(lib);
                     } else if (value == 'rename') {
                       _showEditLibraryDialog(lib, isLocal);
@@ -2263,6 +2300,26 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     }
                   },
                   itemBuilder: (_) => [
+                    if (isLocal)
+                      PopupMenuItem(
+                        value: pinned ? 'unpin' : 'pin',
+                        child: Row(children: [
+                          Icon(pinned ? Icons.push_pin : Icons.push_pin_outlined, size: 18),
+                          const SizedBox(width: 10),
+                          Flexible(child: Text(pinned
+                              ? (ar ? 'إلغاء التثبيت' : 'Unpin playlist')
+                              : (ar ? 'تثبيت القائمة' : 'Pin playlist'))),
+                        ]),
+                      ),
+                    if (pinned && pins.first != lib.id)
+                      PopupMenuItem(
+                        value: 'pin',
+                        child: Row(children: [
+                          const Icon(Icons.vertical_align_top, size: 18),
+                          const SizedBox(width: 10),
+                          Flexible(child: Text(ar ? 'إلى أعلى المثبتات' : 'Move to top of pins')),
+                        ]),
+                      ),
                     PopupMenuItem(
                       value: 'export_csv',
                       child: Row(
