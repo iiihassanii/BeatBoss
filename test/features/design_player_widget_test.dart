@@ -27,6 +27,8 @@ class _Settings extends Fake with ChangeNotifier implements SettingsService {
   String get seekbarStyle => 'normal';
   @override
   TransportOrder get transportOrder => TransportOrder.standard;
+  @override
+  bool get useDynamicPlayerColors => false;
 }
 
 class _Library extends Fake with ChangeNotifier implements LocalLibraryService {

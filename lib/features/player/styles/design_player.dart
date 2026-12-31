@@ -9,6 +9,7 @@ import '../../../core/services/local_library_service.dart';
 import '../../../core/services/settings_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../shared/media_card.dart';
+import '../artwork_theme.dart';
 import '../player_seekbar.dart';
 import '../../lyrics/lyrics_screen.dart';
 import '../../queue/queue_screen.dart';
@@ -261,8 +262,18 @@ class _DesignNowPlaying extends StatelessWidget {
     }
 
     final showHeadline = design != PlayerDesign.lyricsFocus;
-    return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
+    // The same artwork tint the theme players use, so the shared player does
+    // not look foreign on a theme that colours its player from the cover.
+    return ArtworkTheme.withPalette(
+      imageUrl: art,
+      enabled: settings.useDynamicPlayerColors,
+      builder: (context, artScheme, artworkScheme) => Scaffold(
+      backgroundColor: Color.alphaBlend(
+        (artworkScheme ?? artScheme)
+            .primary
+            .withValues(alpha: isDark ? .10 : .06),
+        theme.scaffoldBackgroundColor,
+      ),
       body: SafeArea(
         top: false,
         bottom: false,
@@ -403,6 +414,7 @@ class _DesignNowPlaying extends StatelessWidget {
             ]),
           ]),
         ),
+      ),
       ),
     );
   }
