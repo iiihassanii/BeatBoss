@@ -21,6 +21,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:beatboss/core/services/transfer_scheduler.dart';
 
 // 64 ms of generated mono silence, FLAC.
 final _flacSample = base64Decode(
@@ -91,6 +92,7 @@ class _Downloads extends DownloadManagerService {
     Map<String, String>? streamHeaders,
     void Function(double)? onProgress,
     void Function(bool, String?)? onComplete,
+    TransferPriority priority = TransferPriority.foreground,
   }) async {
     response = Completer<bool>();
     requestedTrack = track;

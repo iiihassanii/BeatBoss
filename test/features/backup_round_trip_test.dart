@@ -154,11 +154,17 @@ void main() {
       'beatboss': 12, 'aurora': 16, 'mornye': 10, 'monolith': 0,
       'liquid': 16, 'nightGlow': 22, 'outlinePop': 14,
     };
-    expect(AppUiStyle.values.map((s) => s.storageId), unorderedEquals(radii.keys));
+    // The seven original identities keep their order and geometry; identities
+    // added later are appended after them and must not renumber these.
+    expect(AppUiStyle.values.take(radii.length).map((s) => s.storageId),
+        radii.keys.toList());
+    expect(AppUiStyle.values.length, greaterThanOrEqualTo(radii.length));
     await box.put('appearance_v1_liquid', {'future': {'mode': 'custom'}});
     for (final style in AppUiStyle.values) {
       expect(uiStyleFromString(style.storageId), style);
-      expect(style.defaultCoverRadius, radii[style.storageId]);
+      if (radii.containsKey(style.storageId)) {
+        expect(style.defaultCoverRadius, radii[style.storageId]);
+      }
       await settings.setUiStyle(style);
       await settings.setCardRadius(4.0 + style.index);
     }
