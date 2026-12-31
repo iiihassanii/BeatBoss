@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/services/settings_service.dart';
 import '../../core/theme/app_theme.dart';
+import 'widgets/settings_kit.dart';
 import '../shared/collection_hero.dart';
 
 typedef HeaderPreview = Widget Function(CollectionTreatment choice);
@@ -72,26 +73,48 @@ class _PlaylistHeaderPickerState extends State<PlaylistHeaderPicker> {
               const CloseButton(),
             ]),
           ),
+          // The header sample stays pinned while the choices scroll, so a pick
+          // shows its result at the moment it is made.
+          Flexible(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: SingleChildScrollView(
+                child: Semantics(
+                  liveRegion: true,
+                  label:
+                      rtl ? 'معاينة ${draft.label}' : 'Preview ${draft.label}',
+                  child: ExcludeSemantics(
+                      child: IgnorePointer(child: widget.preview(draft))),
+                ),
+              ),
+            ),
+          ),
           Expanded(child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             children: [
-              Text(rtl ? 'يُحفظ لهذا الثيم فقط' : 'Applies to this theme only', style: arabic),
-              const SizedBox(height: 8),
-              Wrap(spacing: 8, children: [
-                for (final option in CollectionTreatment.values)
-                  ChoiceChip(
-                    label: Text(option.label),
-                    selected: draft == option,
-                    onSelected: (_) => setState(() => draft = option),
-                  ),
+              SettingsSectionHeader(
+                  rtl ? 'الترويسة' : 'Header style'),
+              SettingsGroupCard(children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                  child: Wrap(spacing: 8, runSpacing: 4, children: [
+                    for (final option in CollectionTreatment.values)
+                      ChoiceChip(
+                        label: Text(option.label),
+                        selected: draft == option,
+                        onSelected: (_) => setState(() => draft = option),
+                      ),
+                  ]),
+                ),
               ]),
-              const SizedBox(height: 12),
-              Semantics(
-                liveRegion: true,
-                label: rtl ? 'معاينة ${draft.label}' : 'Preview ${draft.label}',
-                child: ExcludeSemantics(child: IgnorePointer(child: widget.preview(draft))),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
+                child: Text(
+                    rtl
+                        ? 'يُحفظ لهذا الثيم فقط'
+                        : 'Applies to this theme only',
+                    style: arabic),
               ),
-              const SizedBox(height: 12),
             ],
           )),
           Padding(
