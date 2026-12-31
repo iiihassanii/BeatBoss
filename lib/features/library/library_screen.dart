@@ -4,6 +4,7 @@ import 'library_hub_layout.dart';
 import 'playlist_stats.dart';
 import '../settings/playlist_header_picker.dart';
 import '../shared/collection_hero.dart';
+import '../shared/continuity/tab_back_scope.dart';
 import '../shared/media_card.dart' show CoverArt;
 import 'package:file_picker/file_picker.dart';
 import '../shared/beatboss_motion.dart';
@@ -26,7 +27,6 @@ import 'outline_library_art.dart';
 import '../../core/services/addon_service.dart';
 import '../../core/services/local_folder_service.dart';
 import '../../core/services/local_library_service.dart';
-import '../../core/services/navigation_service.dart';
 import '../../core/services/audio_player_service.dart';
 import '../../core/services/settings_service.dart';
 import '../../core/models/models.dart';
@@ -181,10 +181,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
       _libraryTracks = null;
     });
 
-    if (mounted) {
-      context.read<NavigationService>().setBackHandler(_goBack);
-    }
-
     List<Track> tracks = [];
     if (isLocal) {
       final localService = context.read<LocalLibraryService>();
@@ -208,9 +204,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
       _libraryTracks = null;
       _reorderingPlaylists = false;
     });
-    if (mounted) {
-      context.read<NavigationService>().setBackHandler(_goBack);
-    }
   }
 
   void _openPlaylistFolder(String folderId) {
@@ -218,18 +211,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
       _selectedPlaylistFolderId = folderId;
       _reorderingPlaylists = false;
     });
-    if (mounted) {
-      context.read<NavigationService>().setBackHandler(_goBack);
-    }
   }
 
   void _openLocalFolder(LocalFolderEntry folder) {
     setState(() {
       _selectedLocalFolder = folder;
     });
-    if (mounted) {
-      context.read<NavigationService>().setBackHandler(_goBack);
-    }
   }
 
   void _goBack() {
@@ -244,11 +231,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
         _selectedLibrary = null;
         _libraryTracks = null;
       });
-      if (_selectedSection == null) {
-        try {
-          context.read<NavigationService>().clearBackHandler();
-        } catch (_) {}
-      }
       if (wasAddon) {
         _loadAddonLibraries();
       }
@@ -274,14 +256,29 @@ class _LibraryScreenState extends State<LibraryScreen> {
       setState(() {
         _selectedSection = null;
       });
-      try {
-        context.read<NavigationService>().clearBackHandler();
-      } catch (_) {}
     }
   }
 
+  /// True while this tab shows something a back gesture should close.
+  bool get _hasBackTarget =>
+      _searchingPlaylist ||
+      _selectedLibrary != null ||
+      _selectedLocalFolder != null ||
+      _selectedPlaylistFolderId != null ||
+      _selectedSection != null;
+
   @override
   Widget build(BuildContext context) {
+    // Every tab stays alive while another one is shown, so the back handler
+    // has to follow visibility. Without this, back on Home closed a Library
+    // page nobody could see instead of leaving the tab.
+    return TabBackScope(
+      handler: _hasBackTarget ? _goBack : null,
+      child: _buildTabContent(context),
+    );
+  }
+
+  Widget _buildTabContent(BuildContext context) {
     final settings = context.watch<SettingsService>();
     final isDark = settings.isDarkMode;
     if (widget.openLocalPlaylistId case final id?) {

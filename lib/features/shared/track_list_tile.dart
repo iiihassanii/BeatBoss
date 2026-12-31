@@ -23,8 +23,8 @@ import '../../core/utils/app_toast.dart';
 import '../../core/utils/beatboss_haptics.dart';
 import '../../core/services/addon_service.dart';
 import 'marquee_text.dart';
+import 'continuity/now_playing_journey.dart';
 import 'track_menu.dart';
-import '../player/styles/liquid_players.dart' show showLiquidExpandedPlayer;
 import '../player/widgets/now_playing_cover_reveal.dart';
 
 /// Reusable Track List Tile - used across search, library, favourites
@@ -186,12 +186,15 @@ class TrackListTile extends StatelessWidget {
                 : null));
 
     final coverKey = GlobalKey();
+    // Every theme keeps the same journey: tapping the artwork of the song that
+    // is already playing opens Now Playing, tapping another song's artwork
+    // plays it and opens. Liquid still animates the cover reveal; the other
+    // styles reach their own expanded player through the shared journey.
     final opensNowPlaying = !isSelectionMode &&
         uiSettings.showArt &&
         !kIsWeb &&
         (defaultTargetPlatform == TargetPlatform.iOS ||
-            defaultTargetPlatform == TargetPlatform.android) &&
-        uiStyle == AppUiStyle.liquid;
+            defaultTargetPlatform == TargetPlatform.android);
     final leadingWidget = !opensNowPlaying
         ? artwork
         : GestureDetector(
@@ -200,35 +203,16 @@ class TrackListTile extends StatelessWidget {
               final origin = NowPlayingCoverOrigin.capture(
                   coverKey.currentContext, track.id, 10);
               if (player.currentTrack?.id == track.id) {
-                showLiquidExpandedPlayer(context, origin: origin);
+                NowPlayingJourney.open(context,
+                    entry: NowPlayingEntry.trackCover, origin: origin);
                 return;
               }
-              final route = ModalRoute.of(context);
-              final ready = Completer<bool>();
-              void onTrackChanged() {
-                if (!ready.isCompleted && player.currentTrack?.id == track.id)
-                  ready.complete(true);
-              }
-
-              player.addListener(onTrackChanged);
-              try {
-                handleTap();
-                onTrackChanged();
-              } catch (_) {
-                player.removeListener(onTrackChanged);
-                rethrow;
-              }
-              unawaited(ready.future
-                  .timeout(const Duration(seconds: 2), onTimeout: () => false)
-                  .whenComplete(() => player.removeListener(onTrackChanged))
-                  .then((found) {
-                if (found &&
-                    context.mounted &&
-                    (route?.isCurrent ?? true) &&
-                    player.currentTrack?.id == track.id) {
-                  showLiquidExpandedPlayer(context, origin: origin);
-                }
-              }));
+              unawaited(NowPlayingJourney.playAndOpen(
+                context,
+                trackId: track.id,
+                play: handleTap,
+                origin: origin,
+              ));
             },
             child: Semantics(
                 label: 'Open Now Playing for ${track.title}',

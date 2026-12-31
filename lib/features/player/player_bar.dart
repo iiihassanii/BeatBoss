@@ -38,6 +38,8 @@ import 'widgets/sleep_timer_sheet.dart';
 import '../shared/artist_navigation.dart';
 import '../shared/marquee_text.dart';
 import '../shared/track_menu.dart';
+import '../shared/continuity/now_playing_journey.dart';
+import 'widgets/now_playing_cover_reveal.dart';
 import 'animated_artwork.dart';
 import '../../core/utils/platform_helper.dart';
 import 'widgets/private_video_backdrop.dart';
@@ -68,8 +70,44 @@ class PlayerBar extends StatefulWidget {
   State<PlayerBar> createState() => _PlayerBarState();
 }
 
+/// Themes with their own expanded player register it once here, so every
+/// surface that opens Now Playing follows the same journey. A style that
+/// registers nothing keeps the shared sheet below, which means a new identity
+/// is reachable before its own player exists.
+void _registerNowPlayingOpeners() {
+  NowPlayingJourney.register(AppUiStyle.aurora,
+      (context, _) => showAuroraExpandedPlayer(context));
+  NowPlayingJourney.register(AppUiStyle.monolith,
+      (context, _) => showMonolithExpandedPlayer(context));
+  NowPlayingJourney.register(AppUiStyle.mornye,
+      (context, _) => showMornyeExpandedPlayer(context));
+  NowPlayingJourney.register(AppUiStyle.liquid,
+      (context, origin) => showLiquidExpandedPlayer(context, origin: origin));
+  // The six identities added with the redesign open their own surface from the
+  // same door, so the mini player, a track tile and the queue all agree.
+  NowPlayingJourney.register(AppUiStyle.retroAnalog,
+      (context, _) => showRetroAnalogExpandedPlayer(context));
+  NowPlayingJourney.register(AppUiStyle.cyberpunk,
+      (context, _) => showCyberpunkExpandedPlayer(context));
+  NowPlayingJourney.register(AppUiStyle.amoledBlack,
+      (context, _) => showAmoledExpandedPlayer(context));
+  NowPlayingJourney.register(AppUiStyle.monochrome,
+      (context, _) => showMonochromeExpandedPlayer(context));
+  NowPlayingJourney.register(AppUiStyle.softTouch,
+      (context, _) => showSoftTouchExpandedPlayer(context));
+  NowPlayingJourney.register(AppUiStyle.soft3d,
+      (context, _) => showSoft3DExpandedPlayer(context));
+  NowPlayingJourney.fallback = _MobilePlayerBar._openExpandedSheet;
+}
+
 class _PlayerBarState extends State<PlayerBar> {
   OverlayEntry? _lyricsOverlay;
+
+  @override
+  void initState() {
+    super.initState();
+    _registerNowPlayingOpeners();
+  }
 
   void _toggleLyrics(BuildContext context, bool isDark) {
     if (_lyricsOverlay != null) {
@@ -191,39 +229,8 @@ class _PlayerBarState extends State<PlayerBar> {
         padding: EdgeInsets.fromLTRB(inset, 2, inset, bottomInset + 4),
         child: SizedBox(height: 58, child: LiveMiniStrip(
           design: design, track: track, player: player,
-          open: () {
-            switch (uiStyle) {
-              case AppUiStyle.aurora:
-                showAuroraExpandedPlayer(context);
-                break;
-              case AppUiStyle.monolith:
-                showMonolithExpandedPlayer(context);
-                break;
-              case AppUiStyle.mornye:
-                showMornyeExpandedPlayer(context);
-                break;
-              case AppUiStyle.retroAnalog:
-                showRetroAnalogExpandedPlayer(context);
-                break;
-              case AppUiStyle.cyberpunk:
-                showCyberpunkExpandedPlayer(context);
-                break;
-              case AppUiStyle.amoledBlack:
-                showAmoledExpandedPlayer(context);
-                break;
-              case AppUiStyle.monochrome:
-                showMonochromeExpandedPlayer(context);
-                break;
-              case AppUiStyle.softTouch:
-                showSoftTouchExpandedPlayer(context);
-                break;
-              case AppUiStyle.soft3d:
-                showSoft3DExpandedPlayer(context);
-                break;
-              default:
-                _MobilePlayerBar._showExpandedPlayer(context);
-            }
-          },
+          open: () => NowPlayingJourney.open(context,
+              entry: NowPlayingEntry.miniPlayer),
         )),
       );
     }
@@ -1304,6 +1311,11 @@ class _MobilePlayerBar extends StatelessWidget {
   }
 
   static void _showExpandedPlayer(BuildContext context) {
+    NowPlayingJourney.open(context, entry: NowPlayingEntry.miniPlayer);
+  }
+
+  static void _openExpandedSheet(
+      BuildContext context, NowPlayingCoverOrigin? origin) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,

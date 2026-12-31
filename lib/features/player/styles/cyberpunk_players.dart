@@ -19,6 +19,7 @@ import '../visualizer_screen.dart';
 import '../widgets/artwork_swipe_deck.dart';
 import '../widgets/playback_motion.dart';
 import '../widgets/private_video_backdrop.dart';
+import '../../shared/continuity/now_playing_journey.dart';
 
 /// Cyberpunk Now Playing: an instrument panel over a static grid.
 ///
@@ -75,7 +76,8 @@ class CyberpunkMobileMiniBar extends StatelessWidget {
     return Material(
       color: CyberpunkTheme.sidebarBackground(isDark),
       child: GestureDetector(
-        onTap: () => showCyberpunkExpandedPlayer(context),
+        onTap: () => NowPlayingJourney.open(context,
+            entry: NowPlayingEntry.miniPlayer),
         child: Container(
           decoration: BoxDecoration(
             border: Border(top: BorderSide(color: grid, width: 1)),

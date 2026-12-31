@@ -11,6 +11,7 @@ import '../../shared/media_card.dart' show CoverArt;
 import '../player_seekbar.dart';
 import '../widgets/artwork_swipe_deck.dart';
 import '../widgets/live_player_shortcuts.dart';
+import '../../shared/continuity/now_playing_journey.dart';
 
 String _amoledFmt(Duration d) {
   final minutes = d.inMinutes;
@@ -66,7 +67,8 @@ class AmoledMobileMiniBar extends StatelessWidget {
     return Material(
       color: AmoledTheme.sidebarBackground(isDark),
       child: InkWell(
-        onTap: () => showAmoledExpandedPlayer(context),
+        onTap: () => NowPlayingJourney.open(context,
+            entry: NowPlayingEntry.miniPlayer),
         child: Column(
           children: [
             ValueListenableBuilder<Duration>(
@@ -242,7 +244,8 @@ class AmoledDesktopBar extends StatelessWidget {
                   Expanded(
                     flex: 3,
                     child: InkWell(
-                      onTap: () => showAmoledExpandedPlayer(context),
+                      onTap: () => NowPlayingJourney.open(context,
+            entry: NowPlayingEntry.miniPlayer),
                       child: Row(
                         children: [
                           _amoledArt(

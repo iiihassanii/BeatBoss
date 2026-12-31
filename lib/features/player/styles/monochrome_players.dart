@@ -12,6 +12,7 @@ import '../../shared/media_card.dart' show CoverArt;
 import '../player_seekbar.dart';
 import '../widgets/artwork_swipe_deck.dart';
 import '../widgets/live_player_shortcuts.dart';
+import '../../shared/continuity/now_playing_journey.dart';
 
 String _monoFmt(Duration d) {
   final minutes = d.inMinutes;
@@ -73,7 +74,8 @@ class MonochromeMobileMiniBar extends StatelessWidget {
     return Material(
       color: MonochromeTheme.sidebarBackground(isDark),
       child: InkWell(
-        onTap: () => showMonochromeExpandedPlayer(context),
+        onTap: () => NowPlayingJourney.open(context,
+            entry: NowPlayingEntry.miniPlayer),
         child: Column(
           children: [
             Container(height: 1, color: MonochromeTheme.border(isDark)),
@@ -222,7 +224,8 @@ class MonochromeDesktopBar extends StatelessWidget {
                   Expanded(
                     flex: 3,
                     child: InkWell(
-                      onTap: () => showMonochromeExpandedPlayer(context),
+                      onTap: () => NowPlayingJourney.open(context,
+            entry: NowPlayingEntry.miniPlayer),
                       child: Row(
                         children: [
                           Text(

@@ -22,6 +22,7 @@ import '../visualizer_screen.dart';
 import '../widgets/artwork_swipe_deck.dart';
 import '../widgets/playback_motion.dart';
 import '../widgets/private_video_backdrop.dart';
+import '../../shared/continuity/now_playing_journey.dart';
 
 /// Retro Analog Now Playing: a cassette deck.
 ///
@@ -77,7 +78,8 @@ class RetroAnalogMobileMiniBar extends StatelessWidget {
     return Material(
       color: RetroAnalogTheme.sidebarBackground(isDark),
       child: GestureDetector(
-        onTap: () => showRetroAnalogExpandedPlayer(context),
+        onTap: () => NowPlayingJourney.open(context,
+            entry: NowPlayingEntry.miniPlayer),
         child: Container(
           decoration: BoxDecoration(
             border: Border(top: BorderSide(color: rule, width: 1)),

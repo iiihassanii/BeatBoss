@@ -7,6 +7,7 @@ import '../../core/models/addon_models.dart';
 import '../../core/services/addon_service.dart';
 import '../../core/services/settings_service.dart';
 import '../shared/addon_detail_screen.dart';
+import '../shared/continuity/player_surface.dart';
 
 String _artistKey(AddonArtist artist) => jsonEncode([artist.addonId, artist.id]);
 
@@ -87,6 +88,7 @@ class FollowedArtistsPage extends StatelessWidget {
     };
     return Scaffold(
       appBar: AppBar(title: Text(ar ? 'الفنانون المتابَعون' : 'Followed artists')),
+      bottomNavigationBar: persistentPlayerBar,
       body: SafeArea(
         child: artists.isEmpty
             ? Center(child: Padding(

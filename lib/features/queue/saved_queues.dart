@@ -5,6 +5,7 @@ import '../../core/models/models.dart';
 import '../../core/services/audio_player_service.dart';
 import '../../core/services/settings_service.dart';
 import '../../core/utils/hive/hive_provider.dart';
+import '../shared/continuity/player_surface.dart';
 
 /// Explicit local snapshots only. Never put queue contents in theme profiles.
 class SavedQueues extends StatefulWidget {
@@ -92,6 +93,7 @@ class _SavedQueuesState extends State<SavedQueues> {
     final player = context.read<AudioPlayerService>();
     return Scaffold(
       appBar: AppBar(title: Text(ar ? 'الطوابير المحفوظة' : 'Saved queues')),
+      bottomNavigationBar: persistentPlayerBar,
       body: SafeArea(child: FutureBuilder<Box>(
         future: storage,
         builder: (context, snapshot) {

@@ -21,6 +21,7 @@ import '../visualizer_screen.dart';
 import '../widgets/artwork_swipe_deck.dart';
 import '../widgets/live_player_shortcuts.dart';
 import '../widgets/transport_row.dart';
+import '../../shared/continuity/now_playing_journey.dart';
 
 String _fmt(Duration d) {
   final m = d.inMinutes;
@@ -110,7 +111,8 @@ class Soft3DMobileMiniBar extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () => showSoft3DExpandedPlayer(context),
+          onTap: () => NowPlayingJourney.open(context,
+            entry: NowPlayingEntry.miniPlayer),
           highlightColor: SoftContrast.mix(p.ink, p.panel, .05),
           child: Column(
             mainAxisSize: MainAxisSize.min,

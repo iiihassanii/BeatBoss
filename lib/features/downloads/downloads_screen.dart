@@ -16,6 +16,7 @@ import '../../core/theme/liquid_theme.dart';
 import '../shared/track_list_tile.dart';
 import '../shared/batch_download_dialog.dart';
 import '../shared/beatboss_motion.dart';
+import '../shared/continuity/player_surface.dart';
 
 /// Downloaded playlist groups and individually downloaded tracks.
 class DownloadsScreen extends StatelessWidget {
@@ -31,6 +32,7 @@ class DownloadsScreen extends StatelessWidget {
       builder: (_) => Scaffold(
         appBar: AppBar(title: Text(s.downloads)),
         body: const DownloadsScreen(),
+        bottomNavigationBar: persistentPlayerBar,
       ),
     ));
   }
@@ -41,6 +43,7 @@ class DownloadsScreen extends StatelessWidget {
       builder: (_) => Scaffold(
         appBar: AppBar(title: Text(playlist.name)),
         body: DownloadsScreen(playlist: playlist, initialQuery: initialQuery),
+        bottomNavigationBar: persistentPlayerBar,
       ),
     ));
   }
