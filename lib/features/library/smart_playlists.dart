@@ -249,8 +249,7 @@ class _RulesViewState extends State<_RulesView> {
 
   bool _matches(MapEntry<_Identity, Track> entry) {
     final key = entry.key;
-    final duration = entry.value.duration ?? 0;
-    final seconds = duration > 10000 ? duration ~/ 1000 : duration;
+    final seconds = entry.value.duration ?? 0;
     return _rules.every((rule) => switch (rule) {
       _Rule.liked => widget.liked.contains(key),
       _Rule.offline => widget.offline.contains(key),

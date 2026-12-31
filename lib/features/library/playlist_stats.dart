@@ -73,7 +73,7 @@ class PlaylistStatsActions extends StatelessWidget {
       final duration = track.duration ?? 0;
       if (duration > 0) {
         timed++;
-        seconds += duration > 10000 ? duration ~/ 1000 : duration;
+        seconds += duration;
       }
     }
 
