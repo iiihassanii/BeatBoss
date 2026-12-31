@@ -1306,7 +1306,14 @@ class _LyricRowState extends State<_LyricRow>
       );
     }
     if (activeKaraoke && uiStyle == AppUiStyle.liquid && !widget.isSelected) {
-      lineContent = Stack(
+      // The glass capsule hugs the line, so the capsule itself is what gets
+      // placed: centring the text inside a full-width capsule left the line
+      // pinned to the left edge and the capsule's edge outside the row.
+      lineContent = Align(
+        alignment: widget.centered
+            ? Alignment.center
+            : AlignmentDirectional.centerStart,
+        child: Stack(
         children: [
           Positioned.fill(
             child: ExcludeSemantics(
@@ -1317,7 +1324,10 @@ class _LyricRowState extends State<_LyricRow>
                     alignment: AlignmentDirectional.centerStart,
                     child: Container(
                         width: 3,
-                        margin: const EdgeInsets.symmetric(vertical: 6),
+                        // Inset from the capsule's rounded edge, otherwise the
+                        // corner clips the accent bar in half.
+                        margin: const EdgeInsetsDirectional.only(
+                            start: 6, top: 6, bottom: 6),
                         decoration: BoxDecoration(
                             color: activeColor,
                             borderRadius: BorderRadius.circular(2))),
@@ -1327,10 +1337,11 @@ class _LyricRowState extends State<_LyricRow>
             ),
           ),
           Padding(
-              padding: const EdgeInsetsDirectional.only(start: 11, end: 5),
+              // Room for the accent bar that sits inside the capsule.
+              padding: const EdgeInsetsDirectional.only(start: 15, end: 9),
               child: lineContent),
         ],
-      );
+      ));
     } else if (karaoke) {
       // Reserve the same line width so emphasis never changes wrapping.
       lineContent = Padding(

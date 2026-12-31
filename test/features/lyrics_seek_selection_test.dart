@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:beatboss/core/services/lyrics_script_service.dart';
 import 'package:beatboss/core/utils/hive/hive_provider.dart';
+import 'package:beatboss/core/models/lyrics_text_style.dart';
 import 'package:beatboss/core/models/models.dart';
 import 'package:beatboss/core/services/audio_player_service.dart';
 import 'package:beatboss/core/services/settings_service.dart';
@@ -29,6 +30,9 @@ class _LyricsSettings extends ChangeNotifier implements SettingsService {
   bool get wordSyncedLyrics => true;
   @override
   bool get karaokeLyrics => true;
+
+  @override
+  LyricsTextStyle get lyricsTextStyle => LyricsTextStyle.plain;
   @override
   bool get lyricsDualScript => false;
   @override

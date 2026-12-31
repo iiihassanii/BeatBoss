@@ -575,4 +575,6 @@ branch state on top of `13577113`. Code is analysed, not visually approved.
 - [x] P10-01 The pinned sample now follows the theme surface instead of a fixed black, which is what made a hard black block appear inside the themed card on dark identities.
 - [ ] P10-01 Not done: the styles are not yet applied inside the reference lyric layouts' own type rules beyond the shared row, and no device review has happened. Previews are harness renders at 390 x 844.
 - [ ] P10-02/03 Lyrics translation is parked by the owner (Telegram 320827911, 2026-12-31: not now, possibly later). No translation field exists on `LyricLine`, no add-on in the contract supplies one and there is no translation service, so it needs a source decision before any code.
+- [x] P10-01 Fixed while reviewing the karaoke render: on Liquid the glass capsule wrapped a full-width row, so with centring on the active line sat at the left edge and the capsule's corner cut the accent bar. The capsule now hugs the line and is itself centred, and the accent bar is inset from the rounded edge with room before the text.
+- [x] `test/features/beatboss_karaoke_test.dart` asserted a settings header that the settings restyle renamed; it now checks the current title ("Visualizer & artwork"). That test had been failing since 9c24791, not because of the lyric styles.
 

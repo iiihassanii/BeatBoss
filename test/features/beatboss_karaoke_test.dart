@@ -257,7 +257,8 @@ void main() {
         t,
         const SingleChildScrollView(
             child: CustomFuturesSettingsSection(showIosFeatures: false)));
-    expect(find.text('custom futures'), findsOneWidget);
+    // The section is titled "Visualizer & artwork" since the settings restyle.
+    expect(find.text('Visualizer & artwork'), findsOneWidget);
     expect(find.text('Karaoke Lyrics'), findsOneWidget);
     await t.pumpWidget(const SizedBox.shrink());
   });
