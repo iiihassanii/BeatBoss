@@ -7,6 +7,7 @@ import '../../core/services/settings_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../player/widgets/mini_strip.dart';
 import 'settings_track_preview.dart';
+import 'widgets/settings_kit.dart';
 
 class MiniPlayerPicker extends StatelessWidget {
   const MiniPlayerPicker({super.key});
@@ -62,35 +63,59 @@ class _MiniChoicesState extends State<_MiniChoices> {
         Expanded(child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
           children: [
-            const Text('Choose a layout for this theme. Preview controls won’t affect playback.'),
-            const SizedBox(height: 10),
-            for (final design in MiniPlayerDesign.values)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Semantics(
-                  selected: draft == design, button: true, label: design.label,
+            SettingsSectionHeader('Layout'),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
+              child: Text(
+                  'Choose a layout for this theme. Preview controls won’t affect playback.'),
+            ),
+            SettingsGroupCard(children: [
+              for (final design in MiniPlayerDesign.values)
+                Semantics(
+                  selected: draft == design,
+                  button: true,
+                  label: design.label,
                   child: InkWell(
                     key: ValueKey('mini-choice-${design.id}'),
-                    borderRadius: BorderRadius.circular(16),
                     onTap: saving ? null : () => setState(() => draft = design),
-                    child: ExcludeSemantics(child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 5),
-                      child: Column(children: [
-                        Row(children: [
-                          Icon(draft == design ? Icons.check_circle : Icons.radio_button_unchecked,
-                              size: 20, color: draft == design ? accent : colors.onSurfaceVariant),
-                          const SizedBox(width: 8),
-                          Expanded(child: Text(design.label,
-                              style: const TextStyle(fontWeight: FontWeight.w600))),
-                        ]),
-                        const SizedBox(height: 7),
-                        IgnorePointer(child: MiniStrip(design: design, track: widget.track,
-                            vinyl: widget.vinyl)),
-                      ]),
-                    )),
+                    child: ExcludeSemantics(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(children: [
+                              Expanded(
+                                child: Text(design.label,
+                                    style: const TextStyle(
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.w600)),
+                              ),
+                              Icon(
+                                  draft == design
+                                      ? Icons.check_circle_rounded
+                                      : Icons.radio_button_unchecked,
+                                  size: 22,
+                                  color: draft == design
+                                      ? accent
+                                      : colors.onSurfaceVariant),
+                            ]),
+                            const SizedBox(height: 8),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: IgnorePointer(
+                                  child: MiniStrip(
+                                      design: design,
+                                      track: widget.track,
+                                      vinyl: widget.vinyl)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+            ]),
           ],
         )),
         Padding(
