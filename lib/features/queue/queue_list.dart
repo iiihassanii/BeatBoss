@@ -196,7 +196,7 @@ class _QueueListState extends State<QueueList> {
       final value = track.duration ?? 0;
       if (value <= 0) continue;
       known++;
-      seconds += value > 10000 ? value ~/ 1000 : value;
+      seconds += value;
     }
     final clock = '${seconds ~/ 3600}:${((seconds ~/ 60) % 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
     final s = AppStrings.of(context);

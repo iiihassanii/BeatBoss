@@ -478,6 +478,12 @@ Owner requested no new images and deferred checks. These boxes track code delive
 - [x] P09-03 Smart playlists → Save as, reopen, rename and delete named rules with confirmation. Global rules, no media duplication.
 - [x] P10-02 Local imported lyric drafts → Export LRC or TXT. Does not save the draft to the song or export provider overlays.
 - [x] P12-02 Quick actions for search layouts via existing playback and download flows. Classic retains its regular track tile.
-- [x] P13-01 Queue count and estimated total using the existing playlist duration heuristic. Unknown durations explicitly counted.
+- [x] P13-01 Queue count and total in Track.duration seconds. Unknown durations explicitly counted.
 - [x] P13-01 Queue → Saved queues. Explicit local snapshots keep occurrences and current index. Restore replaces queue and starts playback after confirmation, drops shuffle and timer, uses pending native seek where supported. Saved queue history is manual only, not automatic. Saving disabled in private listening.
 - [ ] P19 include persisting rules, LRC export platform behavior, download provider restrictions, long tracks, queue restoration with duplicate tracks, failed sources, private listening, disabled seek and interruptions. No tests or visual captures during these changes. No release.
+
+### Follow-up corrections · 2026-12-31
+
+- [x] R04/R07 Queue totals, playlist statistics and smart length filters use Track.duration seconds even above 10,000 seconds. Unknown durations are not estimated.
+- [x] R07 Automatic session snapshots retain a bounded window containing the actual playing occurrence beyond track 200. Explicit snapshots keep the entire queue. Skip automatic session reads and writes during private listening without deleting the earlier session. This does not erase already saved data or prevent all provider requests.
+- [ ] P19 checks still open for queues of 199, 200, 201 and 500 items, private mode toggles, long audio, cold start and interruptions. No acceptance changes.

@@ -207,18 +207,25 @@ class AppAudioHandler {
   }
 
   Future<void> saveSession({bool force = false}) async {
+    if (_settingsService.privateListening) return;
     final now = DateTime.now();
     if (!force && now.difference(_lastSessionSaveAt).inSeconds < 5) return;
     _lastSessionSaveAt = now;
     try {
       final box = await _ensureSessionBox();
-      if (box == null) return;
+      if (box == null || _settingsService.privateListening) return;
       if (_q.isEmpty || _q.currentIndex < 0) {
         await box.delete('session');
         return;
       }
-      final tracksToSave = _q.tracks.take(200).map((t) => t.toJson()).toList();
-      final clampedIndex = _q.currentIndex.clamp(0, tracksToSave.length - 1);
+      // Keep a bounded window, always including the playing occurrence.
+      // Previously a position after item 200 was applied to item 200.
+      if (_q.currentIndex >= _q.length) return;
+      final start = _q.currentIndex < 200 ? 0 :
+          (_q.currentIndex - 100).clamp(0, _q.length - 200).toInt();
+      final tracksToSave = _q.tracks.skip(start).take(200)
+          .map((t) => t.toJson()).toList();
+      final clampedIndex = _q.currentIndex - start;
       final pos = _resume.position ??
           (_playerInstance?.state.position ?? Duration.zero);
       final dur = _resume.duration > Duration.zero
@@ -234,12 +241,14 @@ class AppAudioHandler {
   }
 
   Future<void> restoreSession() async {
+    if (_settingsService.privateListening) return;
     if (_q.isNotEmpty || _currentSourcePath != null) return;
     final generation = _queueGeneration;
     try {
       final box = await _ensureSessionBox();
       // A queue request can win while Hive opens, including an empty queue.
-      if (generation != _queueGeneration ||
+      if (_settingsService.privateListening ||
+          generation != _queueGeneration ||
           _q.isNotEmpty ||
           _currentSourcePath != null) return;
       final raw = box?.get('session');
