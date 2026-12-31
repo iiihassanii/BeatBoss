@@ -5,6 +5,7 @@ import '../../core/l10n/app_strings.dart';
 import '../../core/services/settings_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../lyrics/lyrics_screen.dart';
+import 'widgets/settings_kit.dart';
 
 class LyricsAppearancePage extends StatefulWidget {
   const LyricsAppearancePage({super.key});
@@ -90,73 +91,94 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
       body: SafeArea(
         child: AbsorbPointer(
           absorbing: saving,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
+          child: Column(
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(
-                    style.defaultCoverRadius),
-                child: LyricsSample(
-                  size: size,
-                  opacity: opacity,
-                  centered: centered,
-                  karaoke: karaoke,
+              // The sample stays pinned while the controls scroll under it, so
+              // a change is visible at the moment it is made.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(
+                      style.defaultCoverRadius),
+                  child: LyricsSample(
+                    size: size,
+                    opacity: opacity,
+                    centered: centered,
+                    karaoke: karaoke,
+                  ),
                 ),
               ),
-              const SizedBox(height: 10),
-              Text(
-                rtl ? 'اضغط على سطر لتجربته' : 'Tap a line to highlight it',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurface,
-                  fontFamilyFallback: const ['PlexArabic'],
-                ),
-              ),
-              const SizedBox(height: 24),
-              Text(rtl ? 'حجم الخط · ${size.round()} نقطة' : '${s.lyricsTextSize} · ${size.round()} pt',
-                  style: arabic),
-              Slider(
-                key: const Key('lyrics-size'),
-                value: size,
-                min: LyricsDefaults.minSize,
-                max: LyricsDefaults.maxSize,
-                divisions: 16,
-                semanticFormatterCallback: (v) => '${v.round()} pt',
-                onChanged: (v) => setState(() => size = v),
-              ),
-              Text(
-                '${rtl ? "سطوع السطور الأخرى" : s.inactiveLyricsBrightness} · ${(effectiveDim * 100).round()}%',
-                style: arabic,
-              ),
-              if (highContrast)
-                Text(
-                  rtl ? 'التباين العالي مفعّل' : 'High contrast is on',
-                  key: const ValueKey('lyrics-high-contrast'),
-                  style: theme.textTheme.bodyMedium?.copyWith(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Text(
+                  rtl ? 'اضغط على سطر لتجربته' : 'Tap a line to highlight it',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurface,
                     fontFamilyFallback: const ['PlexArabic'],
                   ),
-                )
-              else
-                Slider(
-                key: const Key('lyrics-opacity'),
-                value: effectiveDim,
-                min: minimum,
-                max: LyricsDefaults.maxDim,
-                divisions: ((LyricsDefaults.maxDim - minimum) * 100).round(),
-                semanticFormatterCallback: (v) => '${(v * 100).round()}%',
-                onChanged: (v) => setState(() => opacity = v),
+                ),
               ),
-              SwitchListTile.adaptive(
-                title: Text(rtl ? 'توسيط الكلمات' : s.centerAlignLyrics, style: arabic),
-                value: centered,
-                onChanged: (v) => setState(() => centered = v),
-              ),
-              SwitchListTile.adaptive(
-                title: Text(rtl ? 'كاريوكي' : 'Karaoke',
-                    style: const TextStyle(fontFamilyFallback: ['PlexArabic'])),
-                value: karaoke,
-                onChanged: (v) => setState(() => karaoke = v),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  children: [
+                    SettingsSectionHeader(rtl ? 'الكلمات' : s.lyrics),
+                    SettingsGroupCard(children: [
+                      SettingsSliderRow(
+                        label: rtl ? 'حجم الخط' : s.lyricsTextSize,
+                        reading: '${size.round()} pt',
+                        icon: Icons.format_size_rounded,
+                        child: Slider(
+                          key: const Key('lyrics-size'),
+                          value: size,
+                          min: LyricsDefaults.minSize,
+                          max: LyricsDefaults.maxSize,
+                          divisions: 16,
+                          semanticFormatterCallback: (v) => '${v.round()} pt',
+                          onChanged: (v) => setState(() => size = v),
+                        ),
+                      ),
+                      if (highContrast)
+                        SettingsRow(
+                          key: const ValueKey('lyrics-high-contrast'),
+                          label: rtl ? 'التباين العالي' : 'High contrast',
+                          value: rtl ? 'مفعّل' : 'On',
+                          icon: Icons.contrast_rounded,
+                        )
+                      else
+                        SettingsSliderRow(
+                          label: rtl ? 'سطوع السطور الأخرى' : s.inactiveLyricsBrightness,
+                          reading: '${(effectiveDim * 100).round()}%',
+                          icon: Icons.brightness_6_rounded,
+                          child: Slider(
+                            key: const Key('lyrics-opacity'),
+                            value: effectiveDim,
+                            min: minimum,
+                            max: LyricsDefaults.maxDim,
+                            divisions:
+                                ((LyricsDefaults.maxDim - minimum) * 100)
+                                    .round(),
+                            semanticFormatterCallback: (v) =>
+                                '${(v * 100).round()}%',
+                            onChanged: (v) => setState(() => opacity = v),
+                          ),
+                        ),
+                      SettingsSwitchRow(
+                        label: rtl ? 'توسيط الكلمات' : s.centerAlignLyrics,
+                        value: centered,
+                        icon: Icons.format_align_center_rounded,
+                        onChanged: (v) => setState(() => centered = v),
+                      ),
+                      SettingsSwitchRow(
+                        label: rtl ? 'كاريوكي' : 'Karaoke',
+                        value: karaoke,
+                        icon: Icons.mic_rounded,
+                        onChanged: (v) => setState(() => karaoke = v),
+                      ),
+                    ]),
+                  ],
+                ),
               ),
             ],
           ),

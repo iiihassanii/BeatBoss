@@ -213,3 +213,55 @@ class SettingsSwitchRow extends StatelessWidget {
     );
   }
 }
+
+/// A slider inside a settings card: the label and its current reading share a
+/// line, and the control sits underneath at the same inset as the other rows so
+/// a page reads as one column rather than mixed list styles.
+class SettingsSliderRow extends StatelessWidget {
+  const SettingsSliderRow({
+    super.key,
+    required this.label,
+    required this.reading,
+    required this.child,
+    this.icon,
+    this.iconColor,
+  });
+
+  final String label;
+  final String reading;
+  final Widget child;
+  final IconData? icon;
+  final Color? iconColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final muted = scheme.onSurface.withValues(alpha: .6);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              if (icon != null) ...[
+                SettingsIconTile(icon!, color: iconColor ?? scheme.primary),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: Text(label,
+                    style: const TextStyle(
+                        fontSize: 15.5, fontWeight: FontWeight.w600)),
+              ),
+              const SizedBox(width: 10),
+              Text(reading, style: TextStyle(fontSize: 14, color: muted)),
+            ],
+          ),
+          const SizedBox(height: 2),
+          child,
+        ],
+      ),
+    );
+  }
+}
