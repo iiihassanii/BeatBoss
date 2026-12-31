@@ -111,7 +111,8 @@ class _AppearanceGalleryState extends State<AppearanceGallery> {
             isSelected: !dark,
             icon: const Icon(Icons.light_mode_outlined),
             selectedIcon: const Icon(Icons.light_mode),
-            onPressed: saving ? null : () => setState(() => previewDark = false),
+            onPressed:
+                saving ? null : () => setState(() => previewDark = false),
           ),
           const SizedBox(width: 4),
         ],
@@ -127,9 +128,13 @@ class _AppearanceGalleryState extends State<AppearanceGallery> {
             final accent = Color(settings.accentForStyle(style));
             final theme = dark
                 ? AppTheme.buildDarkTheme(
-                    uiStyle: style, accent: accent, fontFamily: settings.fontFamily)
+                    uiStyle: style,
+                    accent: accent,
+                    fontFamily: settings.fontFamily)
                 : AppTheme.buildLightTheme(
-                    uiStyle: style, accent: accent, fontFamily: settings.fontFamily);
+                    uiStyle: style,
+                    accent: accent,
+                    fontFamily: settings.fontFamily);
             final name = styleName(s, style);
             final subtitle = styleSubtitle(s, style);
             final radius = BorderRadius.circular(styleCardRadius(style));
@@ -166,14 +171,17 @@ class _AppearanceGalleryState extends State<AppearanceGallery> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(name, style: theme.textTheme.titleMedium),
+                                    Text(name,
+                                        style: theme.textTheme.titleMedium),
                                     if (subtitle.isNotEmpty) ...[
                                       const SizedBox(height: 2),
                                       Text(
                                         subtitle,
-                                        style: theme.textTheme.bodySmall?.copyWith(
+                                        style:
+                                            theme.textTheme.bodySmall?.copyWith(
                                           color: theme.colorScheme.onSurface
-                                              .withValues(alpha: ready ? .7 : .5),
+                                              .withValues(
+                                                  alpha: ready ? .7 : .5),
                                         ),
                                       ),
                                     ],
@@ -182,7 +190,8 @@ class _AppearanceGalleryState extends State<AppearanceGallery> {
                               ),
                               if (!ready)
                                 Padding(
-                                  padding: const EdgeInsetsDirectional.only(start: 8),
+                                  padding: const EdgeInsetsDirectional.only(
+                                      start: 8),
                                   child: Text(
                                     s.uiThemePending,
                                     style: theme.textTheme.labelSmall?.copyWith(
@@ -205,7 +214,8 @@ class _AppearanceGalleryState extends State<AppearanceGallery> {
                               child: IgnorePointer(
                                 child: QuickPickTile(
                                   previewStyle: style,
-                                  title: arabic ? 'آخر الليل' : 'After midnight',
+                                  title:
+                                      arabic ? 'آخر الليل' : 'After midnight',
                                   playing: true,
                                 ),
                               ),
@@ -223,18 +233,37 @@ class _AppearanceGalleryState extends State<AppearanceGallery> {
       ),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.all(12),
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            TextButton(
-              onPressed: saving ? null : () => Navigator.of(context).pop(),
-              child: Text(s.cancel),
+            // Screen readers hear which identity is being previewed without
+            // the preview being applied. Sighted users see the same line.
+            Semantics(
+              liveRegion: true,
+              container: true,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(bottom: 4),
+                child: Text(
+                  '${s.uiTheme}: ${styleName(s, selected)}',
+                  key: const ValueKey('preview-status'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
             ),
-            FilledButton(
-              onPressed: saving || selected == settings.uiStyle
-                  ? null
-                  : () => apply(selected),
-              child: Text(s.apply),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              children: [
+                TextButton(
+                  onPressed: saving ? null : () => Navigator.of(context).pop(),
+                  child: Text(s.cancel),
+                ),
+                FilledButton(
+                  onPressed: saving || selected == settings.uiStyle
+                      ? null
+                      : () => apply(selected),
+                  child: Text(s.apply),
+                ),
+              ],
             ),
           ],
         ),

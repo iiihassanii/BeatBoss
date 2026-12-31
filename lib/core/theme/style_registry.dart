@@ -35,8 +35,10 @@ abstract final class StyleRegistry {
   static bool isSelectable(AppUiStyle style) => missingSurfaces(style).isEmpty;
 
   /// Identities the picker may apply, in registry order.
-  static List<AppUiStyle> get selectable =>
-      [for (final style in AppUiStyle.values) if (isSelectable(style)) style];
+  static List<AppUiStyle> get selectable => [
+        for (final style in AppUiStyle.values)
+          if (isSelectable(style)) style
+      ];
 
   /// The next selectable identity after [style], wrapping around. Used by the
   /// preview auto-cycle so it never lands on an unfinished identity.
