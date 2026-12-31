@@ -573,6 +573,8 @@ class AudioPlayerService with ChangeNotifier {
     await _handler.removeFromQueue(index);
   }
 
+  bool Function()? reverseUpcoming() => _handler.reverseUpcoming();
+
   Future<void> reorderQueue(int oldIndex, int newIndex) async {
     await _handler.reorderQueue(oldIndex, newIndex);
   }

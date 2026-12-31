@@ -299,6 +299,31 @@ class QueueModel {
     }
   }
 
+  /// Keep the playing occurrence, played prefix and provider tail in place.
+  bool Function()? reverseUpcoming() {
+    final start = _current + 1;
+    final end = _autoplayStart ?? length;
+    if (_current < 0 || end - start < 2) return null;
+    final current = _current;
+    final boundary = _autoplayStart;
+    final shuffled = isShuffled;
+    void reverse() {
+      _tracks.replaceRange(start, end, _tracks.sublist(start, end).reversed);
+      _ids.replaceRange(start, end, _ids.sublist(start, end).reversed);
+    }
+    reverse();
+    final after = List<int>.of(_ids);
+    return () {
+      if (_current != current || boundary != _autoplayStart ||
+          shuffled != isShuffled || after.length != length) return false;
+      for (var i = 0; i < length; i++) {
+        if (after[i] != _ids[i]) return false;
+      }
+      reverse();
+      return true;
+    };
+  }
+
   /// Shuffles the user's upcoming tracks (the ones after the current track).
   /// Played tracks and autoplay tracks keep their place.
   void shuffleUpcoming([Random? random]) {

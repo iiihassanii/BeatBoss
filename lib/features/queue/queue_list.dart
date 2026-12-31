@@ -341,6 +341,18 @@ class _QueueListState extends State<QueueList> {
                     icon: const Icon(Icons.playlist_add_rounded),
                     onPressed: () => _savePlaylist(List<Track>.of(queue), arabic),
                   ),
+                  if (canSelect && (autoplayStart ?? queue.length) - current > 2)
+                    IconButton(
+                      tooltip: arabic ? 'عكس ترتيب الأغاني التالية دون المقترحات'
+                          : 'Reverse upcoming songs, excluding autoplay',
+                      icon: const Icon(Icons.swap_vert_rounded),
+                      onPressed: () {
+                        final undo = player.reverseUpcoming();
+                        _showNotice(undo, undo == null
+                            ? (arabic ? 'تعذّر تغيير الترتيب الآن' : 'Cannot reorder right now')
+                            : (arabic ? 'تم عكس ترتيب الأغاني التالية' : 'Upcoming songs reversed'));
+                      },
+                    ),
                   if (canSelect)
                     TextButton.icon(
                       icon: const Icon(Icons.checklist_rounded),

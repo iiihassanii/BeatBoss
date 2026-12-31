@@ -2257,12 +2257,26 @@ class AppAudioHandler {
 
   /// Remove a non-playing occurrence without starting another song or seeking.
   bool Function()? removeQueuedOccurrence(int id) =>
-      _publishRemoval(_q.removeOccurrence(id));
+      _publishQueueChange(_q.removeOccurrence(id));
 
   bool Function()? removeUpcomingOccurrences(Set<int> ids) =>
-      _publishRemoval(_q.removeUpcomingOccurrences(ids));
+      _publishQueueChange(_q.removeUpcomingOccurrences(ids));
 
-  bool Function()? _publishRemoval(bool Function()? restore) {
+  bool Function()? reverseUpcoming() {
+    if (_isAdvancing || _isSwitchingTrack || _isCrossfading ||
+        _isPreparingCrossfade || _isPreparingGapless) return null;
+    final undo = _q.reverseUpcoming();
+    if (undo == null) return null;
+    _cancelGapless();
+    return _publishQueueChange(() {
+      if (_isAdvancing || _isSwitchingTrack || _isCrossfading ||
+          _isPreparingCrossfade || _isPreparingGapless || !undo()) return false;
+      _cancelGapless();
+      return true;
+    });
+  }
+
+  bool Function()? _publishQueueChange(bool Function()? restore) {
     final generation = _queueGeneration;
     final autoplay = _autoplayAllowed;
     if (restore == null) return null;
