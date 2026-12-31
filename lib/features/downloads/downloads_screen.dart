@@ -18,7 +18,9 @@ import '../shared/beatboss_motion.dart';
 
 /// Downloaded playlist groups and individually downloaded tracks.
 class DownloadsScreen extends StatelessWidget {
-  const DownloadsScreen({super.key, this.playlist});
+  const DownloadsScreen({super.key, this.playlist, this.initialQuery = ''});
+
+  final String initialQuery;
 
   final DownloadedPlaylist? playlist;
 
@@ -32,11 +34,12 @@ class DownloadsScreen extends StatelessWidget {
     ));
   }
 
-  static void openPlaylist(BuildContext context, DownloadedPlaylist playlist) {
+  static void openPlaylist(BuildContext context, DownloadedPlaylist playlist,
+      {String initialQuery = ''}) {
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => Scaffold(
         appBar: AppBar(title: Text(playlist.name)),
-        body: DownloadsScreen(playlist: playlist),
+        body: DownloadsScreen(playlist: playlist, initialQuery: initialQuery),
       ),
     ));
   }
@@ -44,9 +47,6 @@ class DownloadsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
-    final s = AppStrings.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final liquid = settings.uiStyle == AppUiStyle.liquid;
     final all = settings.getAvailableDownloadedTracks();
     final requested = playlist;
     final playlists = settings.getDownloadedPlaylists();
@@ -57,19 +57,116 @@ class DownloadsScreen extends StatelessWidget {
             orElse: () => DownloadedPlaylist(id: requested.id, name: requested.name),
           );
     final individual = settings.individualDownloadIds;
-    final arabic = s.code == 'ar' ||
-        Localizations.localeOf(context).languageCode == 'ar';
-    String availability(int available, int total) => arabic
-        ? 'متاح بدون إنترنت $available من $total'
-        : '$available of $total available offline';
     final shelf = OfflineShelf(
       all,
       selected == null ? playlists : const [],
       individual: individual,
     );
-    final groups = shelf.groups;
-    final allForView = selected == null ? all : shelf.orderedTracks(selected);
-    final loose = selected == null ? shelf.singles : allForView;
+    return _DownloadBrowser(
+      key: ValueKey(requested?.id),
+      initialQuery: initialQuery,
+      shelf: shelf,
+      all: selected == null ? all : shelf.orderedTracks(selected),
+      selected: selected,
+      individual: individual,
+      storage: selected == null && all.isNotEmpty ? settings.getStorageSize() : null,
+    );
+  }
+}
+
+enum _Scope { all, complete, partial, singles }
+
+String _normalize(String text) => text.toLowerCase()
+    .replaceAll(RegExp('[أإآٱ]'), 'ا')
+    .replaceAll(RegExp('[ً-ْـ]'), '')
+    .replaceAll('ى', 'ي')
+    .trim();
+
+/// Keep disk access above this widget. Typing only filters a verified shelf.
+class _DownloadBrowser extends StatefulWidget {
+  const _DownloadBrowser({
+    super.key, required this.initialQuery, required this.shelf, required this.all,
+    required this.selected, required this.individual, required this.storage,
+  });
+  final String initialQuery;
+  final OfflineShelf shelf;
+  final List<Track> all;
+  final DownloadedPlaylist? selected;
+  final Set<String> individual;
+  final Future<int>? storage;
+
+  @override
+  State<_DownloadBrowser> createState() => _DownloadBrowserState();
+}
+
+class _DownloadBrowserState extends State<_DownloadBrowser> {
+  late final TextEditingController _query =
+      TextEditingController(text: widget.initialQuery);
+  _Scope _scope = _Scope.all;
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.read<SettingsService>();
+    final s = AppStrings.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final liquid = settings.uiStyle == AppUiStyle.liquid;
+    final shelf = widget.shelf;
+    final selected = widget.selected;
+    final individual = widget.individual;
+    final allForView = widget.all;
+    final arabic = s.code == 'ar' ||
+        Localizations.localeOf(context).languageCode == 'ar';
+    String availability(int available, int total) => arabic
+        ? 'متاح بدون إنترنت $available من $total'
+        : '$available of $total available offline';
+    final query = _normalize(_query.text);
+    final terms = query.split(RegExp(r'\s+'));
+    bool matches(String text) {
+      if (query.isEmpty) return true;
+      final value = _normalize(text);
+      return terms.every(value.contains);
+    }
+
+    final matched = <String>{
+      for (final track in allForView)
+        if (matches('${track.title} ${track.artist} ${track.albumTitle ?? ''}'))
+          track.id,
+    };
+    final groups = <DownloadedPlaylist>[];
+    final visible = <String>{};
+    final named = <String>{};
+    if (_scope != _Scope.singles) {
+      for (final group in shelf.groups) {
+        final songs = shelf.orderedTracks(group);
+        final partial = songs.length < group.trackIds.length;
+        if ((_scope == _Scope.complete && partial) ||
+            (_scope == _Scope.partial && !partial)) continue;
+        final byName = matches(group.name);
+        if (!byName && !songs.any((track) => matched.contains(track.id))) continue;
+        groups.add(group);
+        if (byName) named.add(group.id);
+        for (final track in songs) {
+          if (byName || matched.contains(track.id)) visible.add(track.id);
+        }
+      }
+    }
+    final loose = [
+      if (_scope == _Scope.all || _scope == _Scope.singles)
+        for (final track in selected == null ? shelf.singles : allForView)
+          if (matched.contains(track.id)) track,
+    ];
+    visible.addAll(loose.map((track) => track.id));
+    final filtering = query.isNotEmpty || _scope != _Scope.all;
+    final playable = filtering
+        ? allForView.where((track) => visible.contains(track.id)).toList()
+        : allForView;
+    final clear = arabic ? 'مسح البحث والفلاتر' : 'Clear search and filters';
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -80,10 +177,50 @@ class DownloadsScreen extends StatelessWidget {
         ],
         builder: (context, reveal) => SilkyScroll(
           builder: (context, controller, physics, _) => CustomScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             controller: controller,
             physics: physics,
             slivers: [
               if (allForView.isNotEmpty) ...[
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      TextField(
+                        controller: _query,
+                        textInputAction: TextInputAction.search,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          prefixIcon: const Icon(Icons.search),
+                          labelText: selected == null
+                              ? (arabic ? 'البحث في التنزيلات' : 'Search downloads')
+                              : (arabic ? 'البحث في المجموعة' : 'Search collection'),
+                          suffixIcon: _query.text.isEmpty ? null : IconButton(
+                            icon: const Icon(Icons.clear),
+                            tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
+                            onPressed: () => setState(_query.clear),
+                          ),
+                        ),
+                      ),
+                      if (selected == null) ...[
+                        const SizedBox(height: 8),
+                        Wrap(spacing: 8, children: [
+                          for (final entry in [
+                            (_Scope.all, arabic ? 'الكل' : 'All'),
+                            (_Scope.complete, arabic ? 'مجموعات مكتملة' : 'Complete collections'),
+                            (_Scope.partial, arabic ? 'مجموعات ناقصة' : 'Partial collections'),
+                            (_Scope.singles, arabic ? 'أغانٍ منفردة' : 'Individual songs'),
+                          ])
+                            ChoiceChip(
+                              label: Text(entry.$2),
+                              selected: _scope == entry.$1,
+                              onSelected: (_) => setState(() => _scope = entry.$1),
+                            ),
+                        ]),
+                      ],
+                    ]),
+                  ),
+                ),
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(20, 2, 20, 10),
@@ -91,19 +228,19 @@ class DownloadsScreen extends StatelessWidget {
                       children: [
                         Expanded(
                           child: FutureBuilder<int>(
-                            future: selected == null
-                                ? settings.getStorageSize()
-                                : null,
+                            future: widget.storage,
                             builder: (context, snapshot) {
                               final size = snapshot.data;
                               return Text(
                                 [
-                                  if (selected != null &&
+                                  if (filtering)
+                                    s.nSongs(playable.length)
+                                  else if (selected != null &&
                                       allForView.length < selected.trackIds.length)
                                     availability(allForView.length, selected.trackIds.length)
                                   else
                                     s.nSongs(allForView.length),
-                                  if (size != null)
+                                  if (size != null && !filtering)
                                     '${(size / (1024 * 1024)).toStringAsFixed(1)} MB',
                                 ].join(' · '),
                                 style:
@@ -113,9 +250,9 @@ class DownloadsScreen extends StatelessWidget {
                           ),
                         ),
                         FilledButton.tonalIcon(
-                          onPressed: () => context
+                          onPressed: playable.isEmpty ? null : () => context
                               .read<AudioPlayerService>()
-                              .playAll(allForView),
+                              .playAll(playable),
                           icon: const Icon(Icons.play_arrow_rounded),
                           label: Text(s.playAll),
                         ),
@@ -137,6 +274,22 @@ class DownloadsScreen extends StatelessWidget {
                       ),
                     ),
                   ),
+                if (filtering && playable.isEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(children: [
+                        Text(s.noResultsFound),
+                        TextButton(
+                          onPressed: () => setState(() {
+                            _query.clear();
+                            _scope = _Scope.all;
+                          }),
+                          child: Text(clear),
+                        ),
+                      ]),
+                    ),
+                  ),
                 if (groups.isNotEmpty) ...[
                   _SectionHeading(s.playlists),
                   SliverPadding(
@@ -155,7 +308,8 @@ class DownloadsScreen extends StatelessWidget {
                               ? availability(songs.length, group.trackIds.length)
                               : s.nSongs(songs.length)),
                           trailing: const Icon(Icons.chevron_right_rounded),
-                          onTap: () => openPlaylist(context, group),
+                          onTap: () => DownloadsScreen.openPlaylist(context, group,
+                              initialQuery: named.contains(group.id) ? '' : _query.text),
                         );
                         return reveal(
                             ('playlist', group.id),
