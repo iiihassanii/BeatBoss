@@ -1,3 +1,4 @@
+import 'playlist_selection.dart';
 import 'smart_playlists.dart';
 import 'library_hub_layout.dart';
 import 'playlist_stats.dart';
@@ -2968,11 +2969,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     }
     final totalSecs = tracks?.fold<int>(
             0,
-            (sum, t) =>
-                sum +
-                ((t.duration ?? 0) > 10000
-                    ? (t.duration! ~/ 1000)
-                    : (t.duration ?? 0))) ??
+            (sum, t) => sum + ((t.duration ?? 0) > 0 ? t.duration! : 0)) ??
         0;
     final mins = totalSecs ~/ 60;
     final hrs = mins ~/ 60;
@@ -3226,11 +3223,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
                             }
                             final offset = position - (header == null ? 0 : 1);
                             if (local && offset == 0) {
-                              return PlaylistStatsActions(
-                                title: library.name,
-                                tracks: tracks,
-                                settings: settings,
-                                onOffline: () => _openPlaylistSearch(offline: true),
+                              return Wrap(
+                                spacing: 8,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  PlaylistSelectionButton(tracks: tracks),
+                                  PlaylistStatsActions(
+                                    title: library.name,
+                                    tracks: tracks,
+                                    settings: settings,
+                                    onOffline: () => _openPlaylistSearch(offline: true),
+                                  ),
+                                ],
                               );
                             }
                             final index = offset - (local ? 1 : 0);
@@ -3273,7 +3277,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if (_playlistSort != _PlaylistSort.original) {
       int seconds(Track track) {
         final value = track.duration ?? 0;
-        return value > 10000 ? value ~/ 1000 : value;
+        return value;
       }
 
       rows.sort((left, right) {
@@ -3317,6 +3321,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             child: Text(rtl ? 'عدد الأغاني: ${rows.length}'
                 : AppStrings.of(context).nSongs(rows.length)),
           )),
+          PlaylistSelectionButton(tracks: matches, compact: true),
           if (!kIsWeb)
             IconButton(
               tooltip: _offlinePlaylist
