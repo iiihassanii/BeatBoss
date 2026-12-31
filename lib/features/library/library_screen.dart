@@ -3023,6 +3023,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   // ========== LIBRARY DETAILS ==========
+  /// Which slice of a playlist or album is on screen. Purely a view filter:
+  /// it never changes the stored order or what a bulk action receives.
+  String _collectionFilter = 'all';
+
   Widget _buildLibraryDetail(
     bool isDark,
     SettingsService settings, {
@@ -3039,6 +3043,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if (local && hasTracks && _searchingPlaylist) {
       return _playlistMatches(library, tracks, liquid, onRemove);
     }
+    final localLibrary = context.read<LocalLibraryService>();
+    final allTracks = tracks ?? const <Track>[];
+    final filtered = switch (_collectionFilter) {
+      'liked' => [
+          for (final track in allTracks)
+            if (localLibrary.isFavourite(track.id)) track,
+        ],
+      'downloaded' => [
+          for (final track in allTracks)
+            if (settings.isDownloaded(track.id)) track,
+        ],
+      _ => allTracks,
+    };
     final totalSecs = tracks?.fold<int>(
             0,
             (sum, t) => sum + ((t.duration ?? 0) > 0 ? t.duration! : 0)) ??
@@ -3258,16 +3275,38 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ],
             ),
           ],
+          if (allTracks.length > 3) ...[
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, runSpacing: 4, children: [
+              for (final option in const [
+                ('all', 'All', 'الكل'),
+                ('liked', 'Liked', 'المفضلة'),
+                ('downloaded', 'Downloaded', 'المنزلة'),
+              ])
+                ChoiceChip(
+                  key: ValueKey('collection-filter-${option.$1}'),
+                  label: Text(rtl ? option.$3 : option.$2),
+                  selected: _collectionFilter == option.$1,
+                  onSelected: (_) =>
+                      setState(() => _collectionFilter = option.$1),
+                ),
+            ]),
+          ],
           const SizedBox(height: 14),
           Expanded(
             child: tracks == null
                 ? Center(
                     child:
                         CircularProgressIndicator(color: AppTheme.primaryGreen))
-                : tracks.isEmpty
+                : filtered.isEmpty
                     ? Center(
                         child: Text(
-                          s.noTracksInPlaylist,
+                          allTracks.isEmpty
+                              ? s.noTracksInPlaylist
+                              : (rtl
+                                  ? 'لا توجد أغانٍ تطابق هذا التصفية.'
+                                  : 'No tracks match this filter.'),
+                          textAlign: TextAlign.center,
                           style: TextStyle(
                               color: isDark ? Colors.white54 : Colors.black45),
                         ),
@@ -3284,7 +3323,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                           context,
                                           base: 4))
                               : null,
-                          itemCount: tracks.length +
+                          itemCount: filtered.length +
                               (header == null ? 0 : 1) + (local ? 1 : 0),
                           itemBuilder: (context, position) {
                             if (header != null && position == 0) {
@@ -3299,7 +3338,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                 spacing: 8,
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
-                                  PlaylistSelectionButton(tracks: tracks),
+                                  PlaylistSelectionButton(tracks: filtered),
                                   PlaylistStatsActions(
                                     title: library.name,
                                     tracks: tracks,
@@ -3310,15 +3349,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
                               );
                             }
                             final index = offset - (local ? 1 : 0);
+                            final track = filtered[index];
                             return TrackListTile(
-                              track: tracks[index],
-                              tracks: tracks,
+                              track: track,
+                              tracks: filtered,
                               index: index,
                               libraryId: library.id,
                               liquidPlaylistRow: liquid,
                               onPlay: () =>
-                                  player.playAll(tracks.sublist(index)),
-                              onRemove: () => onRemove(index),
+                                  player.playAll(filtered.sublist(index)),
+                              // The filter is a view: remove the track's real
+                              // position so the stored order stays intact.
+                              onRemove: () =>
+                                  onRemove(allTracks.indexOf(track)),
                             );
                           },
                         ),
