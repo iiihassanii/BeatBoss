@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../player/player_seekbar.dart';
 import '../../core/theme/app_theme.dart';
+import 'widgets/settings_kit.dart';
 
 /// The preview owns its scrub position and never receives an audio service.
 class SeekbarChoices extends StatefulWidget {
@@ -58,14 +59,19 @@ class _SeekbarChoicesState extends State<SeekbarChoices> {
           ),
         ),
       ),
-      const SizedBox(height: 12),
-      Wrap(spacing: 8, runSpacing: 4, children: [
-        for (final choice in PlayerSeekBar.styles)
-          ChoiceChip(
-            label: Text(choice.label),
-            selected: draft == choice.id,
-            onSelected: (_) => setState(() => draft = choice.id),
-          ),
+      const SizedBox(height: 8),
+      SettingsGroupCard(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Wrap(spacing: 8, runSpacing: 4, children: [
+            for (final choice in PlayerSeekBar.styles)
+              ChoiceChip(
+                label: Text(choice.label),
+                selected: draft == choice.id,
+                onSelected: (_) => setState(() => draft = choice.id),
+              ),
+          ]),
+        ),
       ]),
       if (draft == 'waveform')
         const Text('Decorative pattern only. No audio analysis.'),
