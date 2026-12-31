@@ -189,6 +189,15 @@ class _QueueListState extends State<QueueList> {
     final layout = context.select<SettingsService, String>((s) => s.queueLayout);
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
     final queue = queueState.queue;
+    var known = 0;
+    var seconds = 0;
+    for (final track in queue) {
+      final value = track.duration ?? 0;
+      if (value <= 0) continue;
+      known++;
+      seconds += value > 10000 ? value ~/ 1000 : value;
+    }
+    final clock = '${seconds ~/ 3600}:${((seconds ~/ 60) % 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
     final s = AppStrings.of(context);
 
     final current = queueState.currentIndex;
@@ -302,6 +311,19 @@ class _QueueListState extends State<QueueList> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (header != null) header,
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 4),
+                child: Text(
+                  [
+                    arabic ? 'عدد المقاطع: ${queue.length}' : '${queue.length} tracks',
+                    if (known > 0) '\u2066$clock\u2069',
+                    if (known != queue.length)
+                      arabic ? 'مدد غير معروفة: ${queue.length - known}'
+                          : '${queue.length - known} unknown durations',
+                  ].join(' · '),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
             if (!selecting)
               Wrap(
                 alignment: WrapAlignment.spaceBetween,
