@@ -392,6 +392,21 @@ class _QueueListState extends State<QueueList> {
             image: track.displayImage,
             playing: isPlaying,
             index: index,
+            count: queue.length,
+            onMove: !knownOccurrence || queue.length < 2 ? null : (target) {
+              // A sheet can outlive autoplay, reorder, or queue replacement.
+              // Resolve the original occurrence only while the order is intact.
+              if (!mounted || _selection != null) return;
+              final ids = player.queueIds;
+              if (ids.length != queueState.queueIds.length ||
+                  target < 0 || target >= ids.length || target == index) return;
+              for (var i = 0; i < ids.length; i++) {
+                if (ids[i] != queueState.queueIds[i]) return;
+              }
+              if (ids[index] != entryId) return;
+              _dismissNotice();
+              player.reorderQueue(index, target);
+            },
             selecting: selecting,
             selected: selected.contains(entryId),
             onToggle: upcoming.contains(entryId) ? () => _toggle(entryId) : null,
@@ -543,6 +558,8 @@ class _QueueTile extends StatelessWidget {
     required this.onPlay,
     required this.onRemove,
     this.index,
+    this.count = 0,
+    this.onMove,
     this.selecting = false,
     this.selected = false,
     this.onToggle,
@@ -558,6 +575,8 @@ class _QueueTile extends StatelessWidget {
   final VoidCallback onPlay;
   final VoidCallback? onRemove;
   final int? index;
+  final int count;
+  final ValueChanged<int>? onMove;
   final bool selecting;
   final bool selected;
   final VoidCallback? onToggle;
@@ -587,9 +606,27 @@ class _QueueTile extends StatelessWidget {
         : playing
             ? Color.alphaBlend(colors.primary.withValues(alpha: .14), base)
             : base;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final position = index ?? 0;
+    final grip = Icon(Icons.drag_handle, color: colors.onSurfaceVariant);
     final handle = SizedBox.square(
       dimension: 48,
-      child: Icon(Icons.drag_handle, color: colors.onSurfaceVariant),
+      child: onMove == null ? grip : PopupMenuButton<int>(
+        tooltip: ar ? 'نقل $title، ${position + 1} من $count'
+            : 'Move $title, ${position + 1} of $count',
+        icon: grip,
+        onSelected: onMove,
+        itemBuilder: (_) => [
+          if (position > 1)
+            PopupMenuItem(value: 0, child: Text(ar ? 'إلى البداية' : 'Move to top')),
+          if (position > 0)
+            PopupMenuItem(value: position - 1, child: Text(ar ? 'لأعلى' : 'Move up')),
+          if (position + 1 < count)
+            PopupMenuItem(value: position + 1, child: Text(ar ? 'لأسفل' : 'Move down')),
+          if (position + 2 < count)
+            PopupMenuItem(value: count - 1, child: Text(ar ? 'إلى النهاية' : 'Move to bottom')),
+        ],
+      ),
     );
 
     Widget tile = Material(
