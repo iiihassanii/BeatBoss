@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/l10n/app_strings.dart';
 import '../../../core/models/models.dart';
 import '../../../core/services/audio_player_service.dart';
 import '../../../core/services/local_library_service.dart';
@@ -130,6 +131,7 @@ class AmoledMobileMiniBar extends StatelessWidget {
                       visualDensity: VisualDensity.compact,
                       onPressed: () =>
                           context.read<LocalLibraryService>().toggleFavourite(track),
+                      tooltip: AppStrings.of(context).likedSongs,
                       icon: Icon(
                         isFav ? Icons.favorite : Icons.favorite_border,
                         size: 19,

@@ -330,10 +330,12 @@ class SoftTouchDesktopBar extends StatelessWidget {
             children: [
               IconButton(
                 onPressed: player.toggleShuffle,
+                tooltip: s.shuffleLabel,
                 icon: Icon(Icons.shuffle_rounded, size: 19, color: p.secondary),
               ),
               IconButton(
                 onPressed: player.previousTrack,
+                tooltip: s.previousLabel,
                 icon: Icon(Icons.skip_previous_rounded,
                     size: 26, color: p.ink),
               ),
@@ -373,10 +375,12 @@ class SoftTouchDesktopBar extends StatelessWidget {
               ),
               IconButton(
                 onPressed: player.nextTrack,
+                tooltip: s.nextLabel,
                 icon: Icon(Icons.skip_next_rounded, size: 26, color: p.ink),
               ),
               IconButton(
                 onPressed: player.toggleLoop,
+                tooltip: s.repeatLabel,
                 icon: Icon(Icons.repeat_rounded, size: 19, color: p.secondary),
               ),
             ],
@@ -589,6 +593,7 @@ class _SoftTouchExpandedPlayer extends StatelessWidget {
                     IconButton(
                       visualDensity: VisualDensity.compact,
                       onPressed: player.toggleShuffle,
+                tooltip: s.shuffleLabel,
                       icon: Icon(
                         Icons.shuffle_rounded,
                         size: 22,
@@ -600,6 +605,7 @@ class _SoftTouchExpandedPlayer extends StatelessWidget {
                     IconButton(
                       visualDensity: VisualDensity.compact,
                       onPressed: player.previousTrack,
+                tooltip: s.previousLabel,
                       icon: Icon(Icons.skip_previous_rounded,
                           size: 34, color: p.ink),
                     ),
@@ -641,12 +647,14 @@ class _SoftTouchExpandedPlayer extends StatelessWidget {
                     IconButton(
                       visualDensity: VisualDensity.compact,
                       onPressed: player.nextTrack,
+                tooltip: s.nextLabel,
                       icon: Icon(Icons.skip_next_rounded,
                           size: 34, color: p.ink),
                     ),
                     IconButton(
                       visualDensity: VisualDensity.compact,
                       onPressed: player.toggleLoop,
+                tooltip: s.repeatLabel,
                       icon: Icon(
                         snap.loop == LoopMode.one
                             ? Icons.repeat_one_rounded

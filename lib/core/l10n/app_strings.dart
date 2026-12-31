@@ -526,6 +526,8 @@ class AppStrings {
   String get runInBackground => _t('runInBackground');
   String get backLabel => _t('backLabel');
   String get nextLabel => _t('nextLabel');
+  String get previousLabel => _t('previousLabel');
+  String get repeatLabel => _t('repeatLabel');
   String get noTracksSelected => _t('noTracksSelected');
   String get addonUrlLabel => _t('addonUrlLabel');
   String get addonManifestHint => _t('addonManifestHint');
@@ -927,6 +929,8 @@ class AppStrings {
       'runInBackground': 'Run in background',
       'backLabel': 'Back',
       'nextLabel': 'Next',
+      'previousLabel': 'Previous',
+      'repeatLabel': 'Repeat',
       'noTracksSelected': 'No tracks selected',
       'addonUrlLabel': 'Addon URL',
       'addonManifestHint': 'Enter the URL of a manifest-compatible addon to install it.',
@@ -1326,6 +1330,8 @@ class AppStrings {
       'runInBackground': 'Segundo plano',
       'backLabel': 'Atrás',
       'nextLabel': 'Siguiente',
+      'previousLabel': 'Anterior',
+      'repeatLabel': 'Repetir',
       'noTracksSelected': 'No hay canciones seleccionadas',
       'addonUrlLabel': 'URL del complemento',
       'addonManifestHint': 'Introduce la URL de un complemento compatible para instalarlo.',
@@ -1725,6 +1731,8 @@ class AppStrings {
       'runInBackground': 'バックグラウンドで続行',
       'backLabel': '戻る',
       'nextLabel': '次へ',
+      'previousLabel': '前へ',
+      'repeatLabel': 'リピート',
       'noTracksSelected': '曲が選択されていません',
       'addonUrlLabel': 'アドオン URL',
       'addonManifestHint': '対応マニフェストの URL を入力してインストールします。',
@@ -2124,6 +2132,8 @@ class AppStrings {
       'runInBackground': 'Im Hintergrund ausführen',
       'backLabel': 'Zurück',
       'nextLabel': 'Weiter',
+      'previousLabel': 'Zurück',
+      'repeatLabel': 'Wiederholen',
       'noTracksSelected': 'Keine Titel ausgewählt',
       'addonUrlLabel': 'Add-on-URL',
       'addonManifestHint': 'Gib die Manifest-URL des gewünschten Add-ons ein.',
@@ -2523,6 +2533,8 @@ class AppStrings {
       'runInBackground': 'Exécuter en arrière-plan',
       'backLabel': 'Retour',
       'nextLabel': 'Suivant',
+      'previousLabel': 'Précédent',
+      'repeatLabel': 'Répéter',
       'noTracksSelected': 'Aucun titre sélectionné',
       'addonUrlLabel': 'URL de l\'extension',
       'addonManifestHint': 'Entrez l\'URL d\'un manifeste d\'extension compatible.',
@@ -2922,6 +2934,8 @@ class AppStrings {
       'runInBackground': '转为后台运行',
       'backLabel': '上一步',
       'nextLabel': '下一步',
+      'previousLabel': '上一步',
+      'repeatLabel': '循环',
       'noTracksSelected': '请至少选择一首歌',
       'addonUrlLabel': '插件链接',
       'addonManifestHint': '输入兼容插件的清单 (Manifest) URL 进行安装。',
@@ -3321,6 +3335,8 @@ class AppStrings {
       'runInBackground': '백그라운드 실행',
       'backLabel': '뒤로',
       'nextLabel': '다음',
+      'previousLabel': '이전',
+      'repeatLabel': '반복',
       'noTracksSelected': '선택된 곡이 없습니다',
       'addonUrlLabel': '애드온 URL',
       'addonManifestHint': '설치할 애드온의 매니페스트 URL을 입력하세요.',
@@ -3720,6 +3736,8 @@ class AppStrings {
       'runInBackground': 'Działaj w tle',
       'backLabel': 'Wstecz',
       'nextLabel': 'Dalej',
+      'previousLabel': 'Wstecz',
+      'repeatLabel': 'Powtarzaj',
       'noTracksSelected': 'Nie wybrano żadnych utworów',
       'addonUrlLabel': 'URL dodatku',
       'addonManifestHint': 'Wpisz adres URL zgodnego manifestu dodatku.',
