@@ -118,31 +118,35 @@ class Soft3DHomeView extends StatelessWidget {
                           accent: accent,
                         ),
                       const SizedBox(height: 12),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            child: _CountTile(
-                              icon: Icons.library_add_outlined,
-                              label: s.library,
-                              value: '$libraries',
-                              isDark: isDark,
-                              accent: accent,
-                              onTap: () => onNavigate?.call(1),
+                      // IntrinsicHeight bounds the row so the two tiles can
+                      // share one height inside the scrolling Home list.
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: _CountTile(
+                                icon: Icons.library_add_outlined,
+                                label: s.library,
+                                value: '$libraries',
+                                isDark: isDark,
+                                accent: accent,
+                                onTap: () => onNavigate?.call(1),
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _CountTile(
-                              icon: Icons.download_outlined,
-                              label: s.downloads,
-                              value: '$downloads',
-                              isDark: isDark,
-                              accent: accent,
-                              onTap: () => DownloadsScreen.openAll(context),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _CountTile(
+                                icon: Icons.download_outlined,
+                                label: s.downloads,
+                                value: '$downloads',
+                                isDark: isDark,
+                                accent: accent,
+                                onTap: () => DownloadsScreen.openAll(context),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 22),
                       HomeOrderedSections(

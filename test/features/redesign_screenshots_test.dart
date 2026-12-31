@@ -6,6 +6,8 @@ import 'package:beatboss/core/models/home_layout.dart';
 import 'package:beatboss/core/models/mini_player_design.dart';
 import 'package:beatboss/core/models/addon_models.dart' show StreamQualityTier;
 import 'package:beatboss/core/models/models.dart';
+import 'package:beatboss/core/recommendations/rec_models.dart';
+import 'package:beatboss/core/recommendations/recommendation_provider.dart';
 import 'package:beatboss/core/recommendations/recommendation_service.dart';
 import 'package:beatboss/core/services/addon_service.dart';
 import 'package:beatboss/core/services/last_fm_service.dart';
@@ -107,6 +109,45 @@ class _Player extends ChangeNotifier implements AudioPlayerService {
   Future<void> toggleLoop() async {}
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+/// A provider that answers nothing, so the Home fixture never waits on a
+/// network call and the sections it feeds simply stay empty.
+class _QuietProvider implements RecommendationProvider {
+  @override
+  String get id => 'fixture';
+  @override
+  String get displayName => 'Fixture';
+  @override
+  Set<RecCapability> get capabilities => const {};
+  @override
+  bool get needsLogin => false;
+  @override
+  bool get isLoggedIn => true;
+  @override
+  Future<List<RecTrack>> station(StationKind kind) async => const [];
+  @override
+  Future<List<RecTrack>> similarTracks(String artist, String title,
+          {int limit = 50}) async =>
+      const [];
+  @override
+  Future<List<RecArtist>> similarArtists(String artist, {int limit = 20}) async =>
+      const [];
+  @override
+  Future<List<RecTrack>> artistTopTracks(String artist,
+          {int limit = 30, int page = 1}) async =>
+      const [];
+  @override
+  Future<List<RecArtist>> userTopArtists(
+          {String period = '3month', int limit = 10}) async =>
+      const [];
+  @override
+  Future<List<RecTrack>> tagTopTracks(String tag,
+          {int limit = 30, int page = 1}) async =>
+      const [];
+  @override
+  Future<List<RecTrack>> chartTopTracks({int limit = 50, int page = 1}) async =>
+      const [];
 }
 
 class _Library extends LocalLibraryService {
@@ -216,7 +257,9 @@ void main() {
     updates = UpdateService(settings);
     player = _Player(song);
     recs = RecommendationService(
-        settings: settings, addons: addons, providers: const []);
+        settings: settings,
+        addons: addons,
+        providers: [_QuietProvider()]);
     lastFm = LastFmService();
     listenBrainz = ListenBrainzService();
   });
@@ -323,6 +366,27 @@ void main() {
     await phone(tester, const MotionPage(themeName: 'AMOLED Black'));
     await capture(tester, 'page-motion-amoled');
   });
+
+  for (final (style, name) in identities) {
+    testWidgets('home $name', (tester) async {
+      await tester.runAsync(() async {
+        await settings.setUiStyle(style);
+        await settings.setHomeLayout(HomeLayout.theme,
+            sections:
+                'picks,playlists,recent,downloads,-charts,-mixes,-related,-catalog,-tags');
+        for (var i = 0; i < 4; i++) {
+          await history.addPlayed(Track(
+              id: 'sample-$i',
+              title: ['Night Signals', 'First Light', 'After Rain', 'North'][i],
+              artist: ['Studio Demo', 'Horizon', 'River', 'Studio Demo'][i]));
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 80));
+      });
+      await phone(tester, const HomeScreen());
+      await tester.pump(const Duration(milliseconds: 600));
+      await capture(tester, 'home-$name');
+    });
+  }
 
   for (final (style, name) in identities) {
     testWidgets('mini player $name', (tester) async {

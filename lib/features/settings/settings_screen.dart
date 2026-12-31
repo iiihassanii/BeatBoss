@@ -1087,53 +1087,78 @@ class _SettingsNavRow extends StatelessWidget {
     // Grouped-card row: coloured icon tile, the label, then the current value
     // on the right so the hub answers "what is it set to" without opening the
     // page, and a chevron that flips with the reading direction.
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-      leading: Container(
-        width: 30,
-        height: 30,
-        decoration: BoxDecoration(
-          color: badgeColor ?? scheme.primary,
-          borderRadius: BorderRadius.circular(9),
-        ),
-        child: Icon(icon, color: Colors.white, size: 18),
-      ),
-      title: Text(
-        title,
-        style: TextStyle(
-          fontSize: 15.5,
-          fontWeight: FontWeight.w600,
-          color: isDark ? Colors.white : Colors.black,
-        ),
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (subtitle.isNotEmpty)
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 165),
-              child: Text(
-                subtitle,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.end,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  color: isDark ? Colors.white54 : Colors.black45,
-                ),
+    // A short value (a theme name, "Theme default") fits on the trailing edge.
+    // A sentence would only ever be cut off there, so it becomes the row's
+    // second line instead of a truncated value. The label keeps the larger
+    // share of the row so a long word is never split down the middle.
+    final sentence = subtitle.length > 24;
+    final valueStyle = TextStyle(
+      fontSize: 13.5,
+      color: isDark ? Colors.white54 : Colors.black45,
+    );
+    final labelStyle = TextStyle(
+      fontSize: 15.5,
+      fontWeight: FontWeight.w600,
+      color: isDark ? Colors.white : Colors.black,
+    );
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        child: Row(
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                color: badgeColor ?? scheme.primary,
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Icon(icon, color: Colors.white, size: 18),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 3,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: labelStyle),
+                  if (sentence) ...[
+                    const SizedBox(height: 2),
+                    Text(subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: valueStyle),
+                  ],
+                ],
               ),
             ),
-          const SizedBox(width: 2),
-          Icon(
-            Directionality.of(context) == TextDirection.rtl
-                ? Icons.chevron_left_rounded
-                : Icons.chevron_right_rounded,
-            size: 20,
-            color: isDark ? Colors.white30 : Colors.black26,
-          ),
-        ],
+            if (subtitle.isNotEmpty && !sentence) ...[
+              const SizedBox(width: 10),
+              Flexible(
+                flex: 2,
+                child: Text(subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: valueStyle),
+              ),
+            ],
+            const SizedBox(width: 2),
+            Icon(
+              Directionality.of(context) == TextDirection.rtl
+                  ? Icons.chevron_left_rounded
+                  : Icons.chevron_right_rounded,
+              size: 20,
+              color: isDark ? Colors.white30 : Colors.black26,
+            ),
+          ],
+        ),
       ),
-      onTap: onTap,
     );
   }
 }
