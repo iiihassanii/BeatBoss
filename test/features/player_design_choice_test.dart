@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:beatboss/core/theme/app_theme.dart';
+import 'package:beatboss/features/player/styles/design_player.dart';
 import 'package:beatboss/core/models/player_design.dart';
 import 'package:beatboss/core/services/settings_service.dart';
 import 'package:beatboss/core/utils/hive/hive_provider.dart';
@@ -52,6 +53,15 @@ void main() {
     expect(settings.playerDesignChosen, isFalse);
     // The value stays as the theme's starting design; only the flag decides.
     expect(settings.playerDesign, PlayerDesign.cassette);
+  });
+
+  test('the shared player only stands in for a theme the user chose for',
+      () async {
+    // A seeded design on its own never swaps a theme's player.
+    expect(designPlayerApplies(AppUiStyle.amoledBlack, false), isFalse);
+    expect(designPlayerApplies(AppUiStyle.amoledBlack, true), isTrue);
+    // The glass theme keeps its own implementation.
+    expect(designPlayerApplies(AppUiStyle.liquid, true), isFalse);
   });
 
   test('a choice belongs to the theme profile it was made in', () async {

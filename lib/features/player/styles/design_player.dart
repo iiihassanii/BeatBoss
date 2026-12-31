@@ -33,8 +33,13 @@ const _designNames = [
 /// counts, and the glass theme keeps its own design player either way.
 bool designPlayerRequested(BuildContext context) {
   final settings = context.read<SettingsService>();
-  return settings.uiStyle != AppUiStyle.liquid && settings.playerDesignChosen;
+  return designPlayerApplies(settings.uiStyle, settings.playerDesignChosen);
 }
+
+/// The rule on its own: the glass theme keeps its own player, and every other
+/// theme only leaves its own player once the user has picked a layout.
+bool designPlayerApplies(AppUiStyle style, bool chosen) =>
+    style != AppUiStyle.liquid && chosen;
 
 /// Opens the shared portrait player for the design the user picked in this
 /// theme's profile. One live playback model behind every layout.
