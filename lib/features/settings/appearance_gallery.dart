@@ -62,6 +62,11 @@ class _AppearanceGalleryState extends State<AppearanceGallery> {
   AppUiStyle? draft;
   bool saving = false;
 
+  /// Which appearance the tiles are drawn in. Null follows the app, so opening
+  /// the picker looks exactly like the screen the user came from. The toggle
+  /// only changes the preview; it never changes the saved appearance.
+  bool? previewDark;
+
   Future<void> apply(AppUiStyle style) async {
     if (!StyleRegistry.isSelectable(style)) return;
     setState(() => saving = true);
@@ -84,10 +89,33 @@ class _AppearanceGalleryState extends State<AppearanceGallery> {
     final settings = context.watch<SettingsService>();
     final s = AppStrings.of(context);
     final selected = draft ?? settings.uiStyle;
-    final dark = settings.isDarkMode;
+    final dark = previewDark ?? settings.isDarkMode;
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
     return Scaffold(
-      appBar: AppBar(title: Text(s.uiTheme)),
+      appBar: AppBar(
+        title: Text(s.uiTheme),
+        actions: [
+          // Inspect every identity in both appearances without leaving the
+          // picker: the tiles rebuild from the same builders the app uses.
+          IconButton(
+            key: const ValueKey('preview-appearance-dark'),
+            tooltip: s.darkMode,
+            isSelected: dark,
+            icon: const Icon(Icons.dark_mode_outlined),
+            selectedIcon: const Icon(Icons.dark_mode),
+            onPressed: saving ? null : () => setState(() => previewDark = true),
+          ),
+          IconButton(
+            key: const ValueKey('preview-appearance-light'),
+            tooltip: s.lightLabel,
+            isSelected: !dark,
+            icon: const Icon(Icons.light_mode_outlined),
+            selectedIcon: const Icon(Icons.light_mode),
+            onPressed: saving ? null : () => setState(() => previewDark = false),
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
       body: SafeArea(
         child: ListView.separated(
           padding: const EdgeInsets.all(16),
