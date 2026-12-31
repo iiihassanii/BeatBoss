@@ -15,6 +15,7 @@ import '../../../core/theme/mornye_theme.dart';
 import '../../shared/media_card.dart';
 import '../../shared/track_menu.dart';
 import '../home_controller.dart';
+import '../widgets/home_order.dart';
 import '../widgets/home_header.dart';
 import '../widgets/home_sections.dart';
 import '../widgets/home_playlists.dart';
@@ -157,14 +158,17 @@ class MornyeHomeView extends StatelessWidget {
                         isDark: isDark,
                       ),
 
-                      const HomePlaylistsSection(),
+                      const HomeBlockSlot(block: HomeBlock.playlists, child: HomePlaylistsSection()),
                       if (controller.sourceEnabled) ...[
                         if (loggedOut) ...[
                           const SizedBox(height: 28),
-                          _MornyeBareShelf(
-                            title: controller.charts.title,
-                            shelf: controller.charts,
-                            isDark: isDark,
+                          HomeBlockSlot(
+                            block: HomeBlock.charts,
+                            child: _MornyeBareShelf(
+                              title: controller.charts.title,
+                              shelf: controller.charts,
+                              isDark: isDark,
+                            ),
                           ),
                         ],
                         _MornyeMixesShelf(
@@ -182,8 +186,11 @@ class MornyeHomeView extends StatelessWidget {
                         if (controller.fans case final fans?
                             when !fans.isEmpty) ...[
                           const SizedBox(height: 28),
-                          FansSection(
-                              shelf: fans, artist: controller.fansArtist),
+                          HomeBlockSlot(
+                              block: HomeBlock.related,
+                              child: FansSection(
+                                  shelf: fans,
+                                  artist: controller.fansArtist)),
                         ],
                       ],
                       if (recent.isNotEmpty) ...[
@@ -216,7 +223,7 @@ class MornyeHomeView extends StatelessWidget {
                         ),
                       ],
                       const SizedBox(height: 28),
-                      AddonCatalogSection(controller: controller),
+                      HomeBlockSlot(block: HomeBlock.catalog, child: AddonCatalogSection(controller: controller)),
                       if (controller.sourceEnabled && !loggedOut) ...[
                         const SizedBox(height: 28),
                         _MornyeBareShelf(
@@ -226,8 +233,8 @@ class MornyeHomeView extends StatelessWidget {
                         ),
                       ],
                       const SizedBox(height: 28),
-                      TagSections(controller: controller),
-                      const HomeOfflineSection(),
+                      HomeBlockSlot(block: HomeBlock.tags, child: TagSections(controller: controller)),
+                      const HomeBlockSlot(block: HomeBlock.downloads, child: HomeOfflineSection()),
                     ]),
                   ),
                 ),

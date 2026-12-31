@@ -13,6 +13,7 @@ import '../../../core/theme/aurora_icons.dart';
 import '../../shared/media_card.dart';
 import '../../shared/track_menu.dart';
 import '../home_controller.dart';
+import '../widgets/home_order.dart';
 import '../widgets/home_header.dart';
 import '../widgets/home_sections.dart';
 import '../widgets/home_playlists.dart';
@@ -175,14 +176,17 @@ class AuroraHomeView extends StatelessWidget {
                       const SizedBox(height: 26),
                       _AuroraQuickPicks(controller: controller, recent: recent),
 
-                      const HomePlaylistsSection(),
+                      const HomeBlockSlot(block: HomeBlock.playlists, child: HomePlaylistsSection()),
                       if (controller.sourceEnabled) ...[
                         if (loggedOut) ...[
                           const SizedBox(height: 26),
-                          _AuroraShelfRow(
-                            icon: Broken.chart_2,
-                            title: controller.charts.title,
-                            shelf: controller.charts,
+                          HomeBlockSlot(
+                            block: HomeBlock.charts,
+                            child: _AuroraShelfRow(
+                              icon: Broken.chart_2,
+                              title: controller.charts.title,
+                              shelf: controller.charts,
+                            ),
                           ),
                         ],
                         _AuroraMixesRow(controller: controller),
@@ -197,23 +201,29 @@ class AuroraHomeView extends StatelessWidget {
                         if (controller.fans case final fans?
                             when !fans.isEmpty) ...[
                           const SizedBox(height: 26),
-                          FansSection(
-                              shelf: fans, artist: controller.fansArtist),
+                          HomeBlockSlot(
+                              block: HomeBlock.related,
+                              child: FansSection(
+                                  shelf: fans,
+                                  artist: controller.fansArtist)),
                         ],
                       ],
                       const SizedBox(height: 26),
-                      AddonCatalogSection(controller: controller),
+                      HomeBlockSlot(block: HomeBlock.catalog, child: AddonCatalogSection(controller: controller)),
                       if (controller.sourceEnabled && !loggedOut) ...[
                         const SizedBox(height: 26),
-                        _AuroraShelfRow(
-                          icon: Broken.chart_2,
-                          title: controller.charts.title,
-                          shelf: controller.charts,
+                        HomeBlockSlot(
+                          block: HomeBlock.charts,
+                          child: _AuroraShelfRow(
+                            icon: Broken.chart_2,
+                            title: controller.charts.title,
+                            shelf: controller.charts,
+                          ),
                         ),
                       ],
                       const SizedBox(height: 26),
-                      TagSections(controller: controller),
-                      const HomeOfflineSection(),
+                      HomeBlockSlot(block: HomeBlock.tags, child: TagSections(controller: controller)),
+                      const HomeBlockSlot(block: HomeBlock.downloads, child: HomeOfflineSection()),
                     ]),
                   ),
                 ),

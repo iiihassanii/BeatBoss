@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import '../widgets/home_order.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:silky_scroll/silky_scroll.dart';
@@ -257,32 +258,32 @@ class LiquidHomeView extends StatelessWidget {
                             ],
 
                             const SizedBox(height: 22),
-                            QuickPicksSection(controller: c, recent: recent),
-                            const HomePlaylistsSection(),
+                            HomeBlockSlot(block: HomeBlock.picks, child: QuickPicksSection(controller: c, recent: recent)),
+                            const HomeBlockSlot(block: HomeBlock.playlists, child: HomePlaylistsSection()),
                             if (c.sourceEnabled) ...[
                               _liquidGap,
                               if (loggedOut) ...[
-                                ChartsSection(controller: c),
+                                HomeBlockSlot(block: HomeBlock.charts, child: ChartsSection(controller: c)),
                                 _liquidGap,
                               ],
-                              MadeForYouSection(controller: c),
+                              HomeBlockSlot(block: HomeBlock.mixes, child: MadeForYouSection(controller: c)),
                               _liquidGap,
                               for (final shelf in c.because) ...[
-                                TrackShelfSection(shelf: shelf, loading: false),
+                                HomeBlockSlot(block: HomeBlock.related, child: TrackShelfSection(shelf: shelf, loading: false)),
                                 _liquidGap,
                               ],
                               if (c.fans case final fans?
                                   when !fans.isEmpty) ...[
-                                FansSection(shelf: fans, artist: c.fansArtist),
+                                HomeBlockSlot(block: HomeBlock.related, child: FansSection(shelf: fans, artist: c.fansArtist)),
                                 _liquidGap,
                               ],
                             ],
-                            RecentlyPlayedSection(recent: recent),
+                            HomeBlockSlot(block: HomeBlock.recent, child: RecentlyPlayedSection(recent: recent)),
                             if (recent.isNotEmpty) _liquidGap,
-                            AddonCatalogSection(controller: c),
+                            HomeBlockSlot(block: HomeBlock.catalog, child: AddonCatalogSection(controller: c)),
                             if (c.sourceEnabled && !loggedOut)
-                              ChartsSection(controller: c),
-                            TagSections(controller: c),
+                              HomeBlockSlot(block: HomeBlock.charts, child: ChartsSection(controller: c)),
+                            HomeBlockSlot(block: HomeBlock.tags, child: TagSections(controller: c)),
 
                             if (!c.hasAnyContent &&
                                 recent.isEmpty &&
@@ -307,7 +308,7 @@ class LiquidHomeView extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                            const HomeOfflineSection(),
+                            const HomeBlockSlot(block: HomeBlock.downloads, child: HomeOfflineSection()),
                           ]),
                         ),
                       ),
