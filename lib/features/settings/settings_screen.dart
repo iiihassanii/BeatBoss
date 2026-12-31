@@ -958,10 +958,10 @@ class _SettingsNavRow extends StatelessWidget {
               ),
               if (subtitle.isNotEmpty)
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 140),
+                  constraints: const BoxConstraints(maxWidth: 165),
                   child: Text(
                     subtitle,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.end,
                     style: TextStyle(
@@ -1009,10 +1009,10 @@ class _SettingsNavRow extends StatelessWidget {
           children: [
             if (subtitle.isNotEmpty)
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 140),
+                constraints: const BoxConstraints(maxWidth: 165),
                 child: Text(
                   subtitle,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.end,
                   style: TextStyle(
@@ -1059,10 +1059,10 @@ class _SettingsNavRow extends StatelessWidget {
               ),
               if (subtitle.isNotEmpty)
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 140),
+                  constraints: const BoxConstraints(maxWidth: 165),
                   child: Text(
                     subtitle,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.end,
                     style: TextStyle(
@@ -1111,10 +1111,10 @@ class _SettingsNavRow extends StatelessWidget {
         children: [
           if (subtitle.isNotEmpty)
             ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 140),
+              constraints: const BoxConstraints(maxWidth: 165),
               child: Text(
                 subtitle,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.end,
                 style: TextStyle(

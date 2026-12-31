@@ -133,6 +133,7 @@ class SettingsRow extends StatelessWidget {
             const SizedBox(width: 12),
           ],
           Expanded(
+            flex: 3,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -152,9 +153,10 @@ class SettingsRow extends StatelessWidget {
           if (value != null && value!.isNotEmpty) ...[
             const SizedBox(width: 10),
             Flexible(
+              flex: 2,
               child: Text(
                 value!,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.end,
                 style: TextStyle(fontSize: 14, color: muted),
