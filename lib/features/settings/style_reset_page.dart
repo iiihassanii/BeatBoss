@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/services/settings_service.dart';
 import 'appearance_gallery.dart';
+import 'widgets/settings_kit.dart';
 
 class StyleResetPage extends StatefulWidget {
   const StyleResetPage({super.key});
@@ -59,23 +60,44 @@ class _StyleResetPageState extends State<StyleResetPage> {
         Text(name, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 12),
         Text(detail),
-        const SizedBox(height: 16),
-        for (final item in [
-          ('home', ar ? 'الرئيسية والتنقل' : 'Home & navigation'),
-          ('library', ar ? 'المكتبة والبحث وطابور التشغيل' : 'Library, search & queue'),
-          ('player', ar ? 'المشغّل وأزرار التحكم' : 'Player & controls'),
-          ('lyrics', ar ? 'عرض الكلمات' : 'Lyrics display'),
-          ('motion', ar ? 'سرعة الحركة وقوة الاهتزاز' : 'Motion speed & haptic strength'),
-          ('all', ar ? 'كل تخصيصات هذا الثيم' : 'All appearance settings for this theme'),
-        ]) ...[
-          if (item.$1 == 'all') const Divider(height: 32),
-          ListTile(
-            title: Text(item.$2),
-            trailing: const Icon(Icons.restore_rounded),
-            enabled: !busy,
-            onTap: () => confirm(item.$1, item.$2),
+        const SizedBox(height: 18),
+        SettingsSectionHeader(ar ? 'الأقسام' : 'Sections'),
+        SettingsGroupCard(children: [
+          for (final item in [
+            ('home', ar ? 'الرئيسية والتنقل' : 'Home & navigation', Icons.home_outlined),
+            ('library', ar ? 'المكتبة والبحث وطابور التشغيل' : 'Library, search & queue',
+                Icons.library_music_outlined),
+            ('player', ar ? 'المشغّل وأزرار التحكم' : 'Player & controls',
+                Icons.play_circle_outline),
+            ('lyrics', ar ? 'عرض الكلمات' : 'Lyrics display', Icons.lyrics_outlined),
+            ('motion', ar ? 'سرعة الحركة وقوة الاهتزاز' : 'Motion speed & haptic strength',
+                Icons.motion_photos_on_outlined),
+          ])
+            SettingsRow(
+              key: ValueKey('reset-${item.$1}'),
+              icon: item.$3,
+              label: item.$2,
+              trailing: const Icon(Icons.restore_rounded, size: 20),
+              onTap: busy ? null : () => confirm(item.$1, item.$2),
+            ),
+        ]),
+        const SizedBox(height: 18),
+        SettingsSectionHeader(ar ? 'هذا الثيم بالكامل' : 'This whole theme'),
+        SettingsGroupCard(children: [
+          SettingsRow(
+            key: const ValueKey('reset-all'),
+            icon: Icons.restart_alt_rounded,
+            label: ar
+                ? 'كل تخصيصات هذا الثيم'
+                : 'All appearance settings for this theme',
+            subtitle: ar
+                ? 'يبقى كل ثيم آخر كما هو.'
+                : 'Every other theme stays as it is.',
+            trailing: const Icon(Icons.restore_rounded, size: 20),
+            onTap: busy ? null : () => confirm('all', ar ? 'كل تخصيصات هذا الثيم'
+                : 'All appearance settings for this theme'),
           ),
-        ],
+        ]),
       ])),
     );
   }

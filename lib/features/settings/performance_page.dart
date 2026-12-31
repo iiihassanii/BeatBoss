@@ -4,6 +4,8 @@ import 'dart:ui' show FramePhase, FrameTiming;
 
 import 'package:flutter/material.dart';
 
+import 'widgets/settings_kit.dart';
+
 /// Local, opt-in diagnostics. No media, request or cache keys are collected.
 class PerformancePage extends StatefulWidget {
   const PerformancePage({super.key});
@@ -100,40 +102,27 @@ class _PerformancePageState extends State<PerformancePage>
       return '${(sorted[index] / 1000).toStringAsFixed(2)} $unit';
     }
 
-    Widget metric(String label, String value) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      child: MergeSemantics(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(flex: 3, child: Text(label)),
-            const SizedBox(width: 12),
-            Flexible(
-              flex: 2,
-              child: Text(value, textAlign: TextAlign.end,
-                  style: theme.textTheme.titleSmall),
-            ),
-          ],
-        ),
-      ),
-    );
+    Widget metric(String label, String value) => MergeSemantics(
+          child: SettingsRow(
+            label: label,
+            value: value,
+            stretchValue: true,
+          ),
+        );
 
-    Widget section(String label, List<Widget> rows) => Card(
-      margin: const EdgeInsets.only(top: 16),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(label, style: theme.textTheme.titleMedium),
-            ),
-            const SizedBox(height: 6),
-            ...rows,
-          ],
+    // The kit's grouped card, so the monitor reads like the rest of Settings.
+    // Metrics keep their note underneath the card rather than inside it.
+    Widget section(String label, List<Widget> rows, String note) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 18),
+        SettingsSectionHeader(label),
+        SettingsGroupCard(children: rows),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+          child: Text(note, style: theme.textTheme.bodySmall),
         ),
-      ),
+      ],
     );
 
     return Scaffold(
@@ -188,11 +177,10 @@ class _PerformancePageState extends State<PerformancePage>
                   percentile(raster, 50)),
               metric(ar ? 'الرسم · المئين ٩٥' : 'Raster · p95',
                   percentile(raster, 95)),
-              Text(ar
-                  ? 'المئين ٩٥ هو الزمن الذي لم تتجاوزه ٩٥٪ من العينات.'
-                  : '95% of samples took no longer than the p95 value.',
-                  style: theme.textTheme.bodySmall),
-            ]),
+            ],
+                ar
+                    ? 'المئين ٩٥ هو الزمن الذي لم تتجاوزه ٩٥٪ من العينات.'
+                    : '95% of samples took no longer than the p95 value.'),
             section(ar ? 'ذاكرة صور Flutter' : 'Flutter image cache', [
               metric(ar ? 'الصور المحفوظة' : 'Cached images',
                   '${_cache.count} / ${_cache.limit}'),
@@ -200,11 +188,10 @@ class _PerformancePageState extends State<PerformancePage>
                   '${_cache.usedMiB} / ${_cache.limitMiB} MiB'),
               metric(ar ? 'الصور النشطة' : 'Live images', '${_cache.live}'),
               metric(ar ? 'قيد التحميل' : 'Pending images', '${_cache.pending}'),
-              Text(ar
-                  ? 'هذه الأرقام تخص ذاكرة الصور فقط، وقد تتداخل الفئات.'
-                  : 'Only image cache usage is shown. Counts may overlap.',
-                  style: theme.textTheme.bodySmall),
-            ]),
+            ],
+                ar
+                    ? 'هذه الأرقام تخص ذاكرة الصور فقط، وقد تتداخل الفئات.'
+                    : 'Only image cache usage is shown. Counts may overlap.'),
           ],
         ),
       ),

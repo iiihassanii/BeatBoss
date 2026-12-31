@@ -29,6 +29,8 @@ import 'package:beatboss/features/player/styles/design_player.dart';
 import 'package:beatboss/features/settings/lyrics_appearance_page.dart';
 import 'package:beatboss/features/settings/motion_page.dart';
 import 'package:beatboss/features/settings/settings_screen.dart';
+import 'package:beatboss/features/settings/performance_page.dart';
+import 'package:beatboss/features/settings/style_reset_page.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
@@ -367,6 +369,12 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await phone(tester, const MotionPage(themeName: 'AMOLED Black'));
     await capture(tester, 'page-motion-amoled');
+    await tester.pumpWidget(const SizedBox());
+    await phone(tester, const StyleResetPage());
+    await capture(tester, 'page-reset-amoled');
+    await tester.pumpWidget(const SizedBox());
+    await phone(tester, const PerformancePage());
+    await capture(tester, 'page-performance-amoled');
   });
 
   for (final (style, name) in identities) {

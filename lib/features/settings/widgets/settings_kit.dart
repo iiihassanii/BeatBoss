@@ -110,6 +110,7 @@ class SettingsRow extends StatelessWidget {
     this.onTap,
     this.trailing,
     this.subtitle,
+    this.stretchValue = false,
   });
 
   final String label;
@@ -119,6 +120,11 @@ class SettingsRow extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget? trailing;
   final String? subtitle;
+
+  /// Keeps the value on the row's trailing edge even when it is short. A row
+  /// with a chevron reads fine without it, because the chevron anchors the
+  /// edge; a plain label/value row does not.
+  final bool stretchValue;
 
   @override
   Widget build(BuildContext context) {
@@ -152,16 +158,28 @@ class SettingsRow extends StatelessWidget {
           ),
           if (value != null && value!.isNotEmpty) ...[
             const SizedBox(width: 10),
-            Flexible(
-              flex: 2,
-              child: Text(
-                value!,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.end,
-                style: TextStyle(fontSize: 14, color: muted),
+            if (stretchValue)
+              Expanded(
+                flex: 2,
+                child: Text(
+                  value!,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: TextStyle(fontSize: 14, color: muted),
+                ),
+              )
+            else
+              Flexible(
+                flex: 2,
+                child: Text(
+                  value!,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: TextStyle(fontSize: 14, color: muted),
+                ),
               ),
-            ),
           ],
           if (trailing != null) ...[
             const SizedBox(width: 10),
