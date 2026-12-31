@@ -1607,6 +1607,54 @@ class SettingsService extends ChangeNotifier {
   }
 
 
+  // Rule IDs are global library preferences, independent of the current theme.
+  // Store descriptions only. The view resolves current track membership.
+  static const _smartRulesKey = 'smart_playlist_rules_v1';
+
+  Map<String, List<String>> get smartPlaylistRules {
+    final raw = _initialized ? _box.get(_smartRulesKey) : null;
+    final result = <String, List<String>>{};
+    if (raw is Map) {
+      for (final entry in raw.entries) {
+        final name = entry.key;
+        final values = entry.value;
+        if (name is String && name.trim().isNotEmpty && values is List &&
+            values.every((v) => v is String)) {
+          result[name] = List<String>.from(values);
+        }
+      }
+    }
+    return result;
+  }
+
+  Future<bool> changeSmartPlaylist({
+    required String? original,
+    required String? name,
+    required List<String> rules,
+  }) async {
+    if (!_initialized || (original == null && name == null)) return false;
+    final raw = _box.get(_smartRulesKey);
+    if (raw != null && raw is! Map) return false;
+    final next = <dynamic, dynamic>{if (raw is Map) ...raw};
+    // Reject stale edits from an open sheet, including deletes.
+    if (original != null) {
+      final prior = next[original];
+      if (prior is! List || !listEquals<dynamic>(prior, rules)) return false;
+      next.remove(original);
+    }
+    if (name != null) {
+      final key = name.trim();
+      if (key.isEmpty || rules.isEmpty ||
+          next.keys.whereType<String>().any((v) =>
+              v.trim().toLowerCase() == key.toLowerCase())) return false;
+      next[key] = List<String>.of(rules);
+    }
+    await _box.put(_smartRulesKey, next);
+    notifyListeners();
+    return true;
+  }
+
+
   bool get privateListening =>
       _initialized && _box.get('private_listening_v1') == true;
 

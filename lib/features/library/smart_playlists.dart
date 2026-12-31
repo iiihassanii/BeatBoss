@@ -81,6 +81,158 @@ class _RulesView extends StatefulWidget {
 class _RulesViewState extends State<_RulesView> {
   final _rules = <_Rule>{_Rule.liked};
 
+  bool _writing = false;
+
+  Future<void> _change({
+    String? original,
+    required List<String> rules,
+    bool remove = false,
+  }) async {
+    if (_writing) return;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final settings = context.read<SettingsService>();
+    final current = settings.smartPlaylistRules;
+    var draft = original ?? '';
+    final action = remove ? (ar ? 'حذف' : 'Delete')
+        : original != null ? (ar ? 'إعادة تسمية' : 'Rename')
+        : (ar ? 'حفظ' : 'Save');
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, refresh) {
+        final duplicate = current.keys.any((name) => name != original &&
+            name.trim().toLowerCase() == draft.trim().toLowerCase());
+        return AlertDialog(
+          scrollable: true,
+          title: Text(ar ? 'قائمة ذكية' : 'Smart playlist'),
+          content: remove
+              ? Text(ar ? 'حذف «$original»؟ ستبقى كل الأغاني في مكتبتك.'
+                  : 'Delete “$original”? All songs stay in your library.')
+              : TextFormField(
+                  initialValue: original ?? '',
+                  autofocus: true,
+                  maxLength: 60,
+                  decoration: InputDecoration(
+                    labelText: ar ? 'اسم القائمة' : 'Playlist name',
+                    errorText: duplicate
+                        ? (ar ? 'الاسم مستخدم بالفعل' : 'Name already in use')
+                        : null,
+                  ),
+                  onChanged: (value) => refresh(() => draft = value),
+                ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+            ),
+            FilledButton(
+              onPressed: !remove && (duplicate || draft.trim().isEmpty ||
+                  draft.trim() == original)
+                  ? null : () => Navigator.pop(ctx, true),
+              child: Text(action),
+            ),
+          ],
+        );
+      }),
+    );
+    if (accepted != true || !mounted || _writing) return;
+    setState(() => _writing = true);
+    bool ok;
+    try {
+      ok = await settings.changeSmartPlaylist(
+        original: original,
+        name: remove ? null : draft.trim(),
+        rules: rules,
+      );
+    } catch (_) {
+      ok = false;
+    }
+    if (!mounted) return;
+    setState(() => _writing = false);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(ok
+          ? (remove ? (ar ? 'تم حذف القائمة' : 'Playlist deleted')
+              : (ar ? 'تم حفظ القائمة' : 'Playlist saved'))
+          : (ar ? 'تعذّر حفظ التغييرات' : 'Could not save changes')),
+    ));
+  }
+
+  Widget _savedLists(bool ar) {
+    final saved = context.watch<SettingsService>().smartPlaylistRules;
+    final supported = {
+      for (final r in _Rule.values)
+        if (!kIsWeb || r != _Rule.offline) r.name: r,
+    };
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(spacing: 8, children: [
+        TextButton.icon(
+          onPressed: _writing || _rules.isEmpty ? null : () => _change(
+            rules: _rules.map((r) => r.name).toList(),
+          ),
+          icon: const Icon(Icons.playlist_add_rounded),
+          label: Text(ar ? 'حفظ الشروط باسم' : 'Save rules as'),
+        ),
+        if (saved.isNotEmpty)
+          TextButton.icon(
+            icon: const Icon(Icons.library_music_outlined),
+            label: Text(ar ? 'القوائم المحفوظة (${saved.length})'
+                : 'Saved lists (${saved.length})'),
+            onPressed: _writing ? null : () async {
+              final choice = await showModalBottomSheet<(String, String)>(
+                context: context,
+                useSafeArea: true,
+                isScrollControlled: true,
+                builder: (ctx) => FractionallySizedBox(
+                  heightFactor: .72,
+                  child: SafeArea(child: ListView(children: [
+                    ListTile(
+                      title: Text(ar ? 'القوائم الذكية المحفوظة' : 'Saved smart playlists'),
+                      trailing: const CloseButton(),
+                    ),
+                    for (final entry in saved.entries)
+                      Builder(builder: (context) {
+                        final enabled = entry.value.isNotEmpty &&
+                            entry.value.every(supported.containsKey);
+                        return ListTile(
+                          title: Text(entry.key),
+                          subtitle: Text(enabled ? entry.value.map((id) =>
+                              ar ? supported[id]!.ar : supported[id]!.en).join(' · ')
+                              : ar ? 'شروط غير متاحة على هذا الجهاز'
+                                  : 'Rules unavailable on this device'),
+                          onTap: enabled
+                              ? () => Navigator.pop(ctx, ('load', entry.key))
+                              : null,
+                          trailing: PopupMenuButton<String>(
+                            onSelected: (action) => Navigator.pop(ctx, (action, entry.key)),
+                            itemBuilder: (_) => [
+                              PopupMenuItem(value: 'rename',
+                                  child: Text(ar ? 'إعادة تسمية' : 'Rename')),
+                              PopupMenuItem(value: 'delete',
+                                  child: Text(ar ? 'حذف' : 'Delete')),
+                            ],
+                          ),
+                        );
+                      }),
+                  ])),
+                ),
+              );
+              if (choice == null || !mounted) return;
+              final (action, name) = choice;
+              final ids = saved[name]!;
+              if (action == 'load') {
+                setState(() {
+                  _rules
+                    ..clear()
+                    ..addAll(ids.map((id) => supported[id]!));
+                });
+              } else {
+                await _change(original: name, rules: ids, remove: action == 'delete');
+              }
+            },
+          ),
+      ]),
+    ]);
+  }
+
   void _toggle(_Rule rule, bool enabled) {
     setState(() {
       if (!enabled) {
@@ -131,9 +283,10 @@ class _RulesViewState extends State<_RulesView> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(ar
-                ? 'تتحدث النتائج مع مكتبتك. اختر شرطاً أو أكثر لتطبيقها معاً خلال هذه الجلسة.'
-                : 'Updates with your library. Combine rules for this session. Songs must match every selected rule.'),
+                ? 'تتحدث النتائج مع مكتبتك. اختر شروطاً لتطبيقها معاً واحفظها باسم.'
+                : 'Updates with your library. Songs must match every selected rule. Save a combination to use it again.'),
             const SizedBox(height: 12),
+            _savedLists(ar),
             Wrap(spacing: 8, children: [
               for (final rule in _Rule.values)
                 if (!kIsWeb || rule != _Rule.offline)
