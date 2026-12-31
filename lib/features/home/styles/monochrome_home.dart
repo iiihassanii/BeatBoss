@@ -74,53 +74,67 @@ class MonochromeHomeView extends StatelessWidget {
                       ),
                       const SizedBox(height: 14),
                       const _MonoNowStrip(),
-                      if (picks.isNotEmpty) ...[
-                        const _MonoRule(),
-                        _MonoSectionLabel(
-                          isDark: isDark,
-                          label: s.quickPicks,
-                          detail: picks.length.toString().padLeft(2, '0'),
-                        ),
-                        for (var i = 0; i < picks.length; i++) ...[
-                          _MonoPickRow(
-                            isDark: isDark,
-                            entry: picks[i],
-                            ordinal: i + 1,
-                            onTap: () => _playPick(context, picks, picks[i], source),
-                          ),
-                          if (i != picks.length - 1) const _MonoRule(),
-                        ],
-                        _monoGap,
-                      ],
-                      const HomeBlockSlot(block: HomeBlock.playlists, child: HomePlaylistsSection()),
-                      if (c.sourceEnabled) ...[
-                        _monoGap,
-                        HomeBlockSlot(block: HomeBlock.mixes, child: MadeForYouSection(controller: c)),
-                        for (final shelf in c.because) ...[
-                          _monoGap,
-                          HomeBlockSlot(block: HomeBlock.related, child: TrackShelfSection(shelf: shelf, loading: false)),
-                        ],
-                        if (c.fans case final fans? when !fans.isEmpty) ...[
-                          _monoGap,
-                          HomeBlockSlot(block: HomeBlock.related, child: FansSection(shelf: fans, artist: c.fansArtist)),
-                        ],
-                        if (loggedOut) ...[
-                          _monoGap,
-                          HomeBlockSlot(block: HomeBlock.charts, child: ChartsSection(controller: c)),
-                        ],
-                      ],
-                      if (recent.isNotEmpty) ...[
-                        _monoGap,
-                        HomeBlockSlot(block: HomeBlock.recent, child: RecentlyPlayedSection(recent: recent)),
-                      ],
-                      _monoGap,
-                      HomeBlockSlot(block: HomeBlock.catalog, child: AddonCatalogSection(controller: c)),
-                      if (c.sourceEnabled && !loggedOut)
-                        HomeBlockSlot(block: HomeBlock.charts, child: ChartsSection(controller: c)),
-                      HomeBlockSlot(block: HomeBlock.tags, child: TagSections(controller: c)),
+                      HomeOrderedSections(
+                        spacing: 18,
+                        sections: {
+                          if (picks.isNotEmpty)
+                            HomeBlock.picks: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const _MonoRule(),
+                                _MonoSectionLabel(
+                                  isDark: isDark,
+                                  label: s.quickPicks,
+                                  detail:
+                                      picks.length.toString().padLeft(2, '0'),
+                                ),
+                                for (var i = 0; i < picks.length; i++) ...[
+                                  _MonoPickRow(
+                                    isDark: isDark,
+                                    entry: picks[i],
+                                    ordinal: i + 1,
+                                    onTap: () => _playPick(
+                                        context, picks, picks[i], source),
+                                  ),
+                                  if (i != picks.length - 1)
+                                    const _MonoRule(),
+                                ],
+                              ],
+                            ),
+                          HomeBlock.playlists: const HomePlaylistsSection(),
+                          if (c.sourceEnabled)
+                            HomeBlock.mixes: MadeForYouSection(controller: c),
+                          if (c.sourceEnabled)
+                            HomeBlock.related: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (var i = 0; i < c.because.length; i++) ...[
+                                  if (i > 0) _monoGap,
+                                  TrackShelfSection(
+                                      shelf: c.because[i], loading: false),
+                                ],
+                                if (c.fans case final fans?
+                                    when !fans.isEmpty) ...[
+                                  if (c.because.isNotEmpty) _monoGap,
+                                  FansSection(
+                                      shelf: fans, artist: c.fansArtist),
+                                ],
+                              ],
+                            ),
+                          if (c.sourceEnabled)
+                            HomeBlock.charts: ChartsSection(controller: c),
+                          if (recent.isNotEmpty)
+                            HomeBlock.recent:
+                                RecentlyPlayedSection(recent: recent),
+                          HomeBlock.catalog: AddonCatalogSection(controller: c),
+                          HomeBlock.tags: TagSections(controller: c),
+                          HomeBlock.downloads: const HomeOfflineSection(),
+                        },
+                      ),
                       if (!c.hasAnyContent && recent.isEmpty && !c.loading)
                         const _MonoEmptyState(),
-                      const HomeBlockSlot(block: HomeBlock.downloads, child: HomeOfflineSection()),
                     ]),
                   ),
                 ),

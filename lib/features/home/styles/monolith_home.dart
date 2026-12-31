@@ -106,31 +106,41 @@ class MonolithHomeView extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 22),
-                      HomeBlockSlot(block: HomeBlock.picks, child: QuickPicksSection(controller: c, recent: recent)),
-                      const HomeBlockSlot(block: HomeBlock.playlists, child: HomePlaylistsSection()),
-                      if (c.sourceEnabled) ...[
-                        _monolithGap,
-                        if (loggedOut) ...[
-                          HomeBlockSlot(block: HomeBlock.charts, child: ChartsSection(controller: c)),
-                          _monolithGap,
-                        ],
-                        HomeBlockSlot(block: HomeBlock.mixes, child: MadeForYouSection(controller: c)),
-                        _monolithGap,
-                        for (final shelf in c.because) ...[
-                          HomeBlockSlot(block: HomeBlock.related, child: TrackShelfSection(shelf: shelf, loading: false)),
-                          _monolithGap,
-                        ],
-                        if (c.fans case final fans? when !fans.isEmpty) ...[
-                          HomeBlockSlot(block: HomeBlock.related, child: FansSection(shelf: fans, artist: c.fansArtist)),
-                          _monolithGap,
-                        ],
-                      ],
-                      HomeBlockSlot(block: HomeBlock.recent, child: RecentlyPlayedSection(recent: recent)),
-                      if (recent.isNotEmpty) _monolithGap,
-                      HomeBlockSlot(block: HomeBlock.catalog, child: AddonCatalogSection(controller: c)),
-                      if (c.sourceEnabled && !loggedOut)
-                        HomeBlockSlot(block: HomeBlock.charts, child: ChartsSection(controller: c)),
-                      HomeBlockSlot(block: HomeBlock.tags, child: TagSections(controller: c)),
+                      HomeOrderedSections(
+                        spacing: 26,
+                        sections: {
+                          HomeBlock.picks: QuickPicksSection(
+                              controller: c, recent: recent),
+                          HomeBlock.playlists: const HomePlaylistsSection(),
+                          if (c.sourceEnabled)
+                            HomeBlock.charts: ChartsSection(controller: c),
+                          if (c.sourceEnabled)
+                            HomeBlock.mixes: MadeForYouSection(controller: c),
+                          if (c.sourceEnabled)
+                            HomeBlock.related: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (var i = 0; i < c.because.length; i++) ...[
+                                  if (i > 0) _monolithGap,
+                                  TrackShelfSection(
+                                      shelf: c.because[i], loading: false),
+                                ],
+                                if (c.fans case final fans?
+                                    when !fans.isEmpty) ...[
+                                  if (c.because.isNotEmpty) _monolithGap,
+                                  FansSection(
+                                      shelf: fans, artist: c.fansArtist),
+                                ],
+                              ],
+                            ),
+                          HomeBlock.recent:
+                              RecentlyPlayedSection(recent: recent),
+                          HomeBlock.catalog: AddonCatalogSection(controller: c),
+                          HomeBlock.tags: TagSections(controller: c),
+                          HomeBlock.downloads: const HomeOfflineSection(),
+                        },
+                      ),
                       if (!c.hasAnyContent && recent.isEmpty && !c.loading)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 60),
@@ -157,7 +167,6 @@ class MonolithHomeView extends StatelessWidget {
                             ),
                           ),
                         ),
-                      const HomeBlockSlot(block: HomeBlock.downloads, child: HomeOfflineSection()),
                     ]),
                   ),
                 ),

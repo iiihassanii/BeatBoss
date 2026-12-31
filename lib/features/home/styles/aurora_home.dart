@@ -173,57 +173,51 @@ class AuroraHomeView extends StatelessWidget {
                       ],
 
                       // Aurora Quick Picks (Tonal Pill Grid)
-                      const SizedBox(height: 26),
-                      _AuroraQuickPicks(controller: controller, recent: recent),
-
-                      const HomeBlockSlot(block: HomeBlock.playlists, child: HomePlaylistsSection()),
-                      if (controller.sourceEnabled) ...[
-                        if (loggedOut) ...[
-                          const SizedBox(height: 26),
-                          HomeBlockSlot(
-                            block: HomeBlock.charts,
-                            child: _AuroraShelfRow(
+                      HomeOrderedSections(
+                        spacing: 26,
+                        sections: {
+                          HomeBlock.picks:
+                              _AuroraQuickPicks(controller: controller, recent: recent),
+                          HomeBlock.playlists: const HomePlaylistsSection(),
+                          if (controller.sourceEnabled)
+                            HomeBlock.charts: _AuroraShelfRow(
                               icon: Broken.chart_2,
                               title: controller.charts.title,
                               shelf: controller.charts,
                             ),
-                          ),
-                        ],
-                        _AuroraMixesRow(controller: controller),
-                        for (final shelf in controller.because) ...[
-                          const SizedBox(height: 26),
-                          _AuroraShelfRow(
-                            icon: Broken.music_playlist,
-                            title: shelf.title,
-                            shelf: shelf,
-                          ),
-                        ],
-                        if (controller.fans case final fans?
-                            when !fans.isEmpty) ...[
-                          const SizedBox(height: 26),
-                          HomeBlockSlot(
-                              block: HomeBlock.related,
-                              child: FansSection(
-                                  shelf: fans,
-                                  artist: controller.fansArtist)),
-                        ],
-                      ],
-                      const SizedBox(height: 26),
-                      HomeBlockSlot(block: HomeBlock.catalog, child: AddonCatalogSection(controller: controller)),
-                      if (controller.sourceEnabled && !loggedOut) ...[
-                        const SizedBox(height: 26),
-                        HomeBlockSlot(
-                          block: HomeBlock.charts,
-                          child: _AuroraShelfRow(
-                            icon: Broken.chart_2,
-                            title: controller.charts.title,
-                            shelf: controller.charts,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 26),
-                      HomeBlockSlot(block: HomeBlock.tags, child: TagSections(controller: controller)),
-                      const HomeBlockSlot(block: HomeBlock.downloads, child: HomeOfflineSection()),
+                          if (controller.sourceEnabled)
+                            HomeBlock.mixes: _AuroraMixesRow(controller: controller),
+                          if (controller.sourceEnabled)
+                            HomeBlock.related: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (var i = 0;
+                                    i < controller.because.length;
+                                    i++) ...[
+                                  if (i > 0) const SizedBox(height: 26),
+                                  _AuroraShelfRow(
+                                    icon: Broken.music_playlist,
+                                    title: controller.because[i].title,
+                                    shelf: controller.because[i],
+                                  ),
+                                ],
+                                if (controller.fans case final fans?
+                                    when !fans.isEmpty) ...[
+                                  if (controller.because.isNotEmpty)
+                                    const SizedBox(height: 26),
+                                  FansSection(
+                                      shelf: fans,
+                                      artist: controller.fansArtist),
+                                ],
+                              ],
+                            ),
+                          HomeBlock.catalog:
+                              AddonCatalogSection(controller: controller),
+                          HomeBlock.tags: TagSections(controller: controller),
+                          HomeBlock.downloads: const HomeOfflineSection(),
+                        },
+                      ),
                     ]),
                   ),
                 ),
