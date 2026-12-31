@@ -24,6 +24,8 @@ import 'package:beatboss/core/theme/app_theme.dart';
 import 'package:beatboss/core/utils/hive/hive_provider.dart';
 import 'package:beatboss/features/home/home_screen.dart';
 import 'package:beatboss/features/player/player_bar.dart';
+import 'package:beatboss/core/models/player_design.dart';
+import 'package:beatboss/features/player/styles/design_player.dart';
 import 'package:beatboss/features/settings/lyrics_appearance_page.dart';
 import 'package:beatboss/features/settings/motion_page.dart';
 import 'package:beatboss/features/settings/settings_screen.dart';
@@ -155,7 +157,7 @@ class _Library extends LocalLibraryService {
   @override
   List<MusicLibrary> getLibraries() => [
         MusicLibrary(id: 'fixture', name: 'Road music', trackCount: 12),
-        MusicLibrary(id: 'fixture2', name: 'آخر الليل', trackCount: 8),
+        MusicLibrary(id: 'fixture2', name: 'Late night', trackCount: 8),
       ];
   @override
   bool isFavourite(String trackId) => liked.contains(trackId);
@@ -385,6 +387,28 @@ void main() {
       await phone(tester, const HomeScreen());
       await tester.pump(const Duration(milliseconds: 600));
       await capture(tester, 'home-$name');
+    });
+  }
+
+  // Now Playing as the shared design player, rendered directly rather than in
+  // its sheet: a modal route's animations never settle in a render harness.
+  for (final (style, name, design) in [
+    (AppUiStyle.amoledBlack, 'amoled', PlayerDesign.classicSquare),
+    (AppUiStyle.cyberpunk, 'cyberpunk', PlayerDesign.vinyl),
+    (AppUiStyle.soft3d, 'soft-3d', PlayerDesign.lyricsFocus),
+    (AppUiStyle.monochrome, 'monochrome', PlayerDesign.cassette),
+    (AppUiStyle.retroAnalog, 'retro', PlayerDesign.reflect),
+    (AppUiStyle.softTouch, 'soft-touch', PlayerDesign.visualizer),
+  ]) {
+    testWidgets('now playing $name', (tester) async {
+      await tester.runAsync(() async {
+        await settings.setUiStyle(style);
+        await settings.setPlayerDesign(design);
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+      });
+      await phone(tester,
+          const DesignNowPlaying(topInset: 0, bottomInset: 0));
+      await capture(tester, 'now-playing-$name');
     });
   }
 

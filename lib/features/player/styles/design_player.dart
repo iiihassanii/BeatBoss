@@ -54,7 +54,7 @@ void showDesignExpandedPlayer(BuildContext context) {
     backgroundColor: Colors.transparent,
     builder: (sheetContext) => PlayerSwipeDismissWrapper(
       onDismiss: () => Navigator.of(sheetContext).pop(),
-      child: _DesignNowPlaying(
+      child: DesignNowPlaying(
         topInset: viewPadding.top,
         bottomInset: viewPadding.bottom,
       ),
@@ -62,8 +62,11 @@ void showDesignExpandedPlayer(BuildContext context) {
   );
 }
 
-class _DesignNowPlaying extends StatelessWidget {
-  const _DesignNowPlaying({required this.topInset, required this.bottomInset});
+/// The shared portrait player on its own, so it can also be rendered
+/// outside the sheet it normally opens in.
+class DesignNowPlaying extends StatelessWidget {
+  const DesignNowPlaying(
+      {super.key, required this.topInset, required this.bottomInset});
 
   final double topInset;
   final double bottomInset;
@@ -121,14 +124,26 @@ class _DesignNowPlaying extends StatelessWidget {
       return circle
           ? Stack(alignment: Alignment.center, children: [
               box,
+              // The record label covers the artwork's centre so the disc reads
+              // as a record, with a small hole in the middle of it.
               Container(
-                width: side * .22,
-                height: side * .22,
+                width: side * .34,
+                height: side * .34,
                 decoration: BoxDecoration(
                   color: scheme.surface,
                   shape: BoxShape.circle,
                   border: Border.all(
                       color: scheme.onSurface.withValues(alpha: .12)),
+                ),
+                child: Center(
+                  child: Container(
+                    width: side * .05,
+                    height: side * .05,
+                    decoration: BoxDecoration(
+                      color: scheme.onSurface.withValues(alpha: .25),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
                 ),
               ),
             ])
@@ -183,17 +198,14 @@ class _DesignNowPlaying extends StatelessWidget {
             artwork(side, radius: 8),
             const SizedBox(height: 6),
             Opacity(
-              opacity: .28,
+              opacity: .22,
               child: Transform.flip(
                 flipY: true,
-                child: SizedBox(
-                  height: side * .22,
-                  child: ClipRect(
-                    child: OverflowBox(
-                      maxHeight: side,
-                      alignment: Alignment.topCenter,
-                      child: artwork(side, radius: 8),
-                    ),
+                child: ClipRect(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    heightFactor: .22,
+                    child: artwork(side, radius: 8),
                   ),
                 ),
               ),
