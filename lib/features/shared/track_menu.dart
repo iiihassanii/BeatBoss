@@ -131,6 +131,14 @@ Future<void> downloadTrackWithFeedback(
     // Resolution may finish after the user navigates away. Do not abandon a
     // requested download just because the row that started it is gone.
     if (downloads.isDownloaded(id) || downloads.isDownloading(id)) return;
+    // Bounded retries: after the last allowed attempt, say so instead of
+    // starting another one that will fail the same way.
+    if (!downloads.canStartTransfer(id)) {
+      if (context.mounted) {
+        AppToast.show(context, s.retryExhausted, isError: true);
+      }
+      return;
+    }
     if (context.mounted)
       AppToast.show(context, s.downloadingTrack(track.title));
     final saved = await downloads.downloadTrack(

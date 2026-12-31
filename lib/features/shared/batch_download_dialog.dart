@@ -5,6 +5,7 @@ import '../../core/l10n/app_strings.dart';
 import '../../core/models/models.dart';
 import '../../core/models/downloaded_playlist.dart';
 import '../../core/services/download_manager_service.dart';
+import '../../core/services/transfer_scheduler.dart';
 import '../../core/services/addon_service.dart';
 import '../../core/services/settings_service.dart';
 import '../../core/utils/platform_helper.dart';
@@ -206,6 +207,9 @@ class _BatchDownloadDialogState extends State<BatchDownloadDialog> {
                 track: resolved,
                 streamUrl: streamUrl,
                 streamHeaders: streamResult.headers,
+                // A collection the user started queues behind a track they
+                // asked for on its own.
+                priority: TransferPriority.batch,
               );
             } finally {
               _inFlight.remove(track.id);

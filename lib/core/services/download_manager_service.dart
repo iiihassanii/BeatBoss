@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'settings_service.dart';
 import 'stream_cache_service.dart';
+import 'transfer_scheduler.dart';
 import '../models/models.dart';
 import '../utils/platform_helper.dart'; // compile-time conditional
 
@@ -24,6 +25,12 @@ class DownloadManagerService extends ChangeNotifier {
       receiveTimeout: const Duration(seconds: 30),
     ),
   );
+
+  /// Transfers waiting for a slot, in priority order, at most two at a time.
+  final TransferScheduler transfers = TransferScheduler(maxConcurrent: 2);
+
+  /// How many times one track may be attempted before the app stops trying.
+  final TransferRetryBudget retryBudget = TransferRetryBudget();
 
   // Active downloads: trackId -> progress (0-100)
   final Map<String, double> _activeDownloads = {};
@@ -83,8 +90,35 @@ class DownloadManagerService extends ChangeNotifier {
     }
   }
 
+  /// Ids waiting for a transfer slot, in the order they will start.
+  List<String> get queuedDownloadIds => transfers.queuedIds;
+  int get queuedDownloadCount => transfers.queuedCount;
+  bool isQueuedDownload(String trackId) => transfers.isQueued(trackId);
+
+  /// Moves a waiting transfer to the front of its priority class. A transfer
+  /// that is already running is left alone: interrupting it is a cancel.
+  bool promoteDownload(String trackId) {
+    final moved = transfers.promote(trackId);
+    if (moved) notifyListeners();
+    return moved;
+  }
+
+  /// Attempts left for [trackId] before the app stops retrying it.
+  int retryRemaining(String trackId) => retryBudget.remaining(trackId);
+
+  /// True when a download or retry for [trackId] may still be started.
+  bool canStartTransfer(String trackId) =>
+      !isActiveTransfer(trackId) && retryBudget.canRetry(trackId);
+
+  /// True while [trackId] is queued or in flight.
+  bool isActiveTransfer(String trackId) =>
+      transfers.isActive(trackId) || _activeDownloads.containsKey(trackId);
+
   /// Cancels an active download by [trackId], if running.
   void cancelDownload(String trackId) {
+    // A transfer that has not started yet is dropped from the queue instead.
+    transfers.cancelQueued(trackId);
+    retryBudget.clear(trackId);
     final token = _cancelTokens.remove(trackId);
     if (token != null && !token.isCancelled) {
       token.cancel('Download cancelled by user');
@@ -167,17 +201,44 @@ class DownloadManagerService extends ChangeNotifier {
     Map<String, String>? streamHeaders,
     void Function(double progress)? onProgress,
     void Function(bool success, String? error)? onComplete,
+    TransferPriority priority = TransferPriority.foreground,
   }) async {
-    final saved = await _transferTrack(
-      track: track,
-      streamUrl: streamUrl,
-      streamHeaders: streamHeaders,
-      onProgress: onProgress,
-      onComplete: onComplete,
-    );
+    final trackId = track.id;
+    // The caller that actually ran the transfer owns onComplete. A second
+    // caller asking for the same track waits on the same transfer and gets its
+    // own callback once, so no progress dialog is left spinning.
+    var ranHere = false;
+    final bool saved;
+    try {
+      saved = await transfers.run<bool>(
+        id: trackId,
+        priority: priority,
+        task: () {
+          ranHere = true;
+          retryBudget.started(trackId);
+          return _transferTrack(
+            track: track,
+            streamUrl: streamUrl,
+            streamHeaders: streamHeaders,
+            onProgress: onProgress,
+            onComplete: onComplete,
+          );
+        },
+      );
+    } on StateError {
+      // Cancelled while it was still waiting for a slot.
+      if (!ranHere) onComplete?.call(false, 'Download cancelled');
+      return false;
+    }
+    if (saved) {
+      retryBudget.succeeded(trackId);
+    } else if (!ranHere) {
+      onComplete?.call(false, _lastErrors[trackId]);
+    }
     if (saved && individual && !kIsWeb) {
       await _settingsService.markIndividualDownload(track.id);
     }
+    if (transfers.queuedCount == 0 && _activeDownloads.isEmpty) notifyListeners();
     return saved;
   }
 

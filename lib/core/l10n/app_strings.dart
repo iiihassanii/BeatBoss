@@ -367,6 +367,7 @@ class AppStrings {
   String get downloadLabel => _t('downloadLabel');
   String get downloadedLabel => _t('downloadedLabel');
   String get downloadFailedLabel => _t('downloadFailedLabel');
+  String get retryExhausted => _t('retryExhausted');
   String get castLabel => _t('castLabel');
   String get castOutput => _t('castOutput');
   String get goToArtist => _t('goToArtist');
@@ -815,6 +816,7 @@ class AppStrings {
       'downloadLabel': 'Download',
       'downloadedLabel': 'Downloaded',
       'downloadFailedLabel': 'Download failed',
+      'retryExhausted': 'Download failed repeatedly. Try again later.',
       'castLabel': 'Cast',
       'castOutput': 'Cast / Output',
       'goToArtist': 'Go to Artist',
@@ -1213,6 +1215,7 @@ class AppStrings {
       'downloadLabel': 'Descargar',
       'downloadedLabel': 'Descargada',
       'downloadFailedLabel': 'Error de descarga',
+      'retryExhausted': 'La descarga falló varias veces. Inténtalo más tarde.',
       'castLabel': 'Enviar a dispositivo',
       'castOutput': 'Enviar / Salida de audio',
       'goToArtist': 'Ir al artista',
@@ -1611,6 +1614,7 @@ class AppStrings {
       'downloadLabel': 'ダウンロード',
       'downloadedLabel': 'ダウンロード済み',
       'downloadFailedLabel': 'ダウンロードに失敗しました',
+      'retryExhausted': 'ダウンロードに何度も失敗しました。後でもう一度お試しください。',
       'castLabel': 'デバイスにキャスト',
       'castOutput': '出力デバイス / キャスト',
       'goToArtist': 'アーティストページへ',
@@ -2009,6 +2013,7 @@ class AppStrings {
       'downloadLabel': 'Herunterladen',
       'downloadedLabel': 'Heruntergeladen',
       'downloadFailedLabel': 'Download fehlgeschlagen',
+      'retryExhausted': 'Download ist mehrfach fehlgeschlagen. Später erneut versuchen.',
       'castLabel': 'Auf Gerät wiedergeben',
       'castOutput': 'Wiedergabegerät / Cast',
       'goToArtist': 'Zum Künstler',
@@ -2407,6 +2412,7 @@ class AppStrings {
       'downloadLabel': 'Télécharger',
       'downloadedLabel': 'Téléchargé',
       'downloadFailedLabel': 'Échec du téléchargement',
+      'retryExhausted': 'Le téléchargement a échoué plusieurs fois. Réessayez plus tard.',
       'castLabel': 'Diffuser',
       'castOutput': 'Diffuser / Sortie audio',
       'goToArtist': 'Voir l\'artiste',
@@ -2805,6 +2811,7 @@ class AppStrings {
       'downloadLabel': '下载',
       'downloadedLabel': '已下载',
       'downloadFailedLabel': '下载失败',
+      'retryExhausted': '下载多次失败，请稍后再试。',
       'castLabel': '投屏播放',
       'castOutput': '切换播放设备 / 投屏',
       'goToArtist': '查看歌手',
@@ -3203,6 +3210,7 @@ class AppStrings {
       'downloadLabel': '다운로드',
       'downloadedLabel': '다운로드됨',
       'downloadFailedLabel': '다운로드 실패',
+      'retryExhausted': '다운로드가 여러 번 실패했습니다. 나중에 다시 시도하세요.',
       'castLabel': '기기 연결',
       'castOutput': '출력 기기 / 캐스트',
       'goToArtist': '아티스트 페이지로 이동',
@@ -3601,6 +3609,7 @@ class AppStrings {
       'downloadLabel': 'Pobierz',
       'downloadedLabel': 'Pobrano',
       'downloadFailedLabel': 'Pobieranie nie powiodło się',
+      'retryExhausted': 'Pobieranie nie powiodło się kilka razy. Spróbuj później.',
       'castLabel': 'Przesyłaj',
       'castOutput': 'Urządzenie wyjściowe / Cast',
       'goToArtist': 'Przejdź do wykonawcy',
