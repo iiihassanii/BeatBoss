@@ -69,33 +69,41 @@ class RetroAnalogHomeView extends StatelessWidget {
                       const SizedBox(height: 14),
                       _NowSpinningStrip(isDark: isDark),
                       const SizedBox(height: 18),
-                      HomeBlockSlot(block: HomeBlock.picks, child: QuickPicksSection(controller: c, recent: recent)),
-                      HomeBlockSlot(block: HomeBlock.playlists, child: HomePlaylistsSection()),
-                      if (c.sourceEnabled) ...[
-                        _retroGap,
-                        if (loggedOut) ...[
-                          HomeBlockSlot(block: HomeBlock.charts, child: ChartsSection(controller: c)),
-                          _retroGap,
-                        ],
-                        HomeBlockSlot(block: HomeBlock.mixes, child: MadeForYouSection(controller: c)),
-                        _retroGap,
-                        for (final shelf in c.because) ...[
-                          HomeBlockSlot(block: HomeBlock.related, child: TrackShelfSection(shelf: shelf, loading: false)),
-                          _retroGap,
-                        ],
-                        if (c.fans case final fans? when !fans.isEmpty) ...[
-                          HomeBlockSlot(block: HomeBlock.related, child: FansSection(shelf: fans, artist: c.fansArtist)),
-                          _retroGap,
-                        ],
-                      ],
-                      HomeBlockSlot(block: HomeBlock.recent, child: RecentlyPlayedSection(recent: recent)),
-                      if (recent.isNotEmpty) _retroGap,
-                      HomeBlockSlot(block: HomeBlock.catalog, child: AddonCatalogSection(controller: c)),
-                      if (c.sourceEnabled && !loggedOut) ...[
-                        HomeBlockSlot(block: HomeBlock.charts, child: ChartsSection(controller: c)),
-                        _retroGap,
-                      ],
-                      HomeBlockSlot(block: HomeBlock.tags, child: TagSections(controller: c)),
+                      HomeOrderedSections(
+                        spacing: 24,
+                        sections: {
+                          HomeBlock.picks: QuickPicksSection(
+                              controller: c, recent: recent),
+                          HomeBlock.playlists: const HomePlaylistsSection(),
+                          if (c.sourceEnabled)
+                            HomeBlock.charts: ChartsSection(controller: c),
+                          if (c.sourceEnabled)
+                            HomeBlock.mixes: MadeForYouSection(controller: c),
+                          if (c.sourceEnabled)
+                            HomeBlock.related: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (var i = 0; i < c.because.length; i++) ...[
+                                  if (i > 0) _retroGap,
+                                  TrackShelfSection(
+                                      shelf: c.because[i], loading: false),
+                                ],
+                                if (c.fans case final fans?
+                                    when !fans.isEmpty) ...[
+                                  if (c.because.isNotEmpty) _retroGap,
+                                  FansSection(
+                                      shelf: fans, artist: c.fansArtist),
+                                ],
+                              ],
+                            ),
+                          HomeBlock.recent:
+                              RecentlyPlayedSection(recent: recent),
+                          HomeBlock.catalog: AddonCatalogSection(controller: c),
+                          HomeBlock.tags: TagSections(controller: c),
+                          HomeBlock.downloads: const HomeOfflineSection(),
+                        },
+                      ),
                       if (!c.hasAnyContent && recent.isEmpty && !c.loading) ...[
                         const SizedBox(height: 26),
                         _EmptyPlate(isDark: isDark),
@@ -103,7 +111,6 @@ class RetroAnalogHomeView extends StatelessWidget {
                       const SizedBox(height: 20),
                       Divider(color: rule, height: 1),
                       const SizedBox(height: 16),
-                      const HomeBlockSlot(block: HomeBlock.downloads, child: HomeOfflineSection()),
                     ]),
                   ),
                 ),

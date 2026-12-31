@@ -151,90 +151,94 @@ class MornyeHomeView extends StatelessWidget {
                       ],
 
                       // Mornye Hairline-Divided Quick Picks List (no card boxes!)
-                      const SizedBox(height: 26),
-                      _MornyeTrackListSection(
-                        controller: controller,
-                        recent: recent,
-                        isDark: isDark,
-                      ),
-
-                      const HomeBlockSlot(block: HomeBlock.playlists, child: HomePlaylistsSection()),
-                      if (controller.sourceEnabled) ...[
-                        if (loggedOut) ...[
-                          const SizedBox(height: 28),
-                          HomeBlockSlot(
-                            block: HomeBlock.charts,
-                            child: _MornyeBareShelf(
+                      HomeOrderedSections(
+                        spacing: 28,
+                        sections: {
+                          HomeBlock.picks: _MornyeTrackListSection(
+                            controller: controller,
+                            recent: recent,
+                            isDark: isDark,
+                          ),
+                          HomeBlock.playlists:
+                              const HomePlaylistsSection(),
+                          if (controller.sourceEnabled)
+                            HomeBlock.charts: _MornyeBareShelf(
                               title: controller.charts.title,
                               shelf: controller.charts,
                               isDark: isDark,
                             ),
-                          ),
-                        ],
-                        _MornyeMixesShelf(
-                          controller: controller,
-                          isDark: isDark,
-                        ),
-                        for (final shelf in controller.because) ...[
-                          const SizedBox(height: 28),
-                          _MornyeBareShelf(
-                            title: shelf.title,
-                            shelf: shelf,
-                            isDark: isDark,
-                          ),
-                        ],
-                        if (controller.fans case final fans?
-                            when !fans.isEmpty) ...[
-                          const SizedBox(height: 28),
-                          HomeBlockSlot(
-                              block: HomeBlock.related,
-                              child: FansSection(
-                                  shelf: fans,
-                                  artist: controller.fansArtist)),
-                        ],
-                      ],
-                      if (recent.isNotEmpty) ...[
-                        const SizedBox(height: 28),
-                        _MornyeSectionTitle(
-                            title: s.recentlyPlayed, isDark: isDark),
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          height: 204,
-                          child: SilkyScroll(
-                            direction: Axis.horizontal,
-                            builder: (context, hCtrl, hPhysics, _) =>
-                                ListView.separated(
-                              controller: hCtrl,
-                              physics: hPhysics,
-                              scrollDirection: Axis.horizontal,
-                              itemCount: recent.length,
-                              separatorBuilder: (_, __) =>
-                                  const SizedBox(width: 14),
-                              itemBuilder: (context, i) => _MornyeBareCoverCard(
-                                track: recent[i],
-                                isDark: isDark,
-                                onTap: () =>
-                                    player.playAll(recent, startIndex: i),
-                                onLongPress: () => showAddTracksToLibrarySheet(
-                                    context, [recent[i]]),
-                              ),
+                          if (controller.sourceEnabled)
+                            HomeBlock.mixes: _MornyeMixesShelf(
+                              controller: controller,
+                              isDark: isDark,
                             ),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 28),
-                      HomeBlockSlot(block: HomeBlock.catalog, child: AddonCatalogSection(controller: controller)),
-                      if (controller.sourceEnabled && !loggedOut) ...[
-                        const SizedBox(height: 28),
-                        _MornyeBareShelf(
-                          title: controller.charts.title,
-                          shelf: controller.charts,
-                          isDark: isDark,
-                        ),
-                      ],
-                      const SizedBox(height: 28),
-                      HomeBlockSlot(block: HomeBlock.tags, child: TagSections(controller: controller)),
-                      const HomeBlockSlot(block: HomeBlock.downloads, child: HomeOfflineSection()),
+                          if (controller.sourceEnabled)
+                            HomeBlock.related: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (var i = 0;
+                                    i < controller.because.length;
+                                    i++) ...[
+                                  if (i > 0) const SizedBox(height: 28),
+                                  _MornyeBareShelf(
+                                    title: controller.because[i].title,
+                                    shelf: controller.because[i],
+                                    isDark: isDark,
+                                  ),
+                                ],
+                                if (controller.fans case final fans?
+                                    when !fans.isEmpty) ...[
+                                  if (controller.because.isNotEmpty)
+                                    const SizedBox(height: 28),
+                                  FansSection(
+                                      shelf: fans,
+                                      artist: controller.fansArtist),
+                                ],
+                              ],
+                            ),
+                          if (recent.isNotEmpty)
+                            HomeBlock.recent: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _MornyeSectionTitle(
+                                    title: s.recentlyPlayed, isDark: isDark),
+                                const SizedBox(height: 12),
+                                SizedBox(
+                                  height: 204,
+                                  child: SilkyScroll(
+                                    direction: Axis.horizontal,
+                                    builder: (context, hCtrl, hPhysics, _) =>
+                                        ListView.separated(
+                                      controller: hCtrl,
+                                      physics: hPhysics,
+                                      scrollDirection: Axis.horizontal,
+                                      itemCount: recent.length,
+                                      separatorBuilder: (_, __) =>
+                                          const SizedBox(width: 14),
+                                      itemBuilder: (context, i) =>
+                                          _MornyeBareCoverCard(
+                                        track: recent[i],
+                                        isDark: isDark,
+                                        onTap: () => player.playAll(recent,
+                                            startIndex: i),
+                                        onLongPress: () =>
+                                            showAddTracksToLibrarySheet(
+                                                context, [recent[i]]),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          HomeBlock.catalog:
+                              AddonCatalogSection(controller: controller),
+                          HomeBlock.tags:
+                              TagSections(controller: controller),
+                          HomeBlock.downloads: const HomeOfflineSection(),
+                        },
+                      ),
                     ]),
                   ),
                 ),

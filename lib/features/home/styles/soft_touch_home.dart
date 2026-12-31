@@ -73,59 +73,64 @@ class SoftTouchHomeView extends StatelessWidget {
                           accent: accent,
                         ),
                       ],
-                      const SizedBox(height: SoftTouchTheme.sectionGap),
-                      _Section(
-                        eyebrow: s.quickPicks,
-                        child: QuickPicksSection(
-                          controller: c,
-                          recent: recent,
-                        ),
-                      ),
-                      const SizedBox(height: SoftTouchTheme.sectionGap),
-                      const HomeBlockSlot(block: HomeBlock.playlists, child: HomePlaylistsSection()),
-                      if (c.sourceEnabled) ...[
-                        const SizedBox(height: SoftTouchTheme.sectionGap),
-                        if (loggedOut) ...[
-                          _Section(
-                            eyebrow: s.localizeShelfTitle('Top charts'),
-                            child: HomeBlockSlot(block: HomeBlock.charts, child: ChartsSection(controller: c)),
+                      HomeOrderedSections(
+                        spacing: SoftTouchTheme.sectionGap,
+                        sections: {
+                          HomeBlock.picks: _Section(
+                            eyebrow: s.quickPicks,
+                            child: QuickPicksSection(
+                              controller: c,
+                              recent: recent,
+                            ),
                           ),
-                          const SizedBox(height: SoftTouchTheme.sectionGap),
-                        ],
-                        _Section(
-                          eyebrow: s.madeForYou,
-                          child: HomeBlockSlot(block: HomeBlock.mixes, child: MadeForYouSection(controller: c)),
-                        ),
-                        for (final shelf in c.because) ...[
-                          const SizedBox(height: SoftTouchTheme.sectionGap),
-                          HomeBlockSlot(block: HomeBlock.related, child: TrackShelfSection(shelf: shelf, loading: false)),
-                        ],
-                        if (c.fans case final fans? when !fans.isEmpty) ...[
-                          const SizedBox(height: SoftTouchTheme.sectionGap),
-                          HomeBlockSlot(block: HomeBlock.related, child: FansSection(shelf: fans, artist: c.fansArtist)),
-                        ],
-                      ],
-                      if (recent.isNotEmpty) ...[
-                        const SizedBox(height: SoftTouchTheme.sectionGap),
-                        _Section(
-                          eyebrow: s.recentlyPlayed,
-                          child: HomeBlockSlot(block: HomeBlock.recent, child: RecentlyPlayedSection(recent: recent)),
-                        ),
-                      ],
-                      const SizedBox(height: SoftTouchTheme.sectionGap),
-                      HomeBlockSlot(block: HomeBlock.catalog, child: AddonCatalogSection(controller: c)),
-                      if (c.sourceEnabled && !loggedOut) ...[
-                        const SizedBox(height: SoftTouchTheme.sectionGap),
-                        HomeBlockSlot(block: HomeBlock.charts, child: ChartsSection(controller: c)),
-                      ],
-                      const SizedBox(height: SoftTouchTheme.sectionGap),
-                      HomeBlockSlot(block: HomeBlock.tags, child: TagSections(controller: c)),
+                          HomeBlock.playlists: const HomePlaylistsSection(),
+                          if (c.sourceEnabled)
+                            HomeBlock.charts: _Section(
+                              eyebrow: s.localizeShelfTitle('Top charts'),
+                              child: ChartsSection(controller: c),
+                            ),
+                          if (c.sourceEnabled)
+                            HomeBlock.mixes: _Section(
+                              eyebrow: s.madeForYou,
+                              child: MadeForYouSection(controller: c),
+                            ),
+                          if (c.sourceEnabled)
+                            HomeBlock.related: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (var i = 0; i < c.because.length; i++) ...[
+                                  if (i > 0)
+                                    const SizedBox(
+                                        height: SoftTouchTheme.sectionGap),
+                                  TrackShelfSection(
+                                      shelf: c.because[i], loading: false),
+                                ],
+                                if (c.fans case final fans?
+                                    when !fans.isEmpty) ...[
+                                  if (c.because.isNotEmpty)
+                                    const SizedBox(
+                                        height: SoftTouchTheme.sectionGap),
+                                  FansSection(
+                                      shelf: fans, artist: c.fansArtist),
+                                ],
+                              ],
+                            ),
+                          if (recent.isNotEmpty)
+                            HomeBlock.recent: _Section(
+                              eyebrow: s.recentlyPlayed,
+                              child: RecentlyPlayedSection(recent: recent),
+                            ),
+                          HomeBlock.catalog:
+                              AddonCatalogSection(controller: c),
+                          HomeBlock.tags: TagSections(controller: c),
+                          HomeBlock.downloads: const HomeOfflineSection(),
+                        },
+                      ),
                       if (!c.hasAnyContent && recent.isEmpty && !c.loading) ...[
                         const SizedBox(height: 10),
                         _SoftTouchEmpty(isDark: isDark, accent: accent),
                       ],
-                      const SizedBox(height: SoftTouchTheme.sectionGap),
-                      const HomeBlockSlot(block: HomeBlock.downloads, child: HomeOfflineSection()),
                     ]),
                   ),
                 ),
