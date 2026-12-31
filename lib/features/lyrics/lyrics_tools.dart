@@ -8,8 +8,10 @@ String _fold(String text) => text.toLowerCase()
     .replaceAll(RegExp(r'[إأآٱ]'), 'ا')
     .replaceAll(RegExp(r'\s+'), ' ').trim();
 
-/// Only nonempty text spans can be changed. Metadata, word timing, repeated
-/// cues, separators and original line endings stay in the untouched source.
+/// Keep source offsets stable while editing text and cue timings. A line shift
+/// moves all repeats and word cues together. An offset of zero restores the
+/// exact original tag spelling, even when line endings and precision vary.
+typedef _Cue = ({int start, int end, int ms});
 class ImportedLyricsDraft {
   ImportedLyricsDraft(this.source) {
     final tags = RegExp(r'\[[^\]\r\n]*\]|<\d+:\d+\.?\d*>');
@@ -31,9 +33,54 @@ class ImportedLyricsDraft {
       }
       addUntil(raw.length);
       if (spans.isNotEmpty) {
+        _cues.add(_parseCues(raw, line.start));
         _lines.add(spans);
         _labels.add(raw.substring(0, spans.first.start - line.start).trim());
       }
+    }
+  }
+
+  static List<_Cue> _parseCues(String raw, int base) {
+    final result = <_Cue>[];
+    final first = RegExp(r'^\s*\[(\d+):(\d+\.?\d*)\]').firstMatch(raw);
+    if (first == null) return result;
+    final tag = RegExp(r'\[(\d+):(\d+\.?\d*)\]|<(\d+):(\d+\.?\d*)>');
+    int cursor = 0;
+    for (final match in tag.allMatches(raw)) {
+      // Only the leading run of square brackets is an LRC line timestamp.
+      if (match[1] != null && raw.substring(cursor, match.start).trim().isNotEmpty) {
+        return const [];
+      }
+      final minutes = int.tryParse((match[1] ?? match[3])!);
+      final seconds = double.tryParse((match[2] ?? match[4])!);
+      if (minutes == null || minutes > 999999 ||
+          seconds == null || !seconds.isFinite || seconds >= 60) return const [];
+      result.add((start: base + match.start + 1, end: base + match.end - 1,
+          ms: minutes * 60000 + (seconds * 1000).round()));
+      cursor = match.end;
+    }
+    return result;
+  }
+
+  static String formatTime(int ms) =>
+      '${(ms ~/ 60000).toString().padLeft(2, '0')}:'
+      '${(ms ~/ 1000 % 60).toString().padLeft(2, '0')}.'
+      '${(ms % 1000).toString().padLeft(3, '0')}';
+
+  final _cues = <List<_Cue>>[];
+  final _shifts = <int, int>{};
+  int shift(int row) => _shifts[row] ?? 0;
+  int? originalTime(int row) => _cues[row].isEmpty ? null : _cues[row].first.ms;
+
+  bool canShift(int row, int delta) => _cues[row].isNotEmpty &&
+      _cues[row].every((tag) => tag.ms + delta >= 0 && tag.ms + delta < 60000000000);
+
+  void setShift(int row, int delta) {
+    if (!canShift(row, delta)) throw const FormatException();
+    if (delta == 0) {
+      _shifts.remove(row);
+    } else {
+      _shifts[row] = delta;
     }
   }
 
@@ -43,8 +90,10 @@ class ImportedLyricsDraft {
   final _changes = <int, String>{};
 
   int get length => _lines.length;
-  bool get changed => _changes.isNotEmpty;
-  String cue(int row) => _labels[row];
+  bool get changed => _changes.isNotEmpty || _shifts.isNotEmpty;
+  String cue(int row) => shift(row) == 0 ? _labels[row] :
+      '[${formatTime(originalTime(row)! + shift(row))}]  '
+      '(${shift(row) > 0 ? '+' : ''}${shift(row)} ms)';
   List<String> words(int row) => [
     for (final span in _lines[row])
       _changes[span.start] ?? source.substring(span.start, span.end),
@@ -73,14 +122,24 @@ class ImportedLyricsDraft {
     if (!changed) return source;
     final output = StringBuffer();
     var cursor = 0;
-    for (final row in _lines) {
-      for (final span in row) {
-        final value = _changes[span.start];
-        if (value == null) continue;
-        output.write(source.substring(cursor, span.start));
-        output.write(value);
-        cursor = span.end;
+    final edits = <({int start, int end, String value})>[];
+    for (var row = 0; row < _lines.length; row++) {
+      final delta = shift(row);
+      if (delta != 0) {
+        for (final cue in _cues[row]) {
+          edits.add((start: cue.start, end: cue.end, value: formatTime(cue.ms + delta)));
+        }
       }
+      for (final span in _lines[row]) {
+        final value = _changes[span.start];
+        if (value != null) edits.add((start: span.start, end: span.end, value: value));
+      }
+    }
+    edits.sort((a, b) => a.start.compareTo(b.start));
+    for (final edit in edits) {
+      output.write(source.substring(cursor, edit.start));
+      output.write(edit.value);
+      cursor = edit.end;
     }
     output.write(source.substring(cursor));
     return output.toString();
@@ -178,6 +237,8 @@ class _ImportedLyricsEditorState extends State<ImportedLyricsEditor> {
 
   Future<void> editLine(int row) async {
     final parts = draft.words(row);
+    final start = draft.originalTime(row);
+    var delta = draft.shift(row);
     final accepted = await showDialog<bool>(
       context: context,
       builder: (dialog) => StatefulBuilder(builder: (ctx, update) {
@@ -185,7 +246,29 @@ class _ImportedLyricsEditorState extends State<ImportedLyricsEditor> {
           title: Text(ar ? 'تعديل السطر' : 'Edit line'),
           scrollable: true,
           content: Column(mainAxisSize: MainAxisSize.min, children: [
-            if (draft.cue(row).isNotEmpty) Text(draft.cue(row)),
+            if (start != null) ...[
+              Text(ar ? 'بداية السطر' : 'Line start'),
+              Semantics(liveRegion: true, child: Text(
+                ImportedLyricsDraft.formatTime(start + delta),
+                textDirection: TextDirection.ltr,
+                style: Theme.of(ctx).textTheme.headlineSmall,
+              )),
+              Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
+                for (final step in const [-1000, -100, 100, 1000])
+                  OutlinedButton(
+                    onPressed: draft.canShift(row, delta + step)
+                        ? () => update(() => delta += step) : null,
+                    child: Text('${step > 0 ? '+' : ''}$step ms',
+                        textDirection: TextDirection.ltr),
+                  ),
+                TextButton(
+                  onPressed: delta == 0 ? null : () => update(() => delta = 0),
+                  child: Text(ar ? 'التوقيت الأصلي' : 'Original timing'),
+                ),
+              ]),
+              Text(ar ? 'تتحرك تكرارات السطر وتوقيت كلماته معاً.'
+                  : 'Repeats and word timings move with this line.'),
+            ] else if (draft.cue(row).isNotEmpty) Text(draft.cue(row)),
             for (var i = 0; i < parts.length; i++)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
@@ -216,7 +299,12 @@ class _ImportedLyricsEditorState extends State<ImportedLyricsEditor> {
         );
       }),
     );
-    if (mounted && accepted == true) setState(() => draft.update(row, parts));
+    if (mounted && accepted == true) {
+      setState(() {
+        draft.update(row, parts);
+        if (start != null) draft.setShift(row, delta);
+      });
+    }
   }
 
   Future<void> save() async {
@@ -281,8 +369,8 @@ class _ImportedLyricsEditorState extends State<ImportedLyricsEditor> {
               return ListTile(
                 title: Text('${widget.track.title} · ${widget.track.artist}'),
                 subtitle: Text(ar
-                    ? 'تعديل نسخة التطبيق فقط. التوقيت والملف الأصلي محفوظان.'
-                    : 'Edit the app copy. Timestamps and the original file stay intact.'),
+                    ? 'عدّل النص وتوقيت السطور المتزامنة في نسخة التطبيق فقط. الملف الأصلي محفوظ.'
+                    : 'Edit text and synced line timing in the app copy. Your original file stays intact.'),
               );
             }
             final row = index - 1;
