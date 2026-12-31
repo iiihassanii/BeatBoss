@@ -115,9 +115,12 @@ class HomeBlockSlot extends StatelessWidget {
         context.select<SettingsService, HomeLayout>((s) => s.homeLayout);
     final raw =
         context.select<SettingsService, String>((s) => s.homeSections);
-    if (HomeOrder.read(layout, raw).hidden.contains(block)) {
+    final order = HomeOrder.read(layout, raw);
+    if (order.hidden.contains(block)) {
       return const SizedBox.shrink();
     }
-    return child;
+    // The same shelf mode and item count the shared tree applies, so a style
+    // composition shows the layout the user chose rather than the default one.
+    return order.wrap(block, child);
   }
 }
