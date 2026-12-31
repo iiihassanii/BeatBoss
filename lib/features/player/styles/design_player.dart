@@ -10,6 +10,8 @@ import '../../../core/services/settings_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../shared/media_card.dart';
 import '../player_seekbar.dart';
+import '../../lyrics/lyrics_screen.dart';
+import '../../queue/queue_screen.dart';
 import '../widgets/artwork_swipe_deck.dart';
 import '../widgets/transport_row.dart';
 
@@ -374,13 +376,17 @@ class _DesignNowPlaying extends StatelessWidget {
                     size: 32, color: scheme.onSurface),
               ),
               IconButton(
-                tooltip: ar ? 'الطابور' : 'Queue',
-                onPressed: () => showModalBottomSheet<void>(
-                  context: context,
-                  isScrollControlled: true,
-                  useRootNavigator: true,
-                  builder: (_) => const _DesignQueueNote(),
+                tooltip: ar ? 'الكلمات' : 'Lyrics',
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                      builder: (_) => const LyricsScreen()),
                 ),
+                icon: Icon(Icons.lyrics_rounded,
+                    color: scheme.onSurface.withValues(alpha: .7)),
+              ),
+              IconButton(
+                tooltip: ar ? 'الطابور' : 'Queue',
+                onPressed: () => QueueScreen.open(context),
                 icon: Icon(Icons.queue_music_rounded,
                     color: scheme.onSurface.withValues(alpha: .7)),
               ),
@@ -415,20 +421,5 @@ class _DesignNowPlaying extends StatelessWidget {
     final m = total ~/ 60;
     final s = total % 60;
     return '$m:${s.toString().padLeft(2, '0')}';
-  }
-}
-
-class _DesignQueueNote extends StatelessWidget {
-  const _DesignQueueNote();
-
-  @override
-  Widget build(BuildContext context) {
-    final ar = Localizations.localeOf(context).languageCode == 'ar';
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Text(ar
-          ? 'افتح الطابور من شريط التشغيل.'
-          : 'Open the queue from the player bar.'),
-    );
   }
 }
