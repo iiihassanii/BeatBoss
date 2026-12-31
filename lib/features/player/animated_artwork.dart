@@ -29,10 +29,17 @@ class AnimatedArtworkScope extends StatefulWidget {
   State<AnimatedArtworkScope> createState() => _AnimatedArtworkScopeState();
 }
 
-class _AnimatedArtworkScopeState extends State<AnimatedArtworkScope> {
+class _AnimatedArtworkScopeState extends State<AnimatedArtworkScope>
+    with WidgetsBindingObserver {
   VideoPlayerController? _controller;
   String? _activeRequestKey;
   int _generation = 0;
+
+  /// A video cover keeps decoding while it is mounted, so it must know when it
+  /// is not really on screen: a covered route, a disabled ticker or a
+  /// backgrounded app all mean the frames are wasted energy.
+  bool _onScreen = true;
+  bool _appResumed = true;
 
   bool get _isPlatformSupported => kIsWeb || !PlatformHelper.isLinux;
 
@@ -41,7 +48,28 @@ class _AnimatedArtworkScopeState extends State<AnimatedArtworkScope> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _sync();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final ticker = TickerMode.of(context);
+    final route = ModalRoute.isCurrentOf(context) ?? true;
+    final onScreen = ticker && route;
+    if (onScreen != _onScreen) {
+      _onScreen = onScreen;
+      _syncPlaybackState();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final resumed = state == AppLifecycleState.resumed;
+    if (resumed == _appResumed) return;
+    _appResumed = resumed;
+    _syncPlaybackState();
   }
 
   @override
@@ -60,7 +88,7 @@ class _AnimatedArtworkScopeState extends State<AnimatedArtworkScope> {
   void _syncPlaybackState() {
     final controller = _controller;
     if (controller == null || !controller.value.isInitialized) return;
-    if (widget.isPlaying) {
+    if (widget.isPlaying && _onScreen && _appResumed) {
       if (!controller.value.isPlaying) {
         controller.play();
       }
@@ -129,7 +157,7 @@ class _AnimatedArtworkScopeState extends State<AnimatedArtworkScope> {
       }
       await nextController.setVolume(0.0);
       await nextController.setLooping(true);
-      if (widget.isPlaying) {
+      if (widget.isPlaying && _onScreen && _appResumed) {
         await nextController.play();
       }
       if (!mounted || gen != _generation || !widget.enabled) {
@@ -146,6 +174,7 @@ class _AnimatedArtworkScopeState extends State<AnimatedArtworkScope> {
   @override
   void dispose() {
     _generation++;
+    WidgetsBinding.instance.removeObserver(this);
     _disposeController();
     super.dispose();
   }

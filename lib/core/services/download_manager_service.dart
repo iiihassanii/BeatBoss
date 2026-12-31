@@ -204,6 +204,14 @@ class DownloadManagerService extends ChangeNotifier {
     TransferPriority priority = TransferPriority.foreground,
   }) async {
     final trackId = track.id;
+    // A bulk action over a partly downloaded playlist must not fetch a track
+    // that is already on disk: it is the same file, so this is a no-op that
+    // still records the individual owner when that is what was asked for.
+    if (!kIsWeb && _settingsService.isDownloaded(trackId)) {
+      if (individual) await _settingsService.markIndividualDownload(trackId);
+      onComplete?.call(true, null);
+      return true;
+    }
     // The caller that actually ran the transfer owns onComplete. A second
     // caller asking for the same track waits on the same transfer and gets its
     // own callback once, so no progress dialog is left spinning.
