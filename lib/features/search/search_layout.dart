@@ -1,3 +1,7 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+import '../../core/services/addon_service.dart';
+import '../../core/services/download_manager_service.dart';
+import '../../core/services/settings_service.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -77,7 +81,7 @@ Future<SearchLayout?> pickSearchLayout(
                   ]),
                 ),
                 Expanded(
-                  child: CustomScrollView(
+                  child: ExcludeFocus(child: CustomScrollView(
                     key: ValueKey(selected),
                     slivers: [
                       SliverIgnorePointer(
@@ -89,7 +93,7 @@ Future<SearchLayout?> pickSearchLayout(
                         ),
                       ),
                     ],
-                  ),
+                  )),
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
@@ -262,6 +266,7 @@ class SearchTrackSliver extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (minimal) _TrackLike(track: track),
                   PopupMenuButton<String>(
                     icon: const Icon(Icons.more_horiz),
                     itemBuilder: (context) => [
@@ -270,7 +275,12 @@ class SearchTrackSliver extends StatelessWidget {
                         child: Text(context.read<LocalLibraryService>().isFavourite(track.id)
                             ? strings.unlikeRemove : strings.likeTrack),
                       ),
-                      ...trackMenuItems(strings: strings),
+                      ...trackMenuItems(
+                        strings: strings,
+                        includeDownload: _canDownload(context, track) &&
+                            !context.read<DownloadManagerService>().isDownloaded(track.id) &&
+                            !context.read<DownloadManagerService>().isDownloading(track.id),
+                      ),
                     ],
                     onSelected: (value) {
                       if (value == 'favourite') {
@@ -282,10 +292,100 @@ class SearchTrackSliver extends StatelessWidget {
                   ),
                 ]),
               ),
+              if (!minimal) _ResultActions(track: track),
               if (minimal) const Divider(height: 1),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+bool _canDownload(BuildContext context, Track track) {
+  if (kIsWeb || track.id.isEmpty ||
+      context.read<SettingsService>().isDownloaded(track.id)) return false;
+  final source = track.addonId;
+  if (source != null && source.isNotEmpty) {
+    final addons = context.read<AddonService>();
+    if (!addons.isAddonEnabled(source) ||
+        !addons.installedAddons.any((a) => a.id == source)) return false;
+  }
+  final url = track.streamURL?.trim() ?? '';
+  if (url.isEmpty) return source != null && source.isNotEmpty;
+  final uri = Uri.tryParse(url);
+  return uri != null && uri.host.isNotEmpty &&
+      (uri.scheme == 'https' || uri.scheme == 'http');
+}
+
+class _TrackLike extends StatelessWidget {
+  const _TrackLike({required this.track});
+  final Track track;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final liked = context.select<LocalLibraryService, bool>(
+        (library) => library.isFavourite(track.id));
+    return IconButton(
+      tooltip: liked ? s.unlikeRemove : s.likeTrack,
+      isSelected: liked,
+      icon: const Icon(Icons.favorite_border_rounded),
+      selectedIcon: Icon(Icons.favorite_rounded,
+          color: Theme.of(context).colorScheme.primary),
+      onPressed: () => context.read<LocalLibraryService>().toggleFavourite(track),
+    );
+  }
+}
+
+class _ResultActions extends StatelessWidget {
+  const _ResultActions({required this.track});
+  final Track track;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final saved = context.select<DownloadManagerService, bool>(
+        (d) => d.isDownloaded(track.id));
+    final busy = context.select<DownloadManagerService, bool>(
+        (d) => d.isDownloading(track.id));
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(alignment: WrapAlignment.spaceEvenly, children: [
+          _TrackLike(track: track),
+          IconButton(
+            tooltip: s.playNext,
+            icon: const Icon(Icons.playlist_play_rounded),
+            onPressed: () => handleTrackMenuAction(context, track, TrackMenuAction.playNext),
+          ),
+          IconButton(
+            tooltip: s.addToQueue,
+            icon: const Icon(Icons.add_to_queue_rounded),
+            onPressed: () => handleTrackMenuAction(context, track, TrackMenuAction.addQueue),
+          ),
+          if (saved || busy)
+            SizedBox.square(
+              dimension: 48,
+              child: Center(child: Icon(
+                saved ? Icons.download_done_rounded : Icons.downloading_rounded,
+                semanticLabel: saved ? s.downloadedLabel :
+                    (ar ? 'جارٍ التنزيل' : 'Downloading'),
+              )),
+            )
+          else if (_canDownload(context, track))
+            IconButton(
+              tooltip: s.downloadLabel,
+              icon: const Icon(Icons.download_rounded),
+              onPressed: () {
+                if (_canDownload(context, track)) {
+                  downloadTrackWithFeedback(context, track);
+                }
+              },
+            ),
+        ]),
       ),
     );
   }
