@@ -300,7 +300,12 @@ class _DesignNowPlaying extends StatelessWidget {
             ]),
             Expanded(
               child: Center(
-                child: SingleChildScrollView(child: body()),
+                child: SingleChildScrollView(
+                  child: KeyedSubtree(
+                    key: ValueKey('design-player-body-${design.id}'),
+                    child: body(),
+                  ),
+                ),
               ),
             ),
             if (showHeadline) ...[
