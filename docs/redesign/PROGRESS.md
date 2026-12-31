@@ -564,3 +564,15 @@ branch state on top of `13577113`. Code is analysed, not visually approved.
 - [x] P09-04 `test/features/bulk_download_test.dart` proves it: a registered track whose file exists is not transferred (the stream URL is unreachable, so a transfer would fail), the file is untouched, the individual owner is recorded, and no retry is spent. `playlist_download_test.dart` and `playlist_order_test.dart` still pass.
 - [ ] P09-04 Still open: the visual check of a bulk action over a playlist on a device, and the queue-side duplication rule during autoplay, both deferred to P19.
 
+## Six lyric text styles · 2026-12-31
+
+- [x] P10-01 Six lyric text styles exist as one enum (`lib/core/models/lyrics_text_style.dart`): plain, editorial, karaoke, mono, sleeve, large. A style owns typeface, weight ramp, line height, letter spacing, how much dimmer the other lines are, the active line's paint-only scale, and whether words animate. Size, brightness and alignment stay the user's own settings and apply on top, so choosing a style never silently moves a slider.
+- [x] P10-01 Every style names an Arabic companion, because none of the Latin families carry Arabic glyphs: PlexArabic for plain, karaoke, mono and sleeve, NotoNaskhArabic for editorial and large print. Only families already registered in `pubspec.yaml` are used (JetBrainsMono is on disk but unregistered, so it is not referenced).
+- [x] P10-01 Mono marks the current line with a drawn triangle icon rather than a character, the same rule that fixed the missing-glyph box on the Monochrome Home strip.
+- [x] P10-01 Each identity opens with the style that matches its composition (Mornye editorial, Liquid and Soft Touch karaoke, Cyberpunk and Monochrome mono, Retro Analog sleeve, everything else plain), stored per theme like the other visual settings. Unknown or missing values fall back to plain.
+- [x] P10-01 Settings > Lyrics has a Text style row above the size slider, with the page's pinned sample following the choice, and a picker that shows all six in their own typefaces. The karaoke switch says when the chosen style does not animate words.
+- [x] P10-01 `test/features/lyrics_text_style_test.dart`: every style names a typeface and an Arabic companion, the six do not collapse into one family, only karaoke animates, unknown values fall back to plain, a choice survives a theme round trip and a restart, and the page shows and stores the chosen style.
+- [x] P10-01 The pinned sample now follows the theme surface instead of a fixed black, which is what made a hard black block appear inside the themed card on dark identities.
+- [ ] P10-01 Not done: the styles are not yet applied inside the reference lyric layouts' own type rules beyond the shared row, and no device review has happened. Previews are harness renders at 390 x 844.
+- [ ] P10-02/03 Lyrics translation is parked by the owner (Telegram 320827911, 2026-12-31: not now, possibly later). No translation field exists on `LyricLine`, no add-on in the contract supplies one and there is no translation service, so it needs a source decision before any code.
+

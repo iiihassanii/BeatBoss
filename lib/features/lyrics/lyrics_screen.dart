@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 import 'package:silky_scroll/silky_scroll.dart';
 
 import '../../core/models/models.dart';
+import '../../core/models/lyrics_text_style.dart';
 import '../../core/theme/reference_theme.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/services/local_library_service.dart';
@@ -416,6 +417,7 @@ class _LyricsListState extends State<LyricsList> {
       bool wordSync,
       bool dualScript,
       bool karaoke,
+      LyricsTextStyle textStyle,
     }) lyricPrefs,
     Track? track,
   ) {
@@ -573,6 +575,7 @@ class _LyricsListState extends State<LyricsList> {
                       centered: lyricPrefs.centered,
                       wordSyncEnabled: lyricPrefs.karaoke || lyricPrefs.wordSync,
                       karaoke: lyricPrefs.karaoke,
+                      style: lyricPrefs.textStyle,
                       dualScript: lyricPrefs.dualScript,
                       effectivePosition: player.effectiveLyricPosition,
                       isSelected: selected,
@@ -624,6 +627,7 @@ class _LyricsListState extends State<LyricsList> {
           bool wordSync,
           bool dualScript,
           bool karaoke,
+          LyricsTextStyle textStyle,
         })>(
       (s) => (
         fontSize: s.lyricsFontSize,
@@ -634,6 +638,7 @@ class _LyricsListState extends State<LyricsList> {
         wordSync: s.wordSyncedLyrics,
         dualScript: s.lyricsDualScript,
         karaoke: s.karaokeLyrics,
+        textStyle: s.lyricsTextStyle,
       ),
     );
     final selectedScript =
@@ -876,12 +881,14 @@ class LyricsSample extends StatefulWidget {
     required this.opacity,
     required this.centered,
     required this.karaoke,
+    this.textStyle = LyricsTextStyle.plain,
   });
 
   final double size;
   final double opacity;
   final bool centered;
   final bool karaoke;
+  final LyricsTextStyle textStyle;
 
   @override
   State<LyricsSample> createState() => _LyricsSampleState();
@@ -900,9 +907,12 @@ class _LyricsSampleState extends State<LyricsSample> {
         ? const ['نمشي على ضو القمر', 'والليل يغنّي معانا']
         : const ['Silver sky', 'Take me home'];
     return ColoredBox(
+      // Follow the theme surface rather than a fixed black: a pinned preview
+      // sits inside a themed card, and a hard black block there reads as a
+      // rendering fault rather than a lyric sheet.
       color: style == AppUiStyle.outlinePop
           ? const Color(0xFFFFF7E7)
-          : dark ? Colors.black : Colors.white,
+          : Theme.of(context).colorScheme.surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -925,6 +935,7 @@ class _LyricsSampleState extends State<LyricsSample> {
                 centered: widget.centered,
                 wordSyncEnabled: false,
                 karaoke: widget.karaoke,
+                style: widget.textStyle,
                 effectivePosition: Duration.zero,
                 onTap: () => setState(() => active = i),
               ),
@@ -949,6 +960,7 @@ class _LyricRow extends StatefulWidget {
   final bool centered;
   final bool wordSyncEnabled;
   final bool karaoke;
+  final LyricsTextStyle style;
   final bool dualScript;
   final Duration effectivePosition;
   final VoidCallback onTap;
@@ -970,6 +982,7 @@ class _LyricRow extends StatefulWidget {
     required this.centered,
     required this.wordSyncEnabled,
     required this.karaoke,
+    required this.style,
     this.dualScript = false,
     required this.effectivePosition,
     required this.onTap,
@@ -1071,6 +1084,7 @@ class _LyricRowState extends State<_LyricRow>
   Widget build(BuildContext context) {
     final uiStyle =
         context.select<SettingsService, AppUiStyle>((s) => s.uiStyle);
+    final lyricStyle = widget.style;
     final outline = widget.referenceLayout && uiStyle == AppUiStyle.outlinePop;
     final glow = widget.referenceLayout && uiStyle == AppUiStyle.nightGlow;
     final baseColor = outline
@@ -1096,7 +1110,7 @@ class _LyricRowState extends State<_LyricRow>
             ? 1.0
             : (_hovered
                 ? (widget.dimOpacity + 0.30).clamp(0.42, 0.85)
-                : widget.dimOpacity.clamp(
+                : (widget.dimOpacity * lyricStyle.dimScale).clamp(
                     LyricsDefaults.minimumDim(
                       reference: widget.referenceLayout,
                       karaoke: karaoke,
@@ -1111,25 +1125,24 @@ class _LyricRowState extends State<_LyricRow>
     // suddenly wrap from 1 line to 2 lines; use paint-only AnimatedScale instead.
     // Merge onto the ambient body text style so custom fonts apply to both
     // active and non-active lyrics.
-    final layoutFontSize = widget.baseSize + (karaoke ? 5 : 2);
+    // The chosen lyric style owns type, weight, spacing and line height. The
+    // user's size, brightness and alignment still apply on top of it.
+    final layoutFontSize = widget.baseSize + lyricStyle.sizeOffset;
     final themeBody = Theme.of(context).textTheme.bodyMedium;
     final textStyle = (themeBody ?? const TextStyle()).copyWith(
-      fontFamily: uiStyle == AppUiStyle.mornye
-          ? 'Google Sans Flex'
-          : (uiStyle == AppUiStyle.aurora ? 'LexendDeca' : null),
-      fontFamilyFallback: const ['PlexArabic'],
+      fontFamily: lyricStyle.fontFamily,
+      fontFamilyFallback: [lyricStyle.arabicFamily],
+      letterSpacing: lyricStyle.letterSpacing,
       color: activeColor.withValues(alpha: targetAlpha),
       fontSize: layoutFontSize,
       fontWeight: widget.referenceLayout
           ? FontWeight.w800
           : widget.isActive
-              ? FontWeight.bold
-              : FontWeight.w600,
+              ? lyricStyle.activeWeight
+              : lyricStyle.inactiveWeight,
       height: widget.referenceLayout
           ? (widget.compactReferenceLayout ? 1.18 : 1.23)
-          : uiStyle == AppUiStyle.mornye
-              ? 1.25
-              : 1.4,
+          : lyricStyle.height,
       shadows: glow && widget.isActive && !highContrast
           ? [
               Shadow(
@@ -1150,7 +1163,7 @@ class _LyricRowState extends State<_LyricRow>
     final canWordSyncOrig =
         widget.wordSyncEnabled && widget.isActive && widget.lyric.hasWordSync;
 
-    Widget buildMainLine() {
+    Widget _buildLineText() {
       return canWordSyncTrans
           ? _WordSyncedLine(
               line: widget.lyric,
@@ -1169,6 +1182,29 @@ class _LyricRowState extends State<_LyricRow>
               style: textStyle,
               child: Text(widget.displayText ?? widget.lyric.text),
             );
+    }
+
+    Widget buildMainLine() {
+      final line = _buildLineText();
+      if (!lyricStyle.marksActiveLine || !widget.isActive) return line;
+      // A drawn marker, not a character: no bundled font carries the triangle
+      // glyph this style wants, and a missing glyph would show as a box.
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: widget.centered
+            ? MainAxisAlignment.center
+            : MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          ExcludeSemantics(
+            child: Icon(Icons.play_arrow_rounded,
+                size: layoutFontSize * 0.62,
+                color: activeColor.withValues(alpha: targetAlpha)),
+          ),
+          const SizedBox(width: 6),
+          Flexible(child: line),
+        ],
+      );
     }
 
     Widget lineContent;
@@ -1356,7 +1392,11 @@ class _LyricRowState extends State<_LyricRow>
                         )
                       : null)),
           child: AnimatedScale(
-            scale: widget.isActive ? (karaoke ? 1.045 : 1.05) : 1.0,
+            scale: widget.isActive
+                ? (lyricStyle.activeScale > 1.0
+                    ? lyricStyle.activeScale
+                    : (karaoke ? 1.045 : 1.05))
+                : 1.0,
             alignment:
                 widget.centered
                     ? Alignment.center

@@ -29,6 +29,8 @@ import 'package:beatboss/features/player/styles/design_player.dart';
 import 'package:beatboss/features/settings/lyrics_appearance_page.dart';
 import 'package:beatboss/features/settings/motion_page.dart';
 import 'package:beatboss/features/settings/settings_screen.dart';
+import 'package:beatboss/core/models/lyrics_text_style.dart';
+import 'package:beatboss/features/lyrics/lyrics_screen.dart';
 import 'package:beatboss/features/settings/performance_page.dart';
 import 'package:beatboss/features/settings/style_reset_page.dart';
 import 'package:flutter/foundation.dart';
@@ -375,6 +377,43 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await phone(tester, const PerformancePage());
     await capture(tester, 'page-performance-amoled');
+  });
+
+  // One render per lyric text style: the real Lyrics appearance page with that
+  // style already chosen, on the identity that opens with it, so the sample and
+  // the row's value both show the choice. Plus one shot of the picker, where all
+  // six are visible at once in their own typefaces.
+  for (final (theme, name, text) in [
+    (AppUiStyle.amoledBlack, 'plain', LyricsTextStyle.plain),
+    (AppUiStyle.mornye, 'editorial', LyricsTextStyle.editorial),
+    (AppUiStyle.liquid, 'karaoke', LyricsTextStyle.karaoke),
+    (AppUiStyle.cyberpunk, 'mono', LyricsTextStyle.mono),
+    (AppUiStyle.retroAnalog, 'sleeve', LyricsTextStyle.sleeve),
+    (AppUiStyle.amoledBlack, 'large', LyricsTextStyle.large),
+  ]) {
+    testWidgets('lyric style $name', (tester) async {
+      await tester.runAsync(() async {
+        await settings.setUiStyle(theme);
+        await settings.setLyricsTextStyle(text);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await phone(tester, const LyricsAppearancePage());
+      await tester.pump(const Duration(milliseconds: 400));
+      await capture(tester, 'lyrics-style-$name');
+    });
+  }
+
+  testWidgets('lyric style picker', (tester) async {
+    await tester.runAsync(() async {
+      await settings.setUiStyle(AppUiStyle.amoledBlack);
+      await settings.setLyricsTextStyle(LyricsTextStyle.plain);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await phone(tester, const LyricsAppearancePage());
+    await tester.tap(find.byKey(const ValueKey('lyrics-text-style')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await capture(tester, 'lyrics-style-picker');
   });
 
   for (final (style, name) in identities) {

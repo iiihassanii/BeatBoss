@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/l10n/app_strings.dart';
+import '../../core/models/lyrics_text_style.dart';
 import '../../core/services/settings_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../lyrics/lyrics_screen.dart';
@@ -20,6 +21,7 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
   late double opacity;
   late bool centered;
   late bool karaoke;
+  late LyricsTextStyle textStyle;
   bool saving = false;
 
   @override
@@ -33,6 +35,7 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
         ? settings.referenceLyricsCentered
         : settings.lyricsCentered;
     karaoke = settings.karaokeLyrics;
+    textStyle = settings.lyricsTextStyle;
   }
 
   void reset() => setState(() {
@@ -40,6 +43,7 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
         opacity = LyricsDefaults.dim;
         centered = LyricsDefaults.centered(style);
         karaoke = LyricsDefaults.karaoke;
+        textStyle = LyricsTextStyle.forStorageId(style.storageId);
       });
 
   Future<void> apply() async {
@@ -51,6 +55,7 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
             opacity: opacity,
             centered: centered,
             karaoke: karaoke,
+            textStyle: textStyle,
           );
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
@@ -105,6 +110,7 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
                     opacity: opacity,
                     centered: centered,
                     karaoke: karaoke,
+                    textStyle: textStyle,
                   ),
                 ),
               ),
@@ -125,6 +131,25 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
                   children: [
                     SettingsSectionHeader(rtl ? 'الكلمات' : s.lyrics),
                     SettingsGroupCard(children: [
+                      SettingsRow(
+                        key: const ValueKey('lyrics-text-style'),
+                        label: rtl ? 'شكل النص' : 'Text style',
+                        value: rtl ? textStyle.arabic : textStyle.label,
+                        icon: Icons.text_fields_rounded,
+                        onTap: () async {
+                          final picked = await showDialog<LyricsTextStyle>(
+                            context: context,
+                            builder: (_) => _LyricsStylePicker(
+                              selected: textStyle,
+                              size: size,
+                              centered: centered,
+                            ),
+                          );
+                          if (picked != null && mounted) {
+                            setState(() => textStyle = picked);
+                          }
+                        },
+                      ),
                       SettingsSliderRow(
                         label: rtl ? 'حجم الخط' : s.lyricsTextSize,
                         reading: '${size.round()} pt',
@@ -174,6 +199,11 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
                         label: rtl ? 'كاريوكي' : 'Karaoke',
                         value: karaoke,
                         icon: Icons.mic_rounded,
+                        subtitle: textStyle.animates
+                            ? null
+                            : (rtl
+                                ? 'شكل النص المختار لا يحرّك الكلمات'
+                                : 'The chosen text style does not animate words'),
                         onChanged: (v) => setState(() => karaoke = v),
                       ),
                     ]),
@@ -211,6 +241,104 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The six lyric text styles, each shown in its own typeface so the choice is
+/// made by looking at type, not at a name. The sample line uses the same
+/// families the lyrics screen will use, including the Arabic companion.
+class _LyricsStylePicker extends StatelessWidget {
+  const _LyricsStylePicker({
+    required this.selected,
+    required this.size,
+    required this.centered,
+  });
+
+  final LyricsTextStyle selected;
+  final double size;
+  final bool centered;
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final scheme = Theme.of(context).colorScheme;
+    final sample = rtl ? 'نمشي على ضو القمر' : 'Silver sky';
+    return AlertDialog(
+      scrollable: true,
+      title: Text(rtl ? 'شكل نص الكلمات' : 'Lyric text style'),
+      contentPadding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+      content: SizedBox(
+        width: 360,
+        // A column, not a list: the dialog measures its content, and a lazy
+        // viewport cannot answer an intrinsic-width query.
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final style in LyricsTextStyle.values)
+              Semantics(
+                selected: style == selected,
+                button: true,
+                label: rtl ? style.arabic : style.label,
+                child: InkWell(
+                  key: ValueKey('lyrics-style-${style.id}'),
+                  onTap: () => Navigator.pop(context, style),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                rtl ? style.arabic : style.label,
+                                style: TextStyle(
+                                  fontFamily: style.fontFamily,
+                                  fontFamilyFallback: [style.arabicFamily],
+                                  fontSize: 13,
+                                  letterSpacing: style.letterSpacing,
+                                  color: scheme.onSurface.withValues(alpha: .6),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                sample,
+                                textAlign:
+                                    centered ? TextAlign.center : TextAlign.start,
+                                style: TextStyle(
+                                  fontFamily: style.fontFamily,
+                                  fontFamilyFallback: [style.arabicFamily],
+                                  fontSize: size + style.sizeOffset,
+                                  fontWeight: style.activeWeight,
+                                  letterSpacing: style.letterSpacing,
+                                  height: style.height,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (style == selected) ...[
+                          const SizedBox(width: 8),
+                          Icon(Icons.check_circle_rounded,
+                              size: 22, color: scheme.primary),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(rtl ? 'إغلاق' : 'Close'),
+        ),
+      ],
     );
   }
 }

@@ -1,3 +1,4 @@
+import '../models/lyrics_text_style.dart';
 import '../models/mobile_navigation.dart';
 import '../models/home_layout.dart';
 import '../models/start_page.dart';
@@ -73,6 +74,7 @@ class SettingsService extends ChangeNotifier {
   static const String _keyShowTrackArtInLists = 'show_track_art_in_lists';
   static const String _keyShowQualityBadges = 'show_quality_badges';
   static const String _keyLyricsFontSize = 'lyrics_font_size';
+  static const String _keyLyricsTextStyle = 'lyrics_text_style';
   static const String _keySeekbarHeight = 'seekbar_height';
   static const String _keyWavyAmplitude = 'wavy_amplitude';
   static const String _keyPlayerArtShadow = 'player_art_shadow';
@@ -705,6 +707,7 @@ class SettingsService extends ChangeNotifier {
     required double opacity,
     required bool centered,
     required bool karaoke,
+    LyricsTextStyle? textStyle,
   }) async {
     if (uiStyle != style) throw StateError('Theme changed during preview');
     await _box.putAll({
@@ -712,6 +715,7 @@ class SettingsService extends ChangeNotifier {
       _keyLyricsDimOpacity: opacity.clamp(LyricsDefaults.minDim, LyricsDefaults.maxDim),
       _keyLyricsCentered: centered,
       _keyKaraokeLyrics: karaoke,
+      if (textStyle != null) _keyLyricsTextStyle: textStyle.id,
     });
     notifyListeners();
   }
@@ -723,6 +727,14 @@ class SettingsService extends ChangeNotifier {
 
   Future<void> setLyricsFontSize(double size) async {
     await _box.put(_keyLyricsFontSize, size.clamp(LyricsDefaults.minSize, LyricsDefaults.maxSize));
+    notifyListeners();
+  }
+
+  LyricsTextStyle get lyricsTextStyle =>
+      LyricsTextStyle.read(_box.get(_keyLyricsTextStyle));
+
+  Future<void> setLyricsTextStyle(LyricsTextStyle style) async {
+    await _box.put(_keyLyricsTextStyle, style.id);
     notifyListeners();
   }
 
@@ -992,6 +1004,8 @@ class SettingsService extends ChangeNotifier {
         _keyPlayerArtRadius: 16.0,
         _keyPlayerArtShadow: true,
         _keyLyricsFontSize: LyricsDefaults.size,
+        // Each identity opens with the lyric style that matches its composition.
+        _keyLyricsTextStyle: LyricsTextStyle.forStorageId(style.storageId).id,
         // The two lyric layouts use different defaults for unset alignment.
         _keyLyricsCentered: null,
         _keyLyricsDimOpacity: LyricsDefaults.dim,
