@@ -933,7 +933,17 @@ class SettingsService extends ChangeNotifier {
         _keyMiniPlayerVinyl: true,
         _keyPlayerShowBgArt: true,
         _keyPlayerBgBlur: 50.0,
-        _keyVisualizerStyle: 'particleOrb',
+        // Each identity opens with the renderer that matches its composition.
+        // The user's choice is still stored in that style's own profile.
+        _keyVisualizerStyle: switch (style) {
+          AppUiStyle.retroAnalog => 'analogVu',
+          AppUiStyle.cyberpunk => 'infinityTunnel',
+          AppUiStyle.amoledBlack => 'minimalLine',
+          AppUiStyle.monochrome => 'bars',
+          AppUiStyle.softTouch => 'fluidMotion',
+          AppUiStyle.soft3d => 'pulseRings',
+          _ => 'particleOrb',
+        },
         _keyPreviousVisualizerStyle: 'bars',
         _keyVisualizerArtworkGradient: true,
         _keyVisualizerColorStrength: 0.85,
