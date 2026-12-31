@@ -8,6 +8,7 @@ import '../../../core/services/audio_player_service.dart';
 import '../../../core/theme/retro_analog_theme.dart';
 import '../../player/styles/retro_analog_players.dart';
 import '../home_controller.dart';
+import '../widgets/home_order.dart';
 import '../widgets/home_playlists.dart';
 import '../widgets/home_sections.dart';
 import '../widgets/shelf_cards.dart';
@@ -68,33 +69,33 @@ class RetroAnalogHomeView extends StatelessWidget {
                       const SizedBox(height: 14),
                       _NowSpinningStrip(isDark: isDark),
                       const SizedBox(height: 18),
-                      QuickPicksSection(controller: c, recent: recent),
-                      HomePlaylistsSection(),
+                      HomeBlockSlot(block: HomeBlock.picks, child: QuickPicksSection(controller: c, recent: recent)),
+                      HomeBlockSlot(block: HomeBlock.playlists, child: HomePlaylistsSection()),
                       if (c.sourceEnabled) ...[
                         _retroGap,
                         if (loggedOut) ...[
-                          ChartsSection(controller: c),
+                          HomeBlockSlot(block: HomeBlock.charts, child: ChartsSection(controller: c)),
                           _retroGap,
                         ],
-                        MadeForYouSection(controller: c),
+                        HomeBlockSlot(block: HomeBlock.mixes, child: MadeForYouSection(controller: c)),
                         _retroGap,
                         for (final shelf in c.because) ...[
-                          TrackShelfSection(shelf: shelf, loading: false),
+                          HomeBlockSlot(block: HomeBlock.related, child: TrackShelfSection(shelf: shelf, loading: false)),
                           _retroGap,
                         ],
                         if (c.fans case final fans? when !fans.isEmpty) ...[
-                          FansSection(shelf: fans, artist: c.fansArtist),
+                          HomeBlockSlot(block: HomeBlock.related, child: FansSection(shelf: fans, artist: c.fansArtist)),
                           _retroGap,
                         ],
                       ],
-                      RecentlyPlayedSection(recent: recent),
+                      HomeBlockSlot(block: HomeBlock.recent, child: RecentlyPlayedSection(recent: recent)),
                       if (recent.isNotEmpty) _retroGap,
-                      AddonCatalogSection(controller: c),
+                      HomeBlockSlot(block: HomeBlock.catalog, child: AddonCatalogSection(controller: c)),
                       if (c.sourceEnabled && !loggedOut) ...[
-                        ChartsSection(controller: c),
+                        HomeBlockSlot(block: HomeBlock.charts, child: ChartsSection(controller: c)),
                         _retroGap,
                       ],
-                      TagSections(controller: c),
+                      HomeBlockSlot(block: HomeBlock.tags, child: TagSections(controller: c)),
                       if (!c.hasAnyContent && recent.isEmpty && !c.loading) ...[
                         const SizedBox(height: 26),
                         _EmptyPlate(isDark: isDark),
@@ -102,7 +103,7 @@ class RetroAnalogHomeView extends StatelessWidget {
                       const SizedBox(height: 20),
                       Divider(color: rule, height: 1),
                       const SizedBox(height: 16),
-                      const HomeOfflineSection(),
+                      const HomeBlockSlot(block: HomeBlock.downloads, child: HomeOfflineSection()),
                     ]),
                   ),
                 ),

@@ -10,6 +10,7 @@ import '../../../core/theme/soft_controls.dart';
 import '../../../core/theme/soft_touch_theme.dart';
 import '../../shared/universal_image.dart';
 import '../home_controller.dart';
+import '../widgets/home_order.dart';
 import '../widgets/home_playlists.dart';
 import '../widgets/home_sections.dart';
 import '../widgets/shelf_cards.dart';
@@ -81,50 +82,50 @@ class SoftTouchHomeView extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: SoftTouchTheme.sectionGap),
-                      const HomePlaylistsSection(),
+                      const HomeBlockSlot(block: HomeBlock.playlists, child: HomePlaylistsSection()),
                       if (c.sourceEnabled) ...[
                         const SizedBox(height: SoftTouchTheme.sectionGap),
                         if (loggedOut) ...[
                           _Section(
                             eyebrow: s.localizeShelfTitle('Top charts'),
-                            child: ChartsSection(controller: c),
+                            child: HomeBlockSlot(block: HomeBlock.charts, child: ChartsSection(controller: c)),
                           ),
                           const SizedBox(height: SoftTouchTheme.sectionGap),
                         ],
                         _Section(
                           eyebrow: s.madeForYou,
-                          child: MadeForYouSection(controller: c),
+                          child: HomeBlockSlot(block: HomeBlock.mixes, child: MadeForYouSection(controller: c)),
                         ),
                         for (final shelf in c.because) ...[
                           const SizedBox(height: SoftTouchTheme.sectionGap),
-                          TrackShelfSection(shelf: shelf, loading: false),
+                          HomeBlockSlot(block: HomeBlock.related, child: TrackShelfSection(shelf: shelf, loading: false)),
                         ],
                         if (c.fans case final fans? when !fans.isEmpty) ...[
                           const SizedBox(height: SoftTouchTheme.sectionGap),
-                          FansSection(shelf: fans, artist: c.fansArtist),
+                          HomeBlockSlot(block: HomeBlock.related, child: FansSection(shelf: fans, artist: c.fansArtist)),
                         ],
                       ],
                       if (recent.isNotEmpty) ...[
                         const SizedBox(height: SoftTouchTheme.sectionGap),
                         _Section(
                           eyebrow: s.recentlyPlayed,
-                          child: RecentlyPlayedSection(recent: recent),
+                          child: HomeBlockSlot(block: HomeBlock.recent, child: RecentlyPlayedSection(recent: recent)),
                         ),
                       ],
                       const SizedBox(height: SoftTouchTheme.sectionGap),
-                      AddonCatalogSection(controller: c),
+                      HomeBlockSlot(block: HomeBlock.catalog, child: AddonCatalogSection(controller: c)),
                       if (c.sourceEnabled && !loggedOut) ...[
                         const SizedBox(height: SoftTouchTheme.sectionGap),
-                        ChartsSection(controller: c),
+                        HomeBlockSlot(block: HomeBlock.charts, child: ChartsSection(controller: c)),
                       ],
                       const SizedBox(height: SoftTouchTheme.sectionGap),
-                      TagSections(controller: c),
+                      HomeBlockSlot(block: HomeBlock.tags, child: TagSections(controller: c)),
                       if (!c.hasAnyContent && recent.isEmpty && !c.loading) ...[
                         const SizedBox(height: 10),
                         _SoftTouchEmpty(isDark: isDark, accent: accent),
                       ],
                       const SizedBox(height: SoftTouchTheme.sectionGap),
-                      const HomeOfflineSection(),
+                      const HomeBlockSlot(block: HomeBlock.downloads, child: HomeOfflineSection()),
                     ]),
                   ),
                 ),

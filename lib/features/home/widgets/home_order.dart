@@ -1,6 +1,9 @@
 import '../../shared/shelf_presentation.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../../../core/models/home_layout.dart';
+import '../../../core/services/settings_service.dart';
 
 enum HomeBlock {
   picks('picks', 'Quick picks', 'اختيارات سريعة'),
@@ -92,4 +95,29 @@ class HomeOrder {
       if (!hidden.contains(item) && sections.containsKey(item))
         KeyedSubtree(key: ValueKey('home-block-${item.id}'), child: wrap(item, sections[item]!)),
   ];
+}
+
+/// Renders [child] only while the user's Home order keeps [block] visible.
+///
+/// The shared Home tree already skips hidden blocks by not calling them. A
+/// style's own Home composition calls the shared sections directly, so it wraps
+/// each one in this slot and inherits the same show/hide choice without a
+/// second copy of the rule.
+class HomeBlockSlot extends StatelessWidget {
+  const HomeBlockSlot({super.key, required this.block, required this.child});
+
+  final HomeBlock block;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout =
+        context.select<SettingsService, HomeLayout>((s) => s.homeLayout);
+    final raw =
+        context.select<SettingsService, String>((s) => s.homeSections);
+    if (HomeOrder.read(layout, raw).hidden.contains(block)) {
+      return const SizedBox.shrink();
+    }
+    return child;
+  }
 }

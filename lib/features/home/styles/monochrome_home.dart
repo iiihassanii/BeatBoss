@@ -10,6 +10,7 @@ import '../../../core/services/audio_player_service.dart';
 import '../../../core/theme/monochrome_theme.dart';
 import '../../shared/media_card.dart' show CoverArt;
 import '../home_controller.dart';
+import '../widgets/home_order.dart';
 import '../widgets/home_playlists.dart';
 import '../widgets/home_sections.dart';
 import '../widgets/shelf_cards.dart';
@@ -91,35 +92,35 @@ class MonochromeHomeView extends StatelessWidget {
                         ],
                         _monoGap,
                       ],
-                      const HomePlaylistsSection(),
+                      const HomeBlockSlot(block: HomeBlock.playlists, child: HomePlaylistsSection()),
                       if (c.sourceEnabled) ...[
                         _monoGap,
-                        MadeForYouSection(controller: c),
+                        HomeBlockSlot(block: HomeBlock.mixes, child: MadeForYouSection(controller: c)),
                         for (final shelf in c.because) ...[
                           _monoGap,
-                          TrackShelfSection(shelf: shelf, loading: false),
+                          HomeBlockSlot(block: HomeBlock.related, child: TrackShelfSection(shelf: shelf, loading: false)),
                         ],
                         if (c.fans case final fans? when !fans.isEmpty) ...[
                           _monoGap,
-                          FansSection(shelf: fans, artist: c.fansArtist),
+                          HomeBlockSlot(block: HomeBlock.related, child: FansSection(shelf: fans, artist: c.fansArtist)),
                         ],
                         if (loggedOut) ...[
                           _monoGap,
-                          ChartsSection(controller: c),
+                          HomeBlockSlot(block: HomeBlock.charts, child: ChartsSection(controller: c)),
                         ],
                       ],
                       if (recent.isNotEmpty) ...[
                         _monoGap,
-                        RecentlyPlayedSection(recent: recent),
+                        HomeBlockSlot(block: HomeBlock.recent, child: RecentlyPlayedSection(recent: recent)),
                       ],
                       _monoGap,
-                      AddonCatalogSection(controller: c),
+                      HomeBlockSlot(block: HomeBlock.catalog, child: AddonCatalogSection(controller: c)),
                       if (c.sourceEnabled && !loggedOut)
-                        ChartsSection(controller: c),
-                      TagSections(controller: c),
+                        HomeBlockSlot(block: HomeBlock.charts, child: ChartsSection(controller: c)),
+                      HomeBlockSlot(block: HomeBlock.tags, child: TagSections(controller: c)),
                       if (!c.hasAnyContent && recent.isEmpty && !c.loading)
                         const _MonoEmptyState(),
-                      const HomeOfflineSection(),
+                      const HomeBlockSlot(block: HomeBlock.downloads, child: HomeOfflineSection()),
                     ]),
                   ),
                 ),
