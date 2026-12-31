@@ -64,6 +64,9 @@ class AppStrings {
   String get addons => _t('addons');
   String get safeMode => _t('safeMode');
   String get safeModeSub => _t('safeModeSub');
+  String get safeModeOffer => _t('safeModeOffer');
+  String get safeModeOfferSub => _t('safeModeOfferSub');
+  String get notNow => _t('notNow');
   String get goodMorning => _t('goodMorning');
   String get goodAfternoon => _t('goodAfternoon');
   String get goodEvening => _t('goodEvening');
@@ -586,6 +589,9 @@ class AppStrings {
       'addons': 'Addons',
       'safeMode': 'Safe mode',
       'safeModeSub': 'Run on your own library only. No add-on or recommendation server is contacted until you turn this off.',
+      'safeModeOffer': 'Add-ons keep failing',
+      'safeModeOfferSub': 'Turn on Safe mode to run on your library only.',
+      'notNow': 'Not now',
       'goodMorning': 'Good morning',
       'goodAfternoon': 'Good afternoon',
       'goodEvening': 'Good evening',
@@ -989,6 +995,9 @@ class AppStrings {
       'addons': 'Complementos',
       'safeMode': 'Modo seguro',
       'safeModeSub': 'Solo con tu biblioteca. No se contacta ningún servidor de complementos ni de recomendaciones hasta que lo desactives.',
+      'safeModeOffer': 'Los complementos siguen fallando',
+      'safeModeOfferSub': 'Activa el modo seguro para usar solo tu biblioteca.',
+      'notNow': 'Ahora no',
       'goodMorning': 'Buenos días',
       'goodAfternoon': 'Buenas tardes',
       'goodEvening': 'Buenas noches',
@@ -1392,6 +1401,9 @@ class AppStrings {
       'addons': 'アドオン',
       'safeMode': 'セーフモード',
       'safeModeSub': '自分のライブラリのみで動作します。オフにするまでアドオンやレコメンドのサーバーには接続しません。',
+      'safeModeOffer': 'アドオンが失敗し続けています',
+      'safeModeOfferSub': 'セーフモードをオンにすると、自分のライブラリのみで動作します。',
+      'notNow': '後で',
       'goodMorning': 'おはようございます',
       'goodAfternoon': 'こんにちは',
       'goodEvening': 'こんばんは',
@@ -1795,6 +1807,9 @@ class AppStrings {
       'addons': 'Add-ons',
       'safeMode': 'Sicherer Modus',
       'safeModeSub': 'Nur mit deiner eigenen Bibliothek. Kein Add-on- oder Empfehlungsserver wird kontaktiert, bis du das ausschaltest.',
+      'safeModeOffer': 'Add-ons schlagen weiter fehl',
+      'safeModeOfferSub': 'Aktiviere den sicheren Modus, um nur mit deiner Bibliothek zu arbeiten.',
+      'notNow': 'Nicht jetzt',
       'goodMorning': 'Guten Morgen',
       'goodAfternoon': 'Guten Tag',
       'goodEvening': 'Guten Abend',
@@ -2198,6 +2213,9 @@ class AppStrings {
       'addons': 'Extensions',
       'safeMode': 'Mode sans échec',
       'safeModeSub': "Fonctionne uniquement avec votre bibliothèque. Aucun serveur d'extension ni de recommandations n'est contacté tant que vous ne désactivez pas ce mode.",
+      'safeModeOffer': 'Les extensions échouent encore',
+      'safeModeOfferSub': 'Activez le mode sans échec pour utiliser uniquement votre bibliothèque.',
+      'notNow': 'Plus tard',
       'goodMorning': 'Bonjour',
       'goodAfternoon': 'Bon après-midi',
       'goodEvening': 'Bonsoir',
@@ -2601,6 +2619,9 @@ class AppStrings {
       'addons': '插件',
       'safeMode': '安全模式',
       'safeModeSub': '仅使用你自己的音乐库。关闭此模式前不会连接任何插件或推荐服务器。',
+      'safeModeOffer': '插件持续失败',
+      'safeModeOfferSub': '开启安全模式后仅使用你的音乐库。',
+      'notNow': '以后再说',
       'goodMorning': '早上好',
       'goodAfternoon': '下午好',
       'goodEvening': '晚上好',
@@ -3004,6 +3025,9 @@ class AppStrings {
       'addons': '애드온',
       'safeMode': '안전 모드',
       'safeModeSub': '내 라이브러리만 사용합니다. 끄기 전까지 애드온이나 추천 서버에 연결하지 않습니다.',
+      'safeModeOffer': '애드온이 계속 실패합니다',
+      'safeModeOfferSub': '안전 모드를 켜면 내 라이브러리만 사용합니다.',
+      'notNow': '나중에',
       'goodMorning': '좋은 아침입니다',
       'goodAfternoon': '좋은 오후입니다',
       'goodEvening': '좋은 저녁입니다',
@@ -3407,6 +3431,9 @@ class AppStrings {
       'addons': 'Dodatki',
       'safeMode': 'Tryb awaryjny',
       'safeModeSub': 'Tylko Twoja biblioteka. Żaden serwer dodatków ani rekomendacji nie jest odpytywany, dopóki tego nie wyłączysz.',
+      'safeModeOffer': 'Dodatki wciąż zawodzą',
+      'safeModeOfferSub': 'Włącz tryb awaryjny, aby korzystać tylko z własnej biblioteki.',
+      'notNow': 'Nie teraz',
       'goodMorning': 'Dzień dobry',
       'goodAfternoon': 'Miłego popołudnia',
       'goodEvening': 'Dobry wieczór',

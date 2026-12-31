@@ -578,3 +578,12 @@ branch state on top of `13577113`. Code is analysed, not visually approved.
 - [x] P10-01 Fixed while reviewing the karaoke render: on Liquid the glass capsule wrapped a full-width row, so with centring on the active line sat at the left edge and the capsule's corner cut the accent bar. The capsule now hugs the line and is itself centred, and the accent bar is inset from the rounded edge with room before the text.
 - [x] `test/features/beatboss_karaoke_test.dart` asserted a settings header that the settings restyle renamed; it now checks the current title ("Visualizer & artwork"). That test had been failing since 9c24791, not because of the lyric styles.
 
+## Safe-mode offer, and the card-radius dialog on the kit · 2026-12-31
+
+- [x] P15-02 Safe mode now has a trigger, and it is an offer rather than a switch. `AddonService` counts consecutive failed requests in its interceptor and clears the run on any success; at three, the add-ons screen shows a banner that offers safe mode, with "Not now" to dismiss it for the session. Turning it on is still the owner's action, and an app that puts itself into a recovery state is its own surprise.
+- [x] P15-02 Copy for the offer in all eight shipped locales.
+- [x] `test/features/safe_mode_test.dart` covers the threshold (two failures are noise), the dismissal staying down, a success clearing the run, and no offer while safe mode is already on.
+- [x] P05-02 The card-radius dialog's three options sit in a kit card now, keeping their own cover thumbnails because those are what show the radius. Rendered and inspected; the P04 cover draft/apply/reset test still passes.
+- [ ] P15-02 Still open, and needing a product decision rather than code: provider ORDER. Search today asks one active add-on at a time through a picker, so an order only means something if search fans out across several providers and merges results, which changes what a search does. Compatibility and fallback are already shipped (primary resolve method with its ISRС / title+artist choice in Settings).
+- [ ] P05-02 Left hand-built on purpose: the add-on install dialog (a form with a URL field and validation) and the logs screen (a scrolling log viewer). Neither is a settings list, so kit rows would be the wrong shape for them.
+

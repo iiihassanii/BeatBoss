@@ -90,4 +90,32 @@ void main() {
     expect(text, isNot(contains('hello')));
     addons.dispose();
   });
+
+  test('three failures in a row offer safe mode, a success clears the run',
+      () async {
+    final addons = AddonService(settingsService: settings);
+    addTearDown(addons.dispose);
+
+    addons.noteAddonFailure();
+    addons.noteAddonFailure();
+    expect(addons.shouldOfferSafeMode, isFalse,
+        reason: 'two failures is noise, not a pattern');
+
+    addons.noteAddonFailure();
+    expect(addons.shouldOfferSafeMode, isTrue);
+
+    addons.dismissSafeModeOffer();
+    expect(addons.shouldOfferSafeMode, isFalse,
+        reason: 'a dismissed offer stays down');
+
+    addons.noteAddonSuccess();
+    expect(addons.consecutiveFailures, 0);
+
+    for (var i = 0; i < 3; i++) {
+      addons.noteAddonFailure();
+    }
+    await settings.setSafeMode(true);
+    expect(addons.shouldOfferSafeMode, isFalse,
+        reason: 'safe mode already on is not an offer to turn it on');
+  });
 }

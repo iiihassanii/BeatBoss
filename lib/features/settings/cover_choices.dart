@@ -5,6 +5,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/services/settings_service.dart';
 import '../shared/cover_frame.dart';
 import '../shared/media_card.dart';
+import 'widgets/settings_kit.dart';
 
 class CoverChoices extends StatefulWidget {
   static Future<void> edit(BuildContext context, SettingsService settings) async {
@@ -57,8 +58,8 @@ class _CoverChoicesState extends State<CoverChoices> {
               previewRadius: choice,
             ),
           ),
-          const SizedBox(height: 12),
-          const Divider(),
+          const SizedBox(height: 14),
+          SettingsGroupCard(children: [
           for (final option in [(4.0, s.sharp), (12.0, s.defaultLabel), (20.0, s.soft)])
             Semantics(
               selected: choice == option.$1,
@@ -96,6 +97,7 @@ class _CoverChoicesState extends State<CoverChoices> {
                 ),
               ),
             ),
+          ]),
         ],
       ),
       actionsPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),

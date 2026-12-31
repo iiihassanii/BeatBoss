@@ -80,6 +80,8 @@ class _AddonsScreenState extends State<AddonsScreen> {
           constraints: const BoxConstraints(maxWidth: 800),
           child: Column(
             children: [
+              if (addonService.shouldOfferSafeMode)
+                _buildSafeModeOffer(context, isDark, addonService),
               _buildSafeModeTile(context, isDark),
               if (!addonService.installedAddons.any((a) => a.id == 'io.thevolecitor.beatboss-sync'))
                 _buildSyncSetupWidget(context, isDark),
@@ -137,6 +139,63 @@ class _AddonsScreenState extends State<AddonsScreen> {
               child: tile,
             )
           : tile,
+    );
+  }
+
+  /// Offers safe mode after repeated add-on failures. It never switches by
+  /// itself: a recovery state the owner did not choose is its own surprise.
+  Widget _buildSafeModeOffer(
+      BuildContext context, bool isDark, AddonService addonService) {
+    final strings = AppStrings.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Container(
+        key: const Key('addons-safe-mode-offer'),
+        padding: const EdgeInsets.fromLTRB(16, 14, 12, 10),
+        decoration: BoxDecoration(
+          color: isDark
+              ? AppTheme.darkCard
+              : scheme.errorContainer.withValues(alpha: .35),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: scheme.error.withValues(alpha: .35)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Icon(Icons.warning_amber_rounded, color: scheme.error, size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(strings.safeModeOffer,
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+              ),
+            ]),
+            const SizedBox(height: 6),
+            Text(strings.safeModeOfferSub),
+            const SizedBox(height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  key: const Key('addons-safe-mode-offer-dismiss'),
+                  onPressed: addonService.dismissSafeModeOffer,
+                  child: Text(strings.notNow),
+                ),
+                const SizedBox(width: 4),
+                FilledButton(
+                  key: const Key('addons-safe-mode-offer-accept'),
+                  onPressed: () async {
+                    await context.read<SettingsService>().setSafeMode(true);
+                    addonService.dismissSafeModeOffer();
+                  },
+                  child: Text(strings.safeMode),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 

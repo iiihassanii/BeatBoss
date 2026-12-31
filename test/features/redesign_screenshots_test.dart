@@ -26,6 +26,7 @@ import 'package:beatboss/features/home/home_screen.dart';
 import 'package:beatboss/features/player/player_bar.dart';
 import 'package:beatboss/core/models/player_design.dart';
 import 'package:beatboss/features/player/styles/design_player.dart';
+import 'package:beatboss/features/settings/cover_choices.dart';
 import 'package:beatboss/features/settings/lyrics_appearance_page.dart';
 import 'package:beatboss/features/settings/motion_page.dart';
 import 'package:beatboss/features/settings/settings_screen.dart';
@@ -402,6 +403,28 @@ void main() {
       await capture(tester, 'lyrics-style-$name');
     });
   }
+
+  testWidgets('cover radius dialog', (tester) async {
+    await tester.runAsync(() async {
+      await settings.setUiStyle(AppUiStyle.amoledBlack);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await phone(
+        tester,
+        Builder(
+            builder: (context) => Scaffold(
+                  body: Center(
+                    child: TextButton(
+                      onPressed: () => CoverChoices.edit(context, settings),
+                      child: const Text('open'),
+                    ),
+                  ),
+                )));
+    await tester.tap(find.text('open'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await capture(tester, 'dialog-cover-radius');
+  });
 
   testWidgets('lyric style picker', (tester) async {
     await tester.runAsync(() async {

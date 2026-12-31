@@ -73,12 +73,58 @@ class AddonService extends ChangeNotifier {
         }
         handler.next(options);
       },
+      onResponse: (response, handler) {
+        noteAddonSuccess();
+        handler.next(response);
+      },
+      onError: (error, handler) {
+        // A cancelled request is safe mode itself, not a failure to count.
+        if (error.type != DioExceptionType.cancel) noteAddonFailure();
+        handler.next(error);
+      },
     ));
     _initNetworkMonitor();
   }
 
   /// True while the owner has asked the app to run without add-on servers.
   bool get safeMode => _settings.safeMode;
+
+  int _consecutiveFailures = 0;
+  bool _safeModeOfferDismissed = false;
+
+  /// Counts one failed add-on request. Reaching the offer threshold rebuilds
+  /// listeners once, not on every failure.
+  @visibleForTesting
+  void noteAddonFailure() {
+    _consecutiveFailures++;
+    if (_consecutiveFailures == _safeModeOfferAfter) notifyListeners();
+  }
+
+  /// Counts a successful request, which clears the run of failures.
+  @visibleForTesting
+  void noteAddonSuccess() {
+    final wasOffering = _consecutiveFailures >= _safeModeOfferAfter;
+    _consecutiveFailures = 0;
+    if (wasOffering) notifyListeners();
+  }
+
+  static const int _safeModeOfferAfter = 3;
+
+  /// How many add-on requests have failed in a row.
+  int get consecutiveFailures => _consecutiveFailures;
+
+  /// After three failures in a row the add-ons screen offers safe mode. It
+  /// offers rather than switches: turning it on is the owner's decision, and a
+  /// request that succeeds resets the count.
+  bool get shouldOfferSafeMode =>
+      !safeMode &&
+      !_safeModeOfferDismissed &&
+      _consecutiveFailures >= _safeModeOfferAfter;
+
+  void dismissSafeModeOffer() {
+    _safeModeOfferDismissed = true;
+    notifyListeners();
+  }
 
   /// Error text that is safe to log: method, host and path only. Add-on
   /// settings travel as query parameters, so a raw exception can carry a
