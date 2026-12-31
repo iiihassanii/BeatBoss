@@ -124,3 +124,40 @@ class HomeBlockSlot extends StatelessWidget {
     return order.wrap(block, child);
   }
 }
+
+/// A style's Home sections in the order the user saved.
+///
+/// A style view keeps its own hero, header and background, and hands its
+/// sections here by block. Blocks the user hid stay out, and the saved order
+/// decides the sequence, so a style composition honours the same choice the
+/// shared Home tree does instead of a hardcoded one.
+class HomeOrderedSections extends StatelessWidget {
+  const HomeOrderedSections({
+    super.key,
+    required this.sections,
+    this.spacing = 18,
+  });
+
+  final Map<HomeBlock, Widget> sections;
+  final double spacing;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout =
+        context.select<SettingsService, HomeLayout>((s) => s.homeLayout);
+    final raw =
+        context.select<SettingsService, String>((s) => s.homeSections);
+    final rendered = HomeOrder.read(layout, raw).render(sections);
+    if (rendered.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < rendered.length; i++) ...[
+          if (i > 0) SizedBox(height: spacing),
+          rendered[i],
+        ],
+      ],
+    );
+  }
+}

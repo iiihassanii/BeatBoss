@@ -81,57 +81,71 @@ class AmoledHomeView extends StatelessWidget {
                         ),
                         const SizedBox(height: 28),
                       ],
-                      if (picks.isNotEmpty) ...[
-                        _AmoledSectionTitle(
-                          isDark: isDark,
-                          eyebrow: s.quickPicks,
-                          detail: '${picks.length}',
-                        ),
-                        const SizedBox(height: 6),
-                        for (var i = 0; i < picks.length; i++) ...[
-                          _AmoledPickRow(
-                            isDark: isDark,
-                            entry: picks[i],
-                            onTap: () => _playPick(context, picks, picks[i], source),
-                          ),
-                          if (i != picks.length - 1)
-                            Divider(
-                              height: AmoledTheme.hairline,
-                              thickness: AmoledTheme.hairline,
-                              color: AmoledTheme.separator(isDark),
+                      HomeOrderedSections(
+                        spacing: 26,
+                        sections: {
+                          if (picks.isNotEmpty)
+                            HomeBlock.picks: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _AmoledSectionTitle(
+                                  isDark: isDark,
+                                  eyebrow: s.quickPicks,
+                                  detail: '${picks.length}',
+                                ),
+                                const SizedBox(height: 6),
+                                for (var i = 0; i < picks.length; i++) ...[
+                                  _AmoledPickRow(
+                                    isDark: isDark,
+                                    entry: picks[i],
+                                    onTap: () => _playPick(
+                                        context, picks, picks[i], source),
+                                  ),
+                                  if (i != picks.length - 1)
+                                    Divider(
+                                      height: AmoledTheme.hairline,
+                                      thickness: AmoledTheme.hairline,
+                                      color: AmoledTheme.separator(isDark),
+                                    ),
+                                ],
+                              ],
                             ),
-                        ],
-                        const SizedBox(height: 28),
-                      ],
-                      const HomeBlockSlot(block: HomeBlock.playlists, child: HomePlaylistsSection()),
-                      if (c.sourceEnabled) ...[
-                        const SizedBox(height: 26),
-                        HomeBlockSlot(block: HomeBlock.mixes, child: MadeForYouSection(controller: c)),
-                        for (final shelf in c.because) ...[
-                          const SizedBox(height: 26),
-                          HomeBlockSlot(block: HomeBlock.related, child: TrackShelfSection(shelf: shelf, loading: false)),
-                        ],
-                        if (c.fans case final fans? when !fans.isEmpty) ...[
-                          const SizedBox(height: 26),
-                          HomeBlockSlot(block: HomeBlock.related, child: FansSection(shelf: fans, artist: c.fansArtist)),
-                        ],
-                        if (loggedOut) ...[
-                          const SizedBox(height: 26),
-                          HomeBlockSlot(block: HomeBlock.charts, child: ChartsSection(controller: c)),
-                        ],
-                      ],
-                      if (recent.isNotEmpty) ...[
-                        const SizedBox(height: 26),
-                        HomeBlockSlot(block: HomeBlock.recent, child: RecentlyPlayedSection(recent: recent)),
-                      ],
-                      const SizedBox(height: 26),
-                      HomeBlockSlot(block: HomeBlock.catalog, child: AddonCatalogSection(controller: c)),
-                      if (c.sourceEnabled && !loggedOut)
-                        HomeBlockSlot(block: HomeBlock.charts, child: ChartsSection(controller: c)),
-                      HomeBlockSlot(block: HomeBlock.tags, child: TagSections(controller: c)),
+                          HomeBlock.playlists: const HomePlaylistsSection(),
+                          if (c.sourceEnabled)
+                            HomeBlock.mixes: MadeForYouSection(controller: c),
+                          if (c.sourceEnabled)
+                            HomeBlock.related: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (var i = 0; i < c.because.length; i++) ...[
+                                  if (i > 0) const SizedBox(height: 26),
+                                  TrackShelfSection(
+                                      shelf: c.because[i], loading: false),
+                                ],
+                                if (c.fans case final fans?
+                                    when !fans.isEmpty) ...[
+                                  if (c.because.isNotEmpty)
+                                    const SizedBox(height: 26),
+                                  FansSection(
+                                      shelf: fans, artist: c.fansArtist),
+                                ],
+                              ],
+                            ),
+                          if (c.sourceEnabled)
+                            HomeBlock.charts: ChartsSection(controller: c),
+                          if (recent.isNotEmpty)
+                            HomeBlock.recent:
+                                RecentlyPlayedSection(recent: recent),
+                          HomeBlock.catalog:
+                              AddonCatalogSection(controller: c),
+                          HomeBlock.tags: TagSections(controller: c),
+                          HomeBlock.downloads: const HomeOfflineSection(),
+                        },
+                      ),
                       if (!c.hasAnyContent && recent.isEmpty && !c.loading)
                         _AmoledEmptyState(isDark: isDark),
-                      const HomeBlockSlot(block: HomeBlock.downloads, child: HomeOfflineSection()),
                     ]),
                   ),
                 ),
