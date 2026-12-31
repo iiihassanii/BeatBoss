@@ -1,7 +1,13 @@
+import 'dart:convert' show utf8;
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../core/models/models.dart';
+import '../../core/services/audio_player_service.dart';
 import '../../core/services/imported_lyrics.dart';
+import '../../core/utils/platform_helper.dart';
 
 String _fold(String text) => text.toLowerCase()
     .replaceAll(RegExp(r'[\u0640\u064B-\u065F\u0670]'), '')
@@ -307,6 +313,62 @@ class _ImportedLyricsEditorState extends State<ImportedLyricsEditor> {
     }
   }
 
+  /// The editor only opens for an imported document. Export this draft,
+  /// never provider text, translation output or a playback overlay.
+  Future<void> exportDraft() async {
+    if (saving) return;
+    final arabic = ar;
+    setState(() => saving = true);
+    void message(String english, String localized) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(arabic ? localized : english)),
+      );
+    }
+
+    try {
+      final source = draft.render();
+      final bytes = utf8.encode(source);
+      if (bytes.length > ImportedLyrics.maxBytes) {
+        message('Lyrics exceed the 512 KB import limit.', 'حجم الكلمات يتجاوز ٥١٢ كيلوبايت.');
+        return;
+      }
+      // The import store keeps the document, not its original filename.
+      final timed = AudioPlayerService.parseLyrics(source).any((l) => l.hasTimestamp);
+      final ext = timed ? 'lrc' : 'txt';
+      final title = String.fromCharCodes(widget.track.title.runes.take(42))
+          .replaceAll(RegExp(r'[\x00-\x1f\\/:*?"<>|\u202a-\u202e\u2066-\u2069]'), '_')
+          .trim();
+      final file = title.isEmpty ? 'BeatBoss.$ext' : 'BeatBoss - $title.$ext';
+      final pickerWrites = kIsWeb || PlatformHelper.isIOS || PlatformHelper.isAndroid;
+      final path = await FilePicker.platform.saveFile(
+        dialogTitle: arabic ? 'تصدير نسخة الكلمات' : 'Export lyrics copy',
+        fileName: file,
+        type: FileType.custom,
+        allowedExtensions: [ext],
+        bytes: pickerWrites ? bytes : null,
+      );
+      if (kIsWeb) return; // The browser manages the download and cancellation.
+      if (path == null || path.isEmpty) return;
+      if (!pickerWrites) {
+        final target = path.toLowerCase().endsWith('.$ext') ? path : '$path.$ext';
+        // Appending an extension can change the path confirmed by the picker.
+        if (PlatformHelper.fileExists(target)) {
+          message('Choose a new filename to keep the existing file.',
+              'اختر اسماً جديداً للحفاظ على الملف الموجود.');
+          return;
+        }
+        await PlatformHelper.writeBytesFile(target, bytes);
+      }
+      message('Exported ${ext.toUpperCase()} copy.',
+          'تم تصدير نسخة ${ext.toUpperCase()}.');
+    } catch (_) {
+      message('Could not export lyrics.', 'تعذّر تصدير الكلمات.');
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
   Future<void> save() async {
     if (saving || !draft.changed) return;
     setState(() => saving = true);
@@ -358,6 +420,11 @@ class _ImportedLyricsEditorState extends State<ImportedLyricsEditor> {
         appBar: AppBar(
           title: Text(ar ? 'تعديل الكلمات' : 'Edit lyrics'),
           actions: [
+            IconButton(
+              tooltip: ar ? 'تصدير نسخة بالتعديلات الحالية' : 'Export copy with current edits',
+              onPressed: saving ? null : exportDraft,
+              icon: const Icon(Icons.file_download_outlined),
+            ),
             TextButton(onPressed: draft.changed && !saving ? save : null,
                 child: Text(ar ? 'حفظ' : 'Save')),
           ],
