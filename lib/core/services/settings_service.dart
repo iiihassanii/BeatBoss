@@ -232,6 +232,19 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const _downloadView = 'downloads_view_v1';
+  static const _downloadViews = {'classic', 'grid', 'manager', 'storage'};
+  String get downloadView {
+    final value = _hubString(_downloadView);
+    return _downloadViews.contains(value) ? value : 'classic';
+  }
+
+  Future<void> setDownloadView(String id) async {
+    if (!_downloadViews.contains(id)) return;
+    await _box.put(_downloadView, id);
+    notifyListeners();
+  }
+
   static const _queueLayout = 'queue_layout_v1';
   static const _queueLayoutOptions = ['classic','floating','compact','artwork'];
 
@@ -888,6 +901,7 @@ class SettingsService extends ChangeNotifier {
         _keyCardRadius: 12.0,
         _tempo: 1.0,
     _strength: 'selection',
+    _downloadView: 'classic',
     _queueLayout: 'classic',
     _searchLayout: 'classic',
     _hubLayout: 'theme',
@@ -985,7 +999,7 @@ class SettingsService extends ChangeNotifier {
       'home' => {_navigation, _homeSections, _homeLayout, _startPage,
         _smallOfflineCards, _offlineLayout, _keyLiquidDockTint},
       'library' => {_hubLayout, _hubColumns, _hubSpacing, _hubOrder, _hubHidden,
-        _playlistHeader, _searchLayout, _queueLayout},
+        _playlistHeader, _searchLayout, _queueLayout, _downloadView},
       'motion' => {_tempo, _strength},
       'lyrics' => {_keyLyricsFontSize, _keyLyricsCentered, _keyLyricsDimOpacity,
         _keyKaraokeLyrics, _coverLyrics},
