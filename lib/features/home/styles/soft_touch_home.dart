@@ -72,6 +72,9 @@ class SoftTouchHomeView extends StatelessWidget {
                           isDark: isDark,
                           accent: accent,
                         ),
+                        // The cover story ends on a full-width button; without
+                        // this the next section's label sits under its shadow.
+                        const SizedBox(height: 26),
                       ],
                       HomeOrderedSections(
                         spacing: SoftTouchTheme.sectionGap,

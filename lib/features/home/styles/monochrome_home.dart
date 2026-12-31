@@ -292,16 +292,10 @@ class _MonoNowStrip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
-          Text(
-            MonochromeTheme.marker,
-            style: MonochromeTheme.displayStyle(
-              isDark: isDark,
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              color: ink,
-            ),
-          ),
-          const SizedBox(width: 8),
+          // A drawn triangle rather than the marker glyph: U+25B8 is in none of
+          // the bundled fonts, so it would depend on a platform fallback font.
+          Icon(Icons.play_arrow_rounded, size: 15, color: ink),
+          const SizedBox(width: 6),
           Expanded(
             child: Text(
               track.title,

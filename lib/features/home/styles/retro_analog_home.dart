@@ -252,7 +252,11 @@ class _NowSpinningStrip extends StatelessWidget {
     final isBuffering =
         context.select<AudioPlayerService, bool>((p) => p.isBuffering);
     final player = context.read<AudioPlayerService>();
-    final ink = RetroAnalogTheme.paperInk(isDark);
+    // The strip sits on a dark raised surface, so it cannot use the paper ink
+    // meant for the cream plates: that is dark brown on dark brown.
+    final ink = isDark
+        ? Theme.of(context).colorScheme.onSurface
+        : RetroAnalogTheme.paperInk(isDark);
     final accent = Theme.of(context).colorScheme.primary;
 
     return Container(
