@@ -186,7 +186,7 @@ class DownloadManagerService extends ChangeNotifier {
   Future<void> cleanupTemporaryFiles() async {
     if (kIsWeb) return;
     try {
-      final downloadPath = await _settingsService.getDownloadLocation();
+      final downloadPath = await _settingsService.resolveWritableDownloadLocation();
       await PlatformHelper.cleanupTempFiles(downloadPath);
     } catch (e) {
       print('[DownloadManager] Cleanup error: $e');
@@ -301,7 +301,7 @@ class DownloadManagerService extends ChangeNotifier {
         final String downloadDir;
       try {
         downloadDir =
-            kIsWeb ? '' : await _settingsService.getDownloadLocation();
+            kIsWeb ? '' : await _settingsService.resolveWritableDownloadLocation();
         if (!kIsWeb) await PlatformHelper.ensureDir(downloadDir);
       } catch (error) {
         _recordFailure(trackId, error, DownloadFailureStage.storage);
@@ -345,7 +345,7 @@ class DownloadManagerService extends ChangeNotifier {
     final cache = _streamCache;
     if (cache != null) {
       try {
-        final downloadDir = await _settingsService.getDownloadLocation();
+        final downloadDir = await _settingsService.resolveWritableDownloadLocation();
         final promoted = await cache.promote(track,
             destDir: downloadDir, safeName: safeName);
         if (promoted != null) {
@@ -376,7 +376,7 @@ class DownloadManagerService extends ChangeNotifier {
 
     try {
       await _nativeRequestPermissions();
-      final downloadDir = await _settingsService.getDownloadLocation();
+      final downloadDir = await _settingsService.resolveWritableDownloadLocation();
       await PlatformHelper.ensureDir(downloadDir);
 
       final tempPath = '$downloadDir${PlatformHelper.pathSeparator}$safeName.tmp';
@@ -404,11 +404,16 @@ class DownloadManagerService extends ChangeNotifier {
         },
       );
 
-      failureStage = DownloadFailureStage.storage;
-      // 2. Detect Format & Rename
+      // A missing temp file means the transfer produced nothing. Reporting it
+      // as a storage failure sent a real transfer problem down the wrong path
+      // and told the user their download folder was unwritable.
       if (!PlatformHelper.fileExists(tempPath)) {
+        _lastFailureStages[trackId] = DownloadFailureStage.transfer;
         throw Exception('Download failed - file not found');
       }
+
+      failureStage = DownloadFailureStage.storage;
+      // 2. Detect Format & Rename
 
       // Determine extension from Content-Type
       String extension = _detectExtension(contentType);

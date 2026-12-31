@@ -1184,7 +1184,43 @@ class SettingsService extends ChangeNotifier {
     if (saved != null && saved.isNotEmpty) {
       return saved;
     }
+    return defaultDownloadLocation();
+  }
 
+  /// The folder a download should actually go to.
+  ///
+  /// A saved path can stop working under us: it may belong to the previous
+  /// install's container, or to a folder the system handed us through a picker
+  /// whose access has since lapsed. Failing every download with "could not
+  /// write to the download folder" is worse than falling back to the app's own
+  /// folder, so a saved path is checked with a real write first and repaired
+  /// when it no longer works.
+  Future<String> resolveWritableDownloadLocation() async {
+    if (kIsWeb) return 'browser';
+    final saved = (_box.get(_keyDownloadLocation) as String?)?.trim();
+    if (saved == null || saved.isEmpty) return defaultDownloadLocation();
+    if (await _canWriteTo(saved)) return saved;
+    final fallback = await defaultDownloadLocation();
+    debugPrint('[Download] Saved folder is not writable; using $fallback');
+    await _box.put(_keyDownloadLocation, fallback);
+    notifyListeners();
+    return fallback;
+  }
+
+  Future<bool> _canWriteTo(String dir) async {
+    try {
+      await PlatformHelper.ensureDir(dir);
+      final probe = '$dir${PlatformHelper.pathSeparator}.beatboss-write-probe';
+      await PlatformHelper.writeTextFile(probe, 'ok');
+      PlatformHelper.deleteFile(probe);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// The platform's own folder, ignoring anything saved.
+  Future<String> defaultDownloadLocation() async {
     // Default: platform-specific Music folder
     if (PlatformHelper.isAndroid) {
       return '/storage/emulated/0/Music/BeatBoss';

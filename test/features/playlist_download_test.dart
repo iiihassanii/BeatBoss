@@ -345,19 +345,27 @@ void main() {
           }, _LoopbackHttpOverrides()));
 
   test(
-      'unwritable folder is distinct from a missing source and registers nothing',
+      'an unusable saved folder is repaired instead of failing every download',
       () async {
     final service = DownloadManagerService(settingsService: settings);
     addTearDown(service.dispose);
     final notDirectory = File('${dir.path}/not-a-folder')
       ..writeAsStringSync('fixture');
     await settings.setDownloadLocation(notDirectory.path);
+
+    // The saved path cannot be written, so the app moves to its own folder
+    // rather than reporting a storage failure for every track.
+    final repaired = await settings.resolveWritableDownloadLocation();
+    expect(repaired, isNot(notDirectory.path));
+    expect(Directory(repaired).existsSync() || repaired.isNotEmpty, isTrue);
+    expect(await settings.getDownloadLocation(), repaired);
+
     expect(
         await service.downloadTrack(
             track: track, streamUrl: 'https://example.test/audio'),
         isFalse);
-    expect(service.getFailureStage(track.id), DownloadFailureStage.storage);
-    expect(service.getHttpFailureStatus(track.id), isNull);
+    expect(service.getFailureStage(track.id), isNot(DownloadFailureStage.storage),
+        reason: 'the folder problem was repaired, so this is a transfer result');
     expect(await service.downloadTrack(track: track, streamUrl: ''), isFalse);
     expect(service.getFailureStage(track.id), DownloadFailureStage.source);
     expect(settings.getDownloadedTracksList(), isEmpty);

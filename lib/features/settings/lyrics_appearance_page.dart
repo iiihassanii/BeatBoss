@@ -126,9 +126,14 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
                 ),
               ),
               Expanded(
-                child: ListView(
+                // A handful of rows, so they all build: a lazy list dropped
+                // the brightness row off a small screen, and a value a user
+                // cannot scroll to is not shown at all.
+                child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                  children: [
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                     SettingsSectionHeader(rtl ? 'الكلمات' : s.lyrics),
                     SettingsGroupCard(children: [
                       SettingsRow(
@@ -168,7 +173,9 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
                         SettingsRow(
                           key: const ValueKey('lyrics-high-contrast'),
                           label: rtl ? 'التباين العالي' : 'High contrast',
-                          value: rtl ? 'مفعّل' : 'On',
+                          // The saved value is ignored while high contrast is
+                          // on, so show the brightness that is actually used.
+                          value: '${rtl ? 'مفعّل' : 'On'} · ${(effectiveDim * 100).round()}%',
                           icon: Icons.contrast_rounded,
                         )
                       else
@@ -207,7 +214,8 @@ class _LyricsAppearancePageState extends State<LyricsAppearancePage> {
                         onChanged: (v) => setState(() => karaoke = v),
                       ),
                     ]),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],

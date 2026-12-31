@@ -2310,6 +2310,37 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       if (mounted && path != null) {
                         AppToast.show(context, s.exportedToPath(path));
                       }
+                    } else if (value == 'download') {
+                      final tracks = isLocal
+                          ? context
+                              .read<LocalLibraryService>()
+                              .getLibraryTracks(lib.id)
+                          : await context
+                              .read<AddonService>()
+                              .getLibraryTracks(lib.id);
+                      if (!mounted) return;
+                      if (tracks.isEmpty) {
+                        AppToast.show(
+                            context,
+                            ar
+                                ? 'القائمة فاضية'
+                                : 'This playlist has no songs yet');
+                        return;
+                      }
+                      await showDialog<void>(
+                        context: context,
+                        builder: (_) => BatchDownloadDialog(
+                          tracks: tracks,
+                          playlist: DownloadedPlaylist(
+                            id: isLocal
+                                ? 'local:${lib.id}'
+                                : 'cloud:${context.read<AddonService>().activeAddonId}:${lib.id}',
+                            name: lib.name,
+                            trackIds:
+                                tracks.map((track) => track.id).toSet().toList(),
+                          ),
+                        ),
+                      );
                     } else if (value == 'delete') {
                       _confirmDeleteLibrary(lib, isLocal);
                     }
@@ -2335,6 +2366,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           Flexible(child: Text(ar ? 'إلى أعلى المثبتات' : 'Move to top of pins')),
                         ]),
                       ),
+                    PopupMenuItem(
+                      value: 'download',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.download_rounded, size: 18),
+                          const SizedBox(width: 10),
+                          Text(s.downloadAll),
+                        ],
+                      ),
+                    ),
                     PopupMenuItem(
                       value: 'export_csv',
                       child: Row(
@@ -3056,10 +3097,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ],
       _ => allTracks,
     };
-    final totalSecs = tracks?.fold<int>(
-            0,
-            (sum, t) => sum + ((t.duration ?? 0) > 0 ? t.duration! : 0)) ??
-        0;
+    // A total is only honest when every track has a known length. A local
+    // playlist whose files carry no duration would otherwise advertise the sum
+    // of the few it knows, which reads as a plain wrong number ("13 songs ·
+    // 1 min"). Unknown lengths are left out rather than guessed.
+    final durationsKnown = tracks != null &&
+        tracks.isNotEmpty &&
+        tracks.every((t) => (t.duration ?? 0) > 0);
+    final totalSecs = durationsKnown
+        ? tracks.fold<int>(0, (sum, t) => sum + (t.duration ?? 0))
+        : 0;
     final mins = totalSecs ~/ 60;
     final hrs = mins ~/ 60;
     final durLabel =

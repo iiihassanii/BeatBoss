@@ -587,3 +587,12 @@ branch state on top of `13577113`. Code is analysed, not visually approved.
 - [ ] P15-02 Still open, and needing a product decision rather than code: provider ORDER. Search today asks one active add-on at a time through a picker, so an order only means something if search fans out across several providers and merges results, which changes what a search does. Compatibility and fallback are already shipped (primary resolve method with its ISRС / title+artist choice in Settings).
 - [ ] P05-02 Left hand-built on purpose: the add-on install dialog (a form with a URL field and validation) and the logs screen (a scrolling log viewer). Neither is a settings list, so kit rows would be the wrong shape for them.
 
+## First device run: what the phone found · 2026-12-31
+
+- [x] P14-02 A saved download folder that can no longer be written (an older install's container, or a picker folder whose access lapsed) failed every track with "could not write to the download folder". `resolveWritableDownloadLocation` now proves the folder with a real write and falls back to the app's own folder, saving that choice, instead of failing the whole batch. The failure stage is also honest now: a missing temp file is a transfer failure, not a storage one, which is what sent the first report down the wrong path.
+- [x] P09-02 The playlist row's overflow menu has a Download All action, opening the same batch dialog the playlist header uses.
+- [x] P09-01 The playlist header only shows a total length when every track's length is known. A local playlist with no duration metadata advertised "13 songs · 1 min", which is a wrong number rather than an unknown one.
+- [x] P08-03 The Liquid dock stack sits 8 points lower: the padding under it left a strip of content visible beneath the bar on the device.
+- [x] P10-01 The Lyrics appearance page builds all its rows (a handful) instead of lazily, and the high-contrast row shows the brightness actually in use ("On · 82%") rather than just "On".
+- [ ] Open from the same device run, not yet fixed: the glass behind the mini player and dock shows the covers behind them as large soft blocks, which is the glass sampling the backdrop rather than a fault; and the playlist thumbnails are 2x2 collages whose black background reads as heavy borders. Both are visible in the user's screenshot and need his word on whether to change them.
+

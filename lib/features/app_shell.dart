@@ -1059,7 +1059,9 @@ class _AppShellState extends State<AppShell> {
           behavior: HitTestBehavior.opaque,
           onTap: () {},
           child: Padding(
-            padding: EdgeInsets.fromLTRB(12, 6, 12, bottomInset + 10),
+            // Sit the dock just above the home indicator: the extra 8 points
+            // it used to carry left a strip of content visible under the bar.
+            padding: EdgeInsets.fromLTRB(12, 6, 12, bottomInset + 2),
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final maxWidth = constraints.maxWidth;
