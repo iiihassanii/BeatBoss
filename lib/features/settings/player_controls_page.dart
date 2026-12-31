@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../core/models/player_controls.dart';
 import '../../core/services/settings_service.dart';
 import '../../core/theme/app_theme.dart';
+import 'widgets/settings_kit.dart';
 import '../player/widgets/artwork_swipe_deck.dart';
 import '../player/widgets/player_shortcuts.dart';
 
@@ -137,23 +138,28 @@ class _EditorState extends State<_Editor> {
           const Text('Try the controls above. Your music keeps playing.'),
           const SizedBox(height: 20),
           if (canSwipe) ...[
-          Text('Track swipes', style: Theme.of(context).textTheme.titleMedium),
+          SettingsSectionHeader('Track swipes'),
           const SizedBox(height: 6),
           Text(covers ? 'On swipeable covers and custom Mini Players.'
               : 'On custom Mini Players. The original theme bar keeps its own gestures.'),
           const SizedBox(height: 8),
-          Wrap(spacing: 8, children: [
-            for (final mode in TrackSwipe.values)
-              ChoiceChip(label: Text(mode.label), selected: swipe == mode,
-                  onSelected: (_) => setState(() {
-                    swipe = mode;
-                    feedback = null;
-                  })),
+          SettingsGroupCard(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              child: Wrap(spacing: 8, runSpacing: 4, children: [
+                for (final mode in TrackSwipe.values)
+                  ChoiceChip(label: Text(mode.label), selected: swipe == mode,
+                      onSelected: (_) => setState(() {
+                        swipe = mode;
+                        feedback = null;
+                      })),
+              ]),
+            ),
           ]),
           ],
           ...[
             const SizedBox(height: 20),
-            Text('Now Playing shortcuts', style: Theme.of(context).textTheme.titleMedium),
+            SettingsSectionHeader('Now Playing shortcuts'),
             const Text('Choose and order the buttons below the portrait playback controls.'),
             const SizedBox(height: 8),
             for (final action in [...items, ...ExtraControl.values.where((a) => !items.contains(a))])
@@ -186,36 +192,42 @@ class _EditorState extends State<_Editor> {
                 ],
               ]),
           ],
-          if (covers) SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Double-tap cover to favourite'),
-            subtitle: const Text('Try it above. Applies to swipeable artwork only.'),
-            value: doubleTap,
-            onChanged: saving ? null : (value) => setState(() {
-              doubleTap = value;
-              feedback = value ? 'Double-tap here to try' : null;
-            }),
-          ),
+          if (covers) SettingsGroupCard(children: [
+            SettingsSwitchRow(
+              label: 'Double-tap cover to favourite',
+              subtitle: 'Try it above. Applies to swipeable artwork only.',
+              icon: Icons.favorite_border_rounded,
+              value: doubleTap,
+              onChanged: saving ? null : (value) => setState(() {
+                doubleTap = value;
+                feedback = value ? 'Double-tap here to try' : null;
+              }),
+            ),
+          ]),
           if (covers) ...[
             const SizedBox(height: 12),
-            Text('Hold artwork', style: Theme.of(context).textTheme.titleMedium),
+            SettingsSectionHeader('Hold artwork'),
             const Text('Press and hold the preview to try your shortcut.'),
-            Wrap(spacing: 8, children: [
-              for (final option in <ExtraControl?>[null, ...ExtraControl.values])
-                ChoiceChip(
-                  key: ValueKey('hold-${option?.id ?? 'off'}'),
-                  label: Text(option?.label ?? 'Off'),
-                  selected: hold == option,
-                  onSelected: saving ? null : (_) => setState(() {
-                    hold = option;
-                    feedback = option == null ? null : 'Press and hold here';
-                  }),
-                ),
+            SettingsGroupCard(children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                child: Wrap(spacing: 8, runSpacing: 4, children: [
+                  for (final option in <ExtraControl?>[null, ...ExtraControl.values])
+                    ChoiceChip(
+                      key: ValueKey('hold-${option?.id ?? 'off'}'),
+                      label: Text(option?.label ?? 'Off'),
+                      selected: hold == option,
+                      onSelected: saving ? null : (_) => setState(() {
+                        hold = option;
+                        feedback = option == null ? null : 'Press and hold here';
+                      }),
+                    ),
+                ]),
+              ),
             ]),
           ],
           const SizedBox(height: 20),
-          Text(ar ? 'أزرار التشغيل' : 'Playback buttons',
-              style: Theme.of(context).textTheme.titleMedium),
+          SettingsSectionHeader(ar ? 'أزرار التشغيل' : 'Playback buttons'),
           const SizedBox(height: 8),
           Material(
             color: Color.alphaBlend(accent.withValues(alpha: .09), colors.surface),
@@ -235,18 +247,24 @@ class _EditorState extends State<_Editor> {
               ]),
             ),
           ),
-          Wrap(spacing: 8, children: [
-            for (final item in TransportOrder.values)
-              ChoiceChip(
-                key: ValueKey('transport-${item.id}'),
-                label: Text(ar ? item.arabic : item.label),
-                selected: order == item,
-                onSelected: saving ? null : (_) => setState(() => order = item),
-              ),
+          const SizedBox(height: 8),
+          SettingsGroupCard(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              child: Wrap(spacing: 8, runSpacing: 4, children: [
+                for (final item in TransportOrder.values)
+                  ChoiceChip(
+                    key: ValueKey('transport-${item.id}'),
+                    label: Text(ar ? item.arabic : item.label),
+                    selected: order == item,
+                    onSelected:
+                        saving ? null : (_) => setState(() => order = item),
+                  ),
+              ]),
+            ),
           ]),
           const SizedBox(height: 18),
-          Text(ar ? 'الكلمات على الغلاف' : 'Lyrics on artwork',
-              style: Theme.of(context).textTheme.titleMedium),
+          SettingsSectionHeader(ar ? 'الكلمات على الغلاف' : 'Lyrics on artwork'),
           const SizedBox(height: 10),
           SizedBox(height: 214, child: CoverWithLyrics(
             preview: lyrics,
@@ -259,11 +277,20 @@ class _EditorState extends State<_Editor> {
               child: const Icon(Icons.album, color: Colors.white38, size: 110),
             ),
           )),
-          Wrap(spacing: 8, children: [
-            for (final mode in CoverLyrics.values)
-              ChoiceChip(label: Text(ar ? mode.arabic : mode.label),
-                selected: lyrics == mode,
-                onSelected: saving ? null : (_) => setState(() => lyrics = mode)),
+          const SizedBox(height: 8),
+          SettingsGroupCard(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              child: Wrap(spacing: 8, runSpacing: 4, children: [
+                for (final mode in CoverLyrics.values)
+                  ChoiceChip(
+                      label: Text(ar ? mode.arabic : mode.label),
+                      selected: lyrics == mode,
+                      onSelected: saving
+                          ? null
+                          : (_) => setState(() => lyrics = mode)),
+              ]),
+            ),
           ]),
           Text(ar ? 'عرض السطر الحالي أو ثلاثة أسطر يحتاج كلمات متزامنة.'
               : 'Current and three-line modes need synced lyrics. Focus layouts keep their own content.'),
