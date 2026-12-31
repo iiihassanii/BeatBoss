@@ -1,3 +1,4 @@
+import 'shelf_presentation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -39,7 +40,34 @@ class ShelfSection extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isMonolith = uiStyle == AppUiStyle.monolith;
 
-    return HorizontalScrollWrapper(
+    final scope = ShelfPresentation.of(context);
+    final mode = scope?.mode ?? ShelfMode.original;
+    Widget buildItems(int count) {
+      if (mode != ShelfMode.original) {
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(child: Text(isMonolith && !preserveTitleCase
+                ? title.toUpperCase() : title,
+                style: Theme.of(context).textTheme.titleLarge)),
+            if (onSeeAll != null)
+              TextButton(onPressed: onSeeAll, child: Text(AppStrings.of(context).seeAll)),
+          ]),
+          if (subtitle != null) Text(subtitle!),
+          const SizedBox(height: 10),
+          if (mode == ShelfMode.list)
+            for (var i = 0; i < count; i++) children[i]
+          else
+            LayoutBuilder(builder: (context, bounds) {
+              final columns = ((bounds.maxWidth + spacing) / (132 + spacing))
+                  .floor().clamp(1, 6).toInt();
+              final width = (bounds.maxWidth - spacing * (columns - 1)) / columns;
+              return Wrap(spacing: spacing, runSpacing: spacing, children: [
+                for (var i = 0; i < count; i++) SizedBox(width: width, child: children[i]),
+              ]);
+            }),
+        ]);
+      }
+      return HorizontalScrollWrapper(
       title: isMonolith && !preserveTitleCase ? title.toUpperCase() : title,
       subtitle: subtitle,
       titleStyle: isMonolith
@@ -68,10 +96,16 @@ class ShelfSection extends StatelessWidget {
       builder: (context, controller) => ListView.separated(
         controller: controller,
         scrollDirection: Axis.horizontal,
-        itemCount: children.length,
+        itemCount: count,
         separatorBuilder: (_, __) => SizedBox(width: spacing),
         itemBuilder: (_, i) => children[i],
       ),
-    );
+      );
+    }
+
+    final limit = scope?.limit ?? 0;
+    if (limit == 0 && mode == ShelfMode.original) return buildItems(children.length);
+    return ShelfWindow(key: ValueKey((title, mode)), total: children.length,
+        limit: limit == 0 ? 6 : limit, builder: buildItems);
   }
 }

@@ -1,3 +1,4 @@
+import 'shelf_presentation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'universal_image.dart';
@@ -111,6 +112,22 @@ class MediaCard extends StatelessWidget {
     final preference = previewRadius ??
         context.select<SettingsService, double>((s) => s.cardRadius);
     final cardRadius = CoverFrame.radius(uiStyle, preference);
+    if (ShelfPresentation.of(context)?.mode == ShelfMode.list) {
+      return Material(type: MaterialType.transparency,
+        child: GestureDetector(onSecondaryTapUp: onSecondaryTapUp, child: ListTile(
+          contentPadding: EdgeInsets.zero,
+          onTap: onTap, onLongPress: onLongPress,
+          leading: SizedBox.square(dimension: 52, child: CoverFrame(
+            style: uiStyle, preference: preference, circle: circle,
+            child: CoverArt(imageUrl: imageUrl, seed: title, iconSize: 22),
+          )),
+          title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+          subtitle: subtitle == null ? null
+              : Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis),
+          trailing: menu,
+        )),
+      );
+    }
     final cardContent = Column(
           crossAxisAlignment:
               circle ? CrossAxisAlignment.center : CrossAxisAlignment.start,

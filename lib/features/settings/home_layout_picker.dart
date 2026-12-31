@@ -1,3 +1,4 @@
+import '../shared/shelf_presentation.dart';
 import '../home/widgets/home_order.dart';
 import '../home/widgets/home_playlists.dart';
 import '../shared/media_card.dart';
@@ -100,7 +101,8 @@ class _HomeLayoutPickerState extends State<HomeLayoutPicker> {
               itemBuilder: (context, i) {
                 final item = order.items[i];
                 final name = ar ? item.ar : item.label;
-                return Row(key: ValueKey('edit-block-${item.id}'), children: [
+                return Column(key: ValueKey('edit-block-${item.id}'), children: [
+                  Row(children: [
                   Checkbox(
                     semanticLabel: name,
                     value: !order.hidden.contains(item),
@@ -125,6 +127,49 @@ class _HomeLayoutPickerState extends State<HomeLayoutPicker> {
                     index: i,
                     child: const SizedBox.square(dimension: 44, child: Icon(Icons.drag_handle)),
                   ),
+                  ]),
+                  if (item != HomeBlock.downloads && !order.hidden.contains(item))
+                    ExpansionTile(
+                      tilePadding: const EdgeInsetsDirectional.only(start: 12, end: 12),
+                      title: Text(ar ? 'عرض $name' : '$name layout'),
+                      children: [
+                        Wrap(spacing: 8, children: [
+                          for (final mode in ShelfMode.values)
+                            if (item != HomeBlock.picks || mode != ShelfMode.grid)
+                              ChoiceChip(
+                                selected: order.mode(item) == mode,
+                                label: Text(switch (mode) {
+                                  ShelfMode.original => item == HomeBlock.picks
+                                      ? (ar ? 'شبكة تلقائية' : 'Adaptive grid')
+                                      : (ar ? 'شريط أفقي' : 'Carousel'),
+                                  ShelfMode.grid => ar ? 'شبكة' : 'Grid',
+                                  ShelfMode.list => ar ? 'قائمة' : 'List',
+                                }),
+                                onSelected: saving ? null : (_) {
+                                  order.modes[item] = mode;
+                                  update();
+                                },
+                              ),
+                        ]),
+                        Text(ar ? 'العدد المبدئي لكل صف محتوى' : 'Initial items per shelf'),
+                        Wrap(spacing: 8, children: [
+                          for (final n in const [0, 2, 4, 6, 8, 12])
+                            ChoiceChip(
+                              selected: order.limit(item) == n,
+                              label: Text(n == 0 ? (ar ? 'تلقائي' : 'Auto') : '$n'),
+                              onSelected: saving ? null : (_) {
+                                order.limits[item] = n;
+                                update();
+                              },
+                            ),
+                        ]),
+                        order.wrap(item, _ShelfSample(item: item, sample: [
+                          for (var n = 0; n < (order.limit(item) == 0 ? 4 : order.limit(item)); n++)
+                            sample[n % sample.length],
+                        ])),
+                        const SizedBox(height: 14),
+                      ],
+                    ),
                 ]);
               },
             ),

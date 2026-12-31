@@ -1,3 +1,4 @@
+import 'shelf_presentation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -213,8 +214,9 @@ class QuickPickGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, constraints) {
-      final columns = constraints.maxWidth < 320 ||
+    final scope = ShelfPresentation.of(context);
+    Widget render(int count) => LayoutBuilder(builder: (context, constraints) {
+      final columns = scope?.mode == ShelfMode.list || constraints.maxWidth < 320 ||
               MediaQuery.textScalerOf(context).scale(13) > 19
           ? 1
           : quickPickColumns(constraints.maxWidth);
@@ -224,9 +226,12 @@ class QuickPickGrid extends StatelessWidget {
         spacing: spacing,
         runSpacing: spacing,
         children: [
-          for (final tile in tiles) SizedBox(width: tileWidth, child: tile),
+          for (final tile in tiles.take(count)) SizedBox(width: tileWidth, child: tile),
         ],
       );
     });
+    final limit = scope?.limit ?? 0;
+    if (limit == 0) return render(tiles.length);
+    return ShelfWindow(total: tiles.length, limit: limit, builder: render);
   }
 }

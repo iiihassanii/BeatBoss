@@ -1,3 +1,4 @@
+import 'shelf_presentation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -43,6 +44,24 @@ class MixCard extends StatelessWidget {
     final preference =
         context.select<SettingsService, double>((s) => s.cardRadius);
     final cardRadius = CoverFrame.radius(uiStyle, preference);
+    if (ShelfPresentation.of(context)?.mode == ShelfMode.list) {
+      return Material(type: MaterialType.transparency,
+        child: ListTile(
+          contentPadding: EdgeInsets.zero,
+          onTap: onTap,
+          leading: SizedBox.square(dimension: 52, child: CoverFrame(
+            style: uiStyle, preference: preference,
+            child: artwork ?? CoverArt(imageUrl: _cover(0), seed: title, iconSize: 22),
+          )),
+          title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+          subtitle: subtitle == null ? null
+              : Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis),
+          trailing: onPlay == null ? null : IconButton(
+            tooltip: Localizations.localeOf(context).languageCode == 'ar' ? 'تشغيل $title' : 'Play $title',
+            onPressed: onPlay, icon: const Icon(Icons.play_arrow_rounded)),
+        ),
+      );
+    }
     final isMonolith = uiStyle == AppUiStyle.monolith;
     return SizedBox(
       width: width,

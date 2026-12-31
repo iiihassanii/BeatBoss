@@ -1,3 +1,4 @@
+import '../../shared/shelf_presentation.dart';
 import 'package:flutter/material.dart';
 import '../../../core/models/home_layout.dart';
 
@@ -19,11 +20,25 @@ enum HomeBlock {
 class HomeOrder {
   HomeOrder(this.items, this.hidden);
 
+  final modes = <HomeBlock, ShelfMode>{};
+  final limits = <HomeBlock, int>{};
+
+  ShelfMode mode(HomeBlock block) => modes[block] ?? ShelfMode.original;
+  int limit(HomeBlock block) => limits[block] ?? 0;
+
+  Widget wrap(HomeBlock item, Widget child) => ShelfPresentation(
+      mode: mode(item), limit: limit(item), child: child);
+
   final List<HomeBlock> items;
   final Set<HomeBlock> hidden;
 
-  String get encoded => items.map((item) =>
-      hidden.contains(item) ? '-${item.id}' : item.id).join(',');
+  String get encoded => [
+    for (final item in items) hidden.contains(item) ? '-${item.id}' : item.id,
+    // Older readers ignore these unknown tokens and retain order/visibility.
+    for (final item in items)
+      if (mode(item) != ShelfMode.original || limit(item) != 0)
+        '@${item.id}:${mode(item).name}:${limit(item)}',
+  ].join(',');
 
   factory HomeOrder.read(HomeLayout layout, String raw) {
     const offline = HomeBlock.downloads;
@@ -54,13 +69,27 @@ class HomeOrder {
       }
     }
     ordered.addAll(defaults);
-    return HomeOrder(ordered.toList(), hidden);
+    final order = HomeOrder(ordered.toList(), hidden);
+    for (final token in raw.split(',')) {
+      if (!token.startsWith('@')) continue;
+      final parts = token.substring(1).split(':');
+      if (parts.length != 3) continue;
+      for (final block in defaults) {
+        if (block.id != parts.first || block == HomeBlock.downloads) continue;
+        final count = int.tryParse(parts.last);
+        if (const [2, 4, 6, 8, 12].contains(count)) order.limits[block] = count!;
+        for (final mode in ShelfMode.values) {
+          if (mode.name == parts[1]) order.modes[block] = mode;
+        }
+      }
+    }
+    return order;
   }
 
   // Skip absent data without discarding its saved position.
   List<Widget> render(Map<HomeBlock, Widget> sections) => [
     for (final item in items)
       if (!hidden.contains(item) && sections.containsKey(item))
-        KeyedSubtree(key: ValueKey('home-block-${item.id}'), child: sections[item]!),
+        KeyedSubtree(key: ValueKey('home-block-${item.id}'), child: wrap(item, sections[item]!)),
   ];
 }
