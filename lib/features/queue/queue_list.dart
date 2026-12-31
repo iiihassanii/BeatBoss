@@ -8,6 +8,7 @@ import '../../core/l10n/app_strings.dart';
 import '../../core/models/models.dart';
 import '../../core/services/audio_player_service.dart';
 import '../../core/services/settings_service.dart';
+import '../../core/services/local_library_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/monolith_theme.dart';
 import '../../core/theme/liquid_theme.dart';
@@ -37,6 +38,48 @@ class QueueList extends StatefulWidget {
 }
 
 class _QueueListState extends State<QueueList> {
+  Future<void> _savePlaylist(List<Track> snapshot, bool ar) async {
+    var name = '';
+    final title = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, refresh) => AlertDialog(
+          scrollable: true,
+          title: Text(ar ? 'حفظ الطابور كقائمة تشغيل' : 'Save queue as playlist'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(ar ? 'كل الطابور بالترتيب، بما فيه التكرارات (${snapshot.length})'
+                : 'Entire queue in order, including repeats (${snapshot.length})'),
+            TextField(
+              autofocus: true,
+              maxLength: 100,
+              decoration: InputDecoration(labelText: ar ? 'اسم القائمة' : 'Playlist name'),
+              onChanged: (value) => refresh(() => name = value.trim()),
+              onSubmitted: (value) {
+                if (value.trim().isNotEmpty) Navigator.pop(ctx, value.trim());
+              },
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx),
+                child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel)),
+            FilledButton(onPressed: name.isEmpty ? null : () => Navigator.pop(ctx, name),
+                child: Text(ar ? 'حفظ' : 'Save')),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || title == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await context.read<LocalLibraryService>().saveQueuePlaylist(title, snapshot);
+      if (messenger.mounted) messenger.showSnackBar(SnackBar(
+          content: Text(ar ? 'تم حفظ $title' : 'Saved $title')));
+    } catch (_) {
+      if (messenger.mounted) messenger.showSnackBar(SnackBar(
+          content: Text(ar ? 'تعذّر حفظ القائمة' : 'Could not save playlist')));
+    }
+  }
+
   Timer? _timeout;
   bool Function()? _restore;
   String? _notice;
@@ -264,6 +307,11 @@ class _QueueListState extends State<QueueList> {
                 alignment: WrapAlignment.spaceBetween,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
+                  IconButton(
+                    tooltip: arabic ? 'حفظ الطابور كقائمة تشغيل' : 'Save queue as playlist',
+                    icon: const Icon(Icons.playlist_add_rounded),
+                    onPressed: () => _savePlaylist(List<Track>.of(queue), arabic),
+                  ),
                   if (canSelect)
                     TextButton.icon(
                       icon: const Icon(Icons.checklist_rounded),

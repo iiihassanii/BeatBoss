@@ -457,6 +457,31 @@ class LocalLibraryService extends ChangeNotifier {
     return MusicLibrary(id: id, name: name, trackCount: 0);
   }
 
+  /// Capture the entire queue in playback order, including repeated occurrences.
+  /// Publish the playlist only after all track references have been persisted.
+  Future<MusicLibrary> saveQueuePlaylist(String name, List<Track> entries) async {
+    final title = name.trim();
+    if (!_initialized || title.isEmpty || entries.isEmpty) {
+      throw StateError('No queue or library available');
+    }
+    final tracks = entries.map((entry) => entry.toJson()).toList();
+    final prefix = 'local_queue_${DateTime.now().microsecondsSinceEpoch}';
+    var id = prefix;
+    var suffix = 0;
+    while (_metaBox.containsKey(id) || _tracksBox.containsKey(id)) {
+      id = '${prefix}_${++suffix}';
+    }
+    await _tracksBox.put(id, tracks);
+    try {
+      await _metaBox.put(id, {'name': title});
+    } catch (_) {
+      await _tracksBox.delete(id);
+      rethrow;
+    }
+    notifyListeners();
+    return MusicLibrary(id: id, name: title, trackCount: tracks.length);
+  }
+
   /// Copy playlist records, keeping references to the original media files.
   /// A copy is a top-level local playlist, even if the source is in a folder.
   Future<MusicLibrary?> duplicateLibrary(String sourceId, String name) async {
