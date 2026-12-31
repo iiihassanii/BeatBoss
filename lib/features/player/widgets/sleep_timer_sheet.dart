@@ -109,7 +109,10 @@ class _SleepTimerSheetBodyState extends State<_SleepTimerSheetBody> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final accent = AppTheme.labelAccent(colors.primary, colors.surface);
-    final active = rem != null || endOfTrack;
+    final endOfQueue = context.select<AudioPlayerService, bool>((p) => p.sleepAfterQueue);
+    final canArm = context.select<AudioPlayerService, bool>((p) => p.internalQueue.isNotEmpty);
+    final queueLabel = ar ? 'عند نهاية الطابور' : 'End of queue';
+    final active = rem != null || endOfTrack || endOfQueue;
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .85),
@@ -130,7 +133,7 @@ class _SleepTimerSheetBodyState extends State<_SleepTimerSheetBody> {
               ]),
               if (active) ...[
                 Text(
-                  rem == null ? s.endOfTrack : _fmt(rem),
+                  endOfQueue ? queueLabel : (rem == null ? s.endOfTrack : _fmt(rem)),
                   style: theme.textTheme.headlineSmall?.copyWith(color: accent),
                   textDirection: rem == null ? null : TextDirection.ltr,
                 ),
@@ -184,6 +187,21 @@ class _SleepTimerSheetBodyState extends State<_SleepTimerSheetBody> {
                 onTap: () => _custom(ar),
               ),
               ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.queue_music_rounded),
+              title: Text(queueLabel),
+              subtitle: Text(ar
+                  ? 'يوقف التكرار والإضافة التلقائية مؤقتاً حتى انتهاء الطابور الحالي.'
+                  : 'Suspend repeat and autoplay until the current queue finishes.'),
+              selected: endOfQueue,
+              enabled: canArm || endOfQueue,
+              trailing: endOfQueue ? Icon(Icons.check_rounded, color: accent) : null,
+              onTap: () {
+                player.setSleepAfterQueue(!endOfQueue);
+                Navigator.pop(context);
+              },
+            ),
+            ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(CupertinoIcons.music_note),
                 title: Text(s.endOfTrack),

@@ -838,6 +838,20 @@ class AudioPlayerService with ChangeNotifier {
   Timer? _sleepTimer;
   Duration? _sleepTimerRemaining;
   bool _sleepAfterCurrentTrack = false;
+  bool _sleepAfterQueue = false;
+  bool get sleepAfterQueue => _sleepAfterQueue;
+
+  void setSleepAfterQueue(bool enabled) {
+    _resetSleepTimer();
+    if (enabled && _queue.isNotEmpty) {
+      _sleepAfterQueue = true;
+      _handler.setQueueSleepBoundary(() {
+        _sleepAfterQueue = false;
+        notifyListeners();
+      });
+    }
+    notifyListeners();
+  }
   bool _sleepFading = false;
   bool _sleepFadeEnabled = false;
   int _sleepGeneration = 0;
@@ -845,7 +859,7 @@ class AudioPlayerService with ChangeNotifier {
   Duration? get sleepTimerRemaining => _sleepTimerRemaining;
   bool get sleepAfterCurrentTrack => _sleepAfterCurrentTrack;
   bool get isSleepTimerActive =>
-      _sleepTimerRemaining != null || _sleepAfterCurrentTrack;
+      _sleepTimerRemaining != null || _sleepAfterCurrentTrack || _sleepAfterQueue;
 
   void _restoreSleepVolume() {
     if (!_sleepFading) return;
@@ -855,6 +869,8 @@ class AudioPlayerService with ChangeNotifier {
   }
 
   void _resetSleepTimer() {
+    if (_sleepAfterQueue) _handler.setQueueSleepBoundary(null);
+    _sleepAfterQueue = false;
     _sleepGeneration++;
     _sleepFadeEnabled = false;
     _sleepTimer?.cancel();

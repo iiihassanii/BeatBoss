@@ -902,9 +902,28 @@ class AppAudioHandler {
     }
   }
 
+  VoidCallback? _onQueueSleepEnd;
+
+  void setQueueSleepBoundary(VoidCallback? done) {
+    _onQueueSleepEnd = done;
+    if (done != null && !_q.hasNext) _cancelCrossfade();
+  }
+
+  void _clearQueueSleep() {
+    final notify = _onQueueSleepEnd;
+    _onQueueSleepEnd = null;
+    notify?.call();
+  }
+
   void _handleTrackCompletion() {
     if (_isSwitchingTrack || _isAdvancing) return;
-    if (_loopMode == LoopMode.one) {
+    if (_onQueueSleepEnd != null && !_q.hasNext) {
+      _isAdvancing = true;
+      _clearQueueSleep();
+      unawaited(pause().whenComplete(() => _isAdvancing = false));
+      return;
+    }
+    if (_loopMode == LoopMode.one && _onQueueSleepEnd == null) {
       if (_currentSourcePath != null && _playerInstance != null) {
         _player
             .seek(Duration.zero)
@@ -948,6 +967,7 @@ class AppAudioHandler {
   // ========== AUTOPLAY ==========
 
   bool get _autoplayAllowed =>
+      _onQueueSleepEnd == null &&
       autoplaySupplier != null &&
       _settingsService.recSourceEnabled &&
       (_radioActive ||
@@ -1168,6 +1188,7 @@ class AppAudioHandler {
     bool radio = false,
     Track? seed,
   }) async {
+    _clearQueueSleep();
     _failureStreak = 0;
     _resume.clear();
     if (tracks.isEmpty) {
@@ -1196,6 +1217,7 @@ class AppAudioHandler {
   }
 
   Future<int> startRadio(Track seed) async {
+    _clearQueueSleep();
     final current = _q.current;
     if (current == null || current.id != seed.id) {
       await setRequestQueue([seed], radio: true, seed: seed);
@@ -1765,6 +1787,7 @@ class AppAudioHandler {
   }
 
   void _maybeStartCrossfade(Duration position) {
+    if (_onQueueSleepEnd != null && !_q.hasNext) return;
     if (kIsWeb) return;
     // Bit-perfect / exclusive mode owns the hardware audio device: crossfade/gapless disabled.
     if (_settingsService.bitPerfectMode) return;
