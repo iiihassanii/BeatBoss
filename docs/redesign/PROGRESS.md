@@ -13,11 +13,11 @@ Development branch: redesign/ios-integration. Base: reflect-ios-intel at 5380b57
 | P06 | Six collection header candidates | Routing, persistence, remaining identities and page coverage |
 | P07 | Eight Liquid portrait designs, four configurable shortcuts, five mini layouts, track swipe settings and ten seekbar styles | Further gestures, transport arrangements and cross-style integration |
 | P08 | Six Home compositions, nine reorderable groups and six mobile dock options | Theme defaults, screen coverage and gesture review |
-| P09 | Four library hub layouts, playlist search/sort, duplication, stats and offline filter | Folders, smart lists and bulk operations |
+| P09 | Four library hub layouts, playlist search/sort, duplication, stats and offline filter | Bulk operations, smart rule coverage and playlist safety |
 | P10 | Local lyric imports, manual text editing and search | Full timing editor, translation and export |
 | P11 | Per-style visualizer preferences and four added renderers | Remaining renderer options and energy profiles |
 | P12 | Local track and lyrics search, submitted providers, four song layouts, six local mixes and privacy guards | Artist and album surfaces, provider coverage |
-| P13 | Four layouts, multi-select, undo and custom sleep timers | Queue snapshots and audio pipeline |
+| P13 | Four layouts, multi-select, undo and custom sleep timers | Snapshot restore coverage and audio pipeline |
 | P14 | Standalone ownership, availability and retry of partial groups | Cloud-only metadata gaps, manager views and deletion scenarios |
 | P15 | Grouped lookup, scoped reset, device-local backup exclusions | Provider management, restore and sync validation |
 | P16 | Shared timing, haptic choices and targeted transparency override | Other translucent surfaces, VoiceOver, RTL and hardware feedback |
@@ -472,3 +472,12 @@ Owner requested no new images and deferred checks. These boxes track code delive
 - [x] P10-02 Shift local LRC source lines by ±100 or ±1000 ms with a live timestamp and reset. Repeated stamps and word marks move together. TXT remains text only.
 - [x] P12-03 Local artist follows keyed by source and artist ID, reachable in Search. Retain names without storing artwork URLs.
 - [ ] P19 checks, screenshots, device review and Arabic font pass deferred. No test or build results claimed.
+
+### Second parallel batch · 2026-12-31 · pending P19 verification
+
+- [x] P09-03 Smart playlists → Save as, reopen, rename and delete named rules with confirmation. Global rules, no media duplication.
+- [x] P10-02 Local imported lyric drafts → Export LRC or TXT. Does not save the draft to the song or export provider overlays.
+- [x] P12-02 Quick actions for search layouts via existing playback and download flows. Classic retains its regular track tile.
+- [x] P13-01 Queue count and estimated total using the existing playlist duration heuristic. Unknown durations explicitly counted.
+- [x] P13-01 Queue → Saved queues. Explicit local snapshots keep occurrences and current index. Restore replaces queue and starts playback after confirmation, drops shuffle and timer, uses pending native seek where supported. Saved queue history is manual only, not automatic. Saving disabled in private listening.
+- [ ] P19 include persisting rules, LRC export platform behavior, download provider restrictions, long tracks, queue restoration with duplicate tracks, failed sources, private listening, disabled seek and interruptions. No tests or visual captures during these changes. No release.

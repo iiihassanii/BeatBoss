@@ -1187,6 +1187,7 @@ class AppAudioHandler {
     int pendingIndex = 0,
     bool radio = false,
     Track? seed,
+    Duration? snapshotPosition,
   }) async {
     _clearQueueSleep();
     _failureStreak = 0;
@@ -1206,11 +1207,12 @@ class AppAudioHandler {
             : null);
     _userSeeds = picked != null ? [picked] : [];
 
-    _q.replace(tracks, index: pendingIndex, shuffled: _q.isShuffled);
+    final restoring = snapshotPosition != null;
+    _q.replace(tracks, index: pendingIndex, shuffled: !restoring && _q.isShuffled);
     _broadcastQueue();
 
     if (_q.isNotEmpty) {
-      await _playQueueItem(_q.currentIndex);
+      await _playQueueItem(_q.currentIndex, snapshotPosition: snapshotPosition);
     } else {
       await stop();
     }
@@ -1444,7 +1446,7 @@ class AppAudioHandler {
     _broadcastState();
   }
 
-  Future<void> _playQueueItem(int index) async {
+  Future<void> _playQueueItem(int index, {Duration? snapshotPosition}) async {
     if (index < 0 || index >= _q.length) return;
     final int requestId = ++_lastRequestId;
     _cancelCrossfade();
@@ -1462,7 +1464,11 @@ class AppAudioHandler {
       if (_userSeeds.length > 5) _userSeeds.removeAt(0);
     }
 
-    _resume.select(track.id, hasSource: _currentSourcePath != null);
+    if (snapshotPosition != null && snapshotPosition > Duration.zero) {
+      _resume.restore(track.id, snapshotPosition, Duration.zero);
+    } else {
+      _resume.select(track.id, hasSource: _currentSourcePath != null);
+    }
     _isSwitchingTrack = true;
     _currentStreamResult = null;
     _resolvedProviderAddonId = null;

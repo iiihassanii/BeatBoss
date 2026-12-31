@@ -1,3 +1,4 @@
+import 'saved_queues.dart';
 import 'dart:async';
 
 import '../shared/universal_image.dart';
@@ -212,6 +213,12 @@ class _QueueListState extends State<QueueList> {
     final sample = queue.isEmpty
         ? null
         : queue[current >= 0 && current < queue.length ? current : 0];
+    final saved = IconButton(
+      icon: const Icon(Icons.history_rounded),
+      tooltip: arabic ? 'الطوابير المحفوظة' : 'Saved queues',
+      onPressed: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const SavedQueues())),
+    );
     final picker = TextButton.icon(
         icon: const Icon(Icons.view_agenda_outlined),
         label: Text(_layoutLabel(layout, arabic)),
@@ -287,7 +294,7 @@ class _QueueListState extends State<QueueList> {
             onPressed: () => setState(() => _selection = null),
             child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
           ),
-        picker,
+        Wrap(children: [picker, saved]),
         Center(
         child: Text(
           s.queueIsEmpty,
@@ -343,6 +350,7 @@ class _QueueListState extends State<QueueList> {
                         setState(() => _selection = <int>{});
                       },
                     ),
+                  saved,
                   picker,
                 ],
               ),

@@ -435,6 +435,14 @@ class AudioPlayerService with ChangeNotifier {
     await _handler.skipToQueueItem(index);
   }
 
+  Future<void> restoreSavedQueue(List<Track> tracks, int index, Duration position) async {
+    if (index < 0 || index >= tracks.length || position.isNegative) return;
+    _radioSeed = null;
+    _autoplaySeed = tracks[index];
+    cancelSleepTimer();
+    await _handler.setRequestQueue(tracks, pendingIndex: index, snapshotPosition: position);
+  }
+
   Future<void> playAll(List<Track> tracks, {int startIndex = 0}) async {
     _radioSeed = null;
     if (startIndex >= 0 && startIndex < tracks.length) {
