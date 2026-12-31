@@ -59,6 +59,9 @@ class SettingsService extends ChangeNotifier {
   static const String _keyVisualizerCoverPalette = 'visualizer_cover_palette';
   static const String _keyLiquidVoiceOrbCoverPalette = 'liquid_voice_orb_cover_palette';
   static const String _keyPlayerDesign = 'player_design';
+  // Every profile is seeded with a player design, so the stored value alone
+  // cannot say whether the user chose one. This flag records an actual pick.
+  static const String _keyPlayerDesignChosen = 'player_design_chosen';
   static const String _keyUseDynamicPlayerColors = 'dynamic_player_colors';
   static const String _keyCompactTrackList = 'compact_track_list';
   static const String _keyPlayerArtRadius = 'player_art_radius';
@@ -610,9 +613,23 @@ class SettingsService extends ChangeNotifier {
   PlayerDesign get playerDesign =>
       PlayerDesign.fromStorage(_box.get(_keyPlayerDesign));
 
+  bool get playerDesignChosen =>
+      (_box.get(_keyPlayerDesignChosen, defaultValue: false) as bool?) ??
+      false;
+
   Future<void> setPlayerDesign(PlayerDesign design) async {
-    if (design == playerDesign) return;
-    await _box.put(_keyPlayerDesign, design.id);
+    if (design == playerDesign && playerDesignChosen) return;
+    await _box.putAll({
+      _keyPlayerDesign: design.id,
+      _keyPlayerDesignChosen: true,
+    });
+    notifyListeners();
+  }
+
+  /// Back to this theme's own player: the stored design stops counting.
+  Future<void> clearPlayerDesign() async {
+    if (!playerDesignChosen) return;
+    await _box.put(_keyPlayerDesignChosen, false);
     notifyListeners();
   }
 
@@ -955,6 +972,7 @@ class SettingsService extends ChangeNotifier {
         'visualizer_lyrics_v1': false,
         'visualizer_orb_bend': false,
         _playlistHeader: 'default',
+        _keyPlayerDesignChosen: false,
         _keyPlayerDesign: switch (style) {
           AppUiStyle.amoledBlack => PlayerDesign.minimal.id,
           AppUiStyle.monochrome => PlayerDesign.lyricsFocus.id,
@@ -1033,6 +1051,7 @@ class SettingsService extends ChangeNotifier {
         _keyKaraokeLyrics, _coverLyrics},
       'player' => {_transportOrder, _coverHold, _doubleTapCover, _extraControls,
         _trackSwipe, _keyMiniDesign, _keyMiniPlayerVinyl, _keyPlayerDesign,
+        _keyPlayerDesignChosen,
         _keySeekbarStyle, _keySeekbarHeight, _keyWavyAmplitude, _keyPlayerArtRadius,
         _keyPlayerArtShadow, _keyPlayerShowBgArt, _keyPlayerBgBlur},
       'all' => defaults.keys.toSet(),

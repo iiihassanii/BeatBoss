@@ -491,12 +491,28 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
     }
   }
 
+  Future<void> _clear() async {
+    final settings = context.read<SettingsService>();
+    if (_saving || settings.uiStyle != widget.style) return;
+    setState(() => _saving = true);
+    try {
+      await settings.clearPlayerDesign();
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final track = SettingsTrackPreview.of(context);
     final selected = context.select<SettingsService, PlayerDesign>(
         (settings) => settings.playerDesign);
+    // A stored design alone is the theme's starting value, not a choice.
+    final chosen = context.select<SettingsService, bool>(
+        (settings) => settings.playerDesignChosen);
+
     final design = PlayerDesign.values[_index];
+    final isSelected = chosen && selected == design;
     final palette = AppTheme.previewPalette(
       widget.style,
       Theme.of(context).colorScheme,
@@ -692,15 +708,15 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
                             style: arabic.copyWith(color: secondary, fontSize: 14)),
                         const SizedBox(height: 17),
                         FilledButton.icon(
-                          onPressed: selected == design || _saving
+                          onPressed: isSelected || _saving
                               ? null
                               : () => _save(design),
                           icon: Icon(
-                              selected == design
+                              isSelected
                                   ? Icons.check
                                   : Icons.check_circle_outline,
                               size: 18),
-                          label: Text(selected == design
+                          label: Text(isSelected
                               ? (rtl ? 'محدّد' : 'Selected')
                               : (rtl ? 'استخدم هذا التصميم' : 'Use this design'),
                               style: arabic),
@@ -715,6 +731,17 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
                               ),
                               disabledForegroundColor: secondary),
                         ),
+                        if (chosen)
+                          TextButton(
+                            onPressed: _saving ? null : _clear,
+                            style: TextButton.styleFrom(
+                                foregroundColor: secondary),
+                            child: Text(
+                                rtl
+                                    ? 'استخدم مشغّل الثيم'
+                                    : 'Use this theme\'s player',
+                                style: arabic),
+                          ),
                         const SizedBox(height: 13),
                         Text(rtl ? 'اسحب لمقارنة التصاميم' : 'Swipe to compare looks',
                             style: arabic.copyWith(color: secondary, fontSize: 12)),

@@ -34,6 +34,7 @@ import 'styles/monochrome_players.dart';
 import 'styles/retro_analog_players.dart';
 import 'styles/soft_3d_players.dart';
 import 'styles/soft_touch_players.dart';
+import 'styles/design_player.dart';
 import 'widgets/sleep_timer_sheet.dart';
 import '../shared/artist_navigation.dart';
 import '../shared/marquee_text.dart';
@@ -70,34 +71,44 @@ class PlayerBar extends StatefulWidget {
   State<PlayerBar> createState() => _PlayerBarState();
 }
 
+/// A theme shows its own player until the user picks a layout for that theme.
+NowPlayingOpener _withDesign(NowPlayingOpener stylePlayer) =>
+    (context, origin) {
+      if (designPlayerRequested(context)) {
+        showDesignExpandedPlayer(context);
+      } else {
+        stylePlayer(context, origin);
+      }
+    };
+
 /// Themes with their own expanded player register it once here, so every
 /// surface that opens Now Playing follows the same journey. A style that
 /// registers nothing keeps the shared sheet below, which means a new identity
 /// is reachable before its own player exists.
 void _registerNowPlayingOpeners() {
   NowPlayingJourney.register(AppUiStyle.aurora,
-      (context, _) => showAuroraExpandedPlayer(context));
+      _withDesign((context, _) => showAuroraExpandedPlayer(context)));
   NowPlayingJourney.register(AppUiStyle.monolith,
-      (context, _) => showMonolithExpandedPlayer(context));
+      _withDesign((context, _) => showMonolithExpandedPlayer(context)));
   NowPlayingJourney.register(AppUiStyle.mornye,
-      (context, _) => showMornyeExpandedPlayer(context));
+      _withDesign((context, _) => showMornyeExpandedPlayer(context)));
   NowPlayingJourney.register(AppUiStyle.liquid,
-      (context, origin) => showLiquidExpandedPlayer(context, origin: origin));
+      _withDesign((context, origin) => showLiquidExpandedPlayer(context, origin: origin)));
   // The six identities added with the redesign open their own surface from the
   // same door, so the mini player, a track tile and the queue all agree.
   NowPlayingJourney.register(AppUiStyle.retroAnalog,
-      (context, _) => showRetroAnalogExpandedPlayer(context));
+      _withDesign((context, _) => showRetroAnalogExpandedPlayer(context)));
   NowPlayingJourney.register(AppUiStyle.cyberpunk,
-      (context, _) => showCyberpunkExpandedPlayer(context));
+      _withDesign((context, _) => showCyberpunkExpandedPlayer(context)));
   NowPlayingJourney.register(AppUiStyle.amoledBlack,
-      (context, _) => showAmoledExpandedPlayer(context));
+      _withDesign((context, _) => showAmoledExpandedPlayer(context)));
   NowPlayingJourney.register(AppUiStyle.monochrome,
-      (context, _) => showMonochromeExpandedPlayer(context));
+      _withDesign((context, _) => showMonochromeExpandedPlayer(context)));
   NowPlayingJourney.register(AppUiStyle.softTouch,
-      (context, _) => showSoftTouchExpandedPlayer(context));
+      _withDesign((context, _) => showSoftTouchExpandedPlayer(context)));
   NowPlayingJourney.register(AppUiStyle.soft3d,
-      (context, _) => showSoft3DExpandedPlayer(context));
-  NowPlayingJourney.fallback = _MobilePlayerBar._openExpandedSheet;
+      _withDesign((context, _) => showSoft3DExpandedPlayer(context)));
+  NowPlayingJourney.fallback = _withDesign(_MobilePlayerBar._openExpandedSheet);
 }
 
 class _PlayerBarState extends State<PlayerBar> {
