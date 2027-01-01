@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/models/models.dart';
-import '../../../core/models/player_controls.dart';
+import '../widgets/focus_panel.dart';
+import '../widgets/live_player_shortcuts.dart';
 import '../../../core/models/player_design.dart';
 import '../../../core/services/audio_player_service.dart';
 import '../../../core/services/local_library_service.dart';
@@ -11,8 +12,6 @@ import '../../../core/theme/app_theme.dart';
 import '../../shared/media_card.dart';
 import '../artwork_theme.dart';
 import '../player_seekbar.dart';
-import '../../lyrics/lyrics_screen.dart';
-import '../../queue/queue_screen.dart';
 import '../widgets/artwork_swipe_deck.dart';
 import '../widgets/transport_row.dart';
 
@@ -66,7 +65,11 @@ void showDesignExpandedPlayer(BuildContext context) {
 /// outside the sheet it normally opens in.
 class DesignNowPlaying extends StatelessWidget {
   const DesignNowPlaying(
-      {super.key, required this.topInset, required this.bottomInset});
+      {super.key, required this.topInset, required this.bottomInset,
+       this.previewTrack, this.previewDesign});
+
+  final Track? previewTrack;
+  final PlayerDesign? previewDesign;
 
   final double topInset;
   final double bottomInset;
@@ -74,14 +77,18 @@ class DesignNowPlaying extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
-    final player = context.read<AudioPlayerService>();
-    final design = settings.playerDesign;
+    final preview = previewTrack != null;
+    final player = preview ? null : context.read<AudioPlayerService>();
+    final design = previewDesign ?? settings.playerDesign;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
     final ar = Localizations.localeOf(context).languageCode == 'ar';
 
-    final snap = context.select<
+    final snap = preview
+        ? (track: previewTrack, playing: false, buffering: false,
+           position: 0, duration: (previewTrack?.duration ?? 0) * 1000, shuffle: false)
+        : context.select<
         AudioPlayerService,
         ({
           Track? track,
@@ -102,7 +109,9 @@ class DesignNowPlaying extends StatelessWidget {
     );
     final track = snap.track;
     if (track == null) return const SizedBox.shrink();
-    final isFav = context.select<LocalLibraryService, bool>(
+    final loop = preview ? LoopMode.off :
+        context.select<AudioPlayerService, LoopMode>((p) => p.loopMode);
+    final isFav = !preview && context.select<LocalLibraryService, bool>(
         (lib) => lib.isFavourite(track.id));
 
     final art = track.displayImage;
@@ -150,9 +159,7 @@ class DesignNowPlaying extends StatelessWidget {
           : box;
     }
 
-    Widget body() {
-      final width = MediaQuery.sizeOf(context).width;
-      final side = width - 56;
+    Widget body(double side) {
       switch (design) {
         case PlayerDesign.vinyl:
           return artwork(side * .92, circle: true);
@@ -212,73 +219,28 @@ class DesignNowPlaying extends StatelessWidget {
             ),
           ]);
         case PlayerDesign.visualizer:
-          return Stack(alignment: Alignment.bottomCenter, children: [
-            artwork(side),
-            Container(
-              height: side * .3,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    scheme.surface.withValues(alpha: 0),
-                    scheme.surface.withValues(alpha: .72),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < 22; i++)
-                    Container(
-                      width: 4,
-                      height: 10 +
-                          (i * 7 % 34).toDouble() * (snap.playing ? 1 : .4),
-                      margin: const EdgeInsets.symmetric(horizontal: 2),
-                      decoration: BoxDecoration(
-                        color: scheme.primary,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ]);
         case PlayerDesign.lyricsFocus:
-          return Column(mainAxisSize: MainAxisSize.min, children: [
-            artwork(side * .58, radius: 14),
-            const SizedBox(height: 22),
-            Text(track.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 10),
-            Text(track.artist,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurface.withValues(alpha: .6))),
-          ]);
+          return FocusPanel(
+            design: design,
+            dark: isDark,
+            preview: preview,
+            active: !preview && (ModalRoute.of(context)?.isCurrent ?? true) &&
+                TickerMode.of(context),
+            artwork: artwork(side * .52, radius: 14),
+          );
         case PlayerDesign.classicSquare:
         case PlayerDesign.current:
           return artwork(side, radius: design == PlayerDesign.current ? 0 : 16);
       }
     }
 
-    final showHeadline = design != PlayerDesign.lyricsFocus;
+    final focus = design == PlayerDesign.lyricsFocus ||
+        design == PlayerDesign.visualizer;
     // The same artwork tint the theme players use, so the shared player does
     // not look foreign on a theme that colours its player from the cover.
     return ArtworkTheme.withPalette(
       imageUrl: art,
-      enabled: settings.useDynamicPlayerColors,
+      enabled: !preview && settings.useDynamicPlayerColors,
       builder: (context, artScheme, artworkScheme) => Scaffold(
       backgroundColor: Color.alphaBlend(
         (artworkScheme ?? artScheme)
@@ -300,13 +262,14 @@ class DesignNowPlaying extends StatelessWidget {
                 icon: Icon(Icons.keyboard_arrow_down_rounded,
                     color: scheme.onSurface),
               ),
-              const Spacer(),
-              Text(
-                _designNames[design.index],
+              Expanded(child: Text(
+                ar ? const ['المربّع الكلاسيكي', 'الغلاف الممتد', 'انعكاس', 'أسطوانة',
+                  'بسيط', 'كاسيت', 'المؤثرات', 'الكلمات'][design.index]
+                    : _designNames[design.index],
+                textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.labelLarge?.copyWith(
-                    color: scheme.onSurface.withValues(alpha: .55)),
-              ),
-              const Spacer(),
+                    color: scheme.onSurface.withValues(alpha: .78)),
+              )),
               IconButton(
                 tooltip: isFav
                     ? (ar ? 'إزالة من المفضلة' : 'Remove from favourites')
@@ -321,18 +284,31 @@ class DesignNowPlaying extends StatelessWidget {
                     color: isFav ? scheme.primary : scheme.onSurface),
               ),
             ]),
-            Expanded(
-              child: Center(
-                child: SingleChildScrollView(
-                  child: KeyedSubtree(
-                    key: ValueKey('design-player-body-${design.id}'),
-                    child: body(),
-                  ),
-                ),
-              ),
-            ),
-            if (showHeadline) ...[
-              Text(track.title,
+            Expanded(child: LayoutBuilder(builder: (context, bounds) {
+              final side = (bounds.maxWidth - 16).clamp(1.0, 490.0).toDouble();
+              final content = KeyedSubtree(
+                key: ValueKey('design-player-body-${design.id}'),
+                child: body(side),
+              );
+              if (focus) return SizedBox.expand(child: content);
+              final panel = Center(child: FittedBox(fit: BoxFit.scaleDown,
+                  child: SizedBox(width: side, child: Center(child: content))));
+              if (preview) return panel;
+              final hold = settings.coverHold;
+              return ArtworkSwipeDeck(
+                trackKey: '${track.addonId}:${track.id}',
+                swipe: settings.trackSwipe,
+                lyricInsets: const EdgeInsets.all(12),
+                onNext: () => player?.nextTrack(),
+                onPrevious: () => player?.previousTrack(),
+                onLongPress: hold == null ? null : () => runPlayerShortcut(context, hold),
+                onDoubleTap: settings.doubleTapCover
+                    ? () => context.read<LocalLibraryService>().toggleFavourite(track)
+                    : null,
+                child: panel,
+              );
+            })),
+            Text(track.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
@@ -345,8 +321,7 @@ class DesignNowPlaying extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurface.withValues(alpha: .6))),
-              const SizedBox(height: 14),
-            ],
+            const SizedBox(height: 14),
             PlayerSeekBar(
               style: settings.seekbarStyle,
               value: (ratio * 1000).round(),
@@ -355,7 +330,7 @@ class DesignNowPlaying extends StatelessWidget {
               isDark: isDark,
               isPlaying: snap.playing,
               accentColor: scheme.primary,
-              onChanged: (value) => player.seekToSlider(value),
+              onChanged: (value) => player?.seekToSlider(value),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
@@ -375,7 +350,7 @@ class DesignNowPlaying extends StatelessWidget {
             TransportRow(order: settings.transportOrder, children: [
               IconButton(
                 tooltip: ar ? 'عشوائي' : 'Shuffle',
-                onPressed: () => player.toggleShuffle(),
+                onPressed: () => player?.toggleShuffle(),
                 icon: Icon(Icons.shuffle_rounded,
                     color: snap.shuffle
                         ? scheme.primary
@@ -383,12 +358,12 @@ class DesignNowPlaying extends StatelessWidget {
               ),
               IconButton(
                 tooltip: ar ? 'السابق' : 'Previous',
-                onPressed: () => player.previousTrack(),
+                onPressed: () => player?.previousTrack(),
                 icon: Icon(Icons.skip_previous_rounded,
                     size: 32, color: scheme.onSurface),
               ),
               FilledButton(
-                onPressed: () => player.togglePlayPause(),
+                onPressed: () => player?.togglePlayPause(),
                 style: FilledButton.styleFrom(
                   shape: const CircleBorder(),
                   padding: const EdgeInsets.all(16),
@@ -404,26 +379,20 @@ class DesignNowPlaying extends StatelessWidget {
               ),
               IconButton(
                 tooltip: ar ? 'التالي' : 'Next',
-                onPressed: () => player.nextTrack(),
+                onPressed: () => player?.nextTrack(),
                 icon: Icon(Icons.skip_next_rounded,
                     size: 32, color: scheme.onSurface),
               ),
               IconButton(
-                tooltip: ar ? 'الكلمات' : 'Lyrics',
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                      builder: (_) => const LyricsScreen()),
-                ),
-                icon: Icon(Icons.lyrics_rounded,
-                    color: scheme.onSurface.withValues(alpha: .7)),
-              ),
-              IconButton(
-                tooltip: ar ? 'الطابور' : 'Queue',
-                onPressed: () => QueueScreen.open(context),
-                icon: Icon(Icons.queue_music_rounded,
-                    color: scheme.onSurface.withValues(alpha: .7)),
+                tooltip: ar ? 'تكرار' : 'Repeat',
+                onPressed: () => player?.toggleLoop(),
+                icon: Icon(loop == LoopMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded,
+                    color: loop == LoopMode.off
+                        ? scheme.onSurface.withValues(alpha: .7) : scheme.primary),
               ),
             ]),
+            if (settings.extraControls.isNotEmpty)
+              LivePlayerShortcuts(color: scheme.onSurfaceVariant),
           ]),
         ),
       ),

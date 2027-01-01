@@ -192,12 +192,18 @@ class SettingsScreen extends StatelessWidget {
                           strings.themeAndColors,
                           'Preview and choose the app’s accent color',
                           const _ColorThemeSettingsPage()),
-                      if (isLiquid && mobile)
+                      if (mobile)
                         row(
                             CupertinoIcons.rectangle_on_rectangle_angled,
                             const Color(0xFF526AA7),
-                            'Player Design',
-                            playerDesignNames[settings.playerDesign.index],
+                            Localizations.localeOf(context).languageCode == 'ar'
+                                ? 'تصميم المشغّل' : 'Player Design',
+                            settings.playerDesignChosen || isLiquid
+                                ? (Localizations.localeOf(context).languageCode == 'ar'
+                                    ? const ['المربّع الكلاسيكي', 'الغلاف الممتد', 'انعكاس',
+                                        'أسطوانة', 'بسيط', 'كاسيت', 'المؤثرات', 'الكلمات'][settings.playerDesign.index]
+                                    : playerDesignNames[settings.playerDesign.index])
+                                : styleLabel,
                             const PlayerDesignSettingsPage()),
                       if (mobile)
                         row(
@@ -551,7 +557,7 @@ class _SettingsSearchState extends State<_SettingsSearch> {
       (arabic ? 'الحركة والاهتزاز' : 'Motion & haptics', mixed,
           'motion speed reduce animation feedback test vibration حركة اهتزاز سرعة تقليل',
           MotionPage(themeName: current)),
-      if (mobile && style == AppUiStyle.liquid)
+      if (mobile)
         (arabic ? 'تصميم المشغّل' : 'Player design', current,
           'now playing layout مشغل تشغيل تصميم', const PlayerDesignSettingsPage()),
       if (mobile)

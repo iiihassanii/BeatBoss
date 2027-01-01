@@ -1,4 +1,5 @@
 import '../player/widgets/focus_panel.dart';
+import '../player/styles/design_player.dart';
 import '../player/widgets/player_sleeve.dart';
 import 'dart:math' as math;
 
@@ -497,6 +498,9 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
     setState(() => _saving = true);
     try {
       await settings.clearPlayerDesign();
+      if (mounted && settings.uiStyle == widget.style && _pager.hasClients) {
+        _goTo(settings.playerDesign.index);
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -512,7 +516,7 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
         (settings) => settings.playerDesignChosen);
 
     final design = PlayerDesign.values[_index];
-    final isSelected = chosen && selected == design;
+    final isSelected = (chosen || widget.style == AppUiStyle.liquid) && selected == design;
     final palette = AppTheme.previewPalette(
       widget.style,
       Theme.of(context).colorScheme,
@@ -595,12 +599,28 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
                               animation: _pager,
                               child: ExcludeSemantics(
                                   child: FittedBox(
-                                fit: BoxFit.fill,
+                                fit: BoxFit.contain,
                                 child: SizedBox(
                                     width: 390,
                                     height: 844,
                                     child: RepaintBoundary(
-                                        child: index == PlayerDesign.vinyl.index
+                                        child: widget.style != AppUiStyle.liquid
+                                            ? ExcludeFocus(child: IgnorePointer(
+                                                child: MediaQuery(
+                                                  data: MediaQuery.of(context).copyWith(
+                                                    size: const Size(390, 844),
+                                                    padding: EdgeInsets.zero,
+                                                    viewPadding: EdgeInsets.zero,
+                                                    viewInsets: EdgeInsets.zero,
+                                                  ),
+                                                  child: DesignNowPlaying(
+                                                    topInset: 28, bottomInset: 16,
+                                                    previewTrack: track,
+                                                    previewDesign: PlayerDesign.values[index],
+                                                  ),
+                                                ),
+                                              ))
+                                            : index == PlayerDesign.vinyl.index
                                             ? VinylDesignPreview(track: track)
                                             : _PlayerLook(
                                                 index: index, track: track))),
@@ -694,7 +714,10 @@ class _PlayerDesignSettingsPageState extends State<_DesignCarousel> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Text(rtl ? const [
+                        Text(widget.style != AppUiStyle.liquid && _index >= 1 && _index <= 3
+                          ? (rtl ? const ['غلاف بحواف مستقيمة', 'انعكاس الغلاف', 'غلاف أسطواني بملصق مركزي'][_index - 1]
+                              : const ['Square artwork with straight edges.', 'Artwork with a reflected edge.', 'A record with a centre label.'][_index - 1])
+                          : rtl ? const [
                           'غلاف مربع وخلفية بسيطة.',
                           'غلاف ممتد يتلاشى عند الحواف.',
                           'ألوان الغلاف خلف عناصر التحكم.',

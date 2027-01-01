@@ -33,12 +33,14 @@ class FocusPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
     final ink = dark ? Colors.white : Colors.black;
     final cover = ClipRRect(borderRadius: BorderRadius.circular(12), child: artwork);
     if (design == PlayerDesign.visualizer) {
       final style = settings.visualizerStyle;
       if (style == 'off' || kIsWeb) {
-        return _fallback(cover, kIsWeb ? 'Visualizer unavailable' : 'Visualizer off', ink);
+        return _fallback(cover, kIsWeb ? (ar ? 'المؤثرات غير متاحة' : 'Visualizer unavailable')
+            : (ar ? 'المؤثرات متوقفة' : 'Visualizer off'), ink);
       }
       final staticFrame = preview || !active || MediaQuery.disableAnimationsOf(context);
       return TickerMode(
@@ -59,7 +61,8 @@ class FocusPanel extends StatelessWidget {
     final lines = player?.lyrics ?? _example;
     if (lines.isEmpty) {
       return _fallback(cover, player?.isFetchingLyrics == true
-          ? 'Loading lyrics…' : 'No lyrics available', ink);
+          ? (ar ? 'جارٍ تحميل الكلمات…' : 'Loading lyrics…')
+          : (ar ? 'الكلمات غير متاحة' : 'No lyrics available'), ink);
     }
     final current = player?.currentLyricIndex ?? 1;
     final timed = current >= 0 && current < lines.length && lines[current].hasTimestamp;

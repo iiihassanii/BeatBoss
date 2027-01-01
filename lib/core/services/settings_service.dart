@@ -633,7 +633,10 @@ class SettingsService extends ChangeNotifier {
   /// Back to this theme's own player: the stored design stops counting.
   Future<void> clearPlayerDesign() async {
     if (!playerDesignChosen) return;
-    await _box.put(_keyPlayerDesignChosen, false);
+    await _box.putAll({
+      _keyPlayerDesignChosen: false,
+      _keyPlayerDesign: _appearanceDefaults(uiStyle)[_keyPlayerDesign],
+    });
     notifyListeners();
   }
 
@@ -1043,6 +1046,23 @@ class SettingsService extends ChangeNotifier {
       }
       check(profile);
     }
+  }
+
+  /// Read only. A gallery draft must never swap the active profile.
+  ({double radius, MiniPlayerDesign? mini, bool vinyl}) galleryProfile(AppUiStyle style) {
+    if (style == uiStyle) {
+      return (radius: cardRadius, mini: miniDesign, vinyl: miniPlayerVinyl);
+    }
+    final saved = _box.get(_profileKey(style));
+    final defaults = _appearanceDefaults(style);
+    Object? read(String key) => saved is Map ? saved[key] : null;
+    final radius = read(_keyCardRadius);
+    return (
+      radius: radius is num && radius.isFinite
+          ? radius.toDouble() : (defaults[_keyCardRadius] as num).toDouble(),
+      mini: MiniPlayerDesign.read(read(_keyMiniDesign)),
+      vinyl: read(_keyMiniPlayerVinyl) != false,
+    );
   }
 
   int accentForStyle(AppUiStyle style) {
