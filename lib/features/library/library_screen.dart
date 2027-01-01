@@ -6,6 +6,7 @@ import '../settings/playlist_header_picker.dart';
 import '../shared/collection_hero.dart';
 import '../shared/continuity/tab_back_scope.dart';
 import '../shared/media_card.dart' show CoverArt;
+import '../shared/universal_image.dart' show AppArtworkImage, artworkCacheWidth;
 import 'package:file_picker/file_picker.dart';
 import '../shared/beatboss_motion.dart';
 import '../../core/utils/platform_helper.dart';
@@ -2085,6 +2086,34 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
   }
 
+  // One clipped canvas keeps artwork edge-to-edge, even for two or three
+  // distinct covers. Files and network covers use the same decoding path.
+  Widget _playlistMosaic(List<String> covers, Widget fallback) {
+    final unique = covers.toSet().take(4).toList();
+    Widget cover(int i) => AppArtworkImage(
+      imageUrl: unique[i],
+      fit: BoxFit.cover,
+      memCacheWidth: artworkCacheWidth(context, 52),
+      placeholder: (_, __) => ColoredBox(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest),
+      errorWidget: (_, __, ___) => FittedBox(fit: BoxFit.cover, child: fallback),
+    );
+    Widget pair(int i) => Column(crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [Expanded(child: cover(i)), Expanded(child: cover(i + 1))]);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: SizedBox.square(dimension: 52,
+        child: unique.length == 1 ? cover(0) : Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: unique.length == 4 ? pair(0) : cover(0)),
+            Expanded(child: unique.length == 2 ? cover(1) : pair(unique.length - 2)),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildCollageOrIcon(
       MusicLibrary lib, bool isDark, bool isLocal, bool isSystem) {
     final customPath = isLocal
@@ -2119,36 +2148,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         : const <String>[];
 
     if (covers.isNotEmpty) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(10),
-        child: SizedBox(
-          width: 52,
-          height: 52,
-          child: covers.length < 4
-              ? Image.network(
-                  covers.first,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) =>
-                      _fallbackArtBox(isDark, isLocal, isSystem),
-                )
-              : GridView.count(
-                  crossAxisCount: 2,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: EdgeInsets.zero,
-                  children: [
-                    for (final c in covers)
-                      Image.network(
-                        c,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          color: (isDark ? Colors.white : Colors.black)
-                              .withValues(alpha: 0.06),
-                        ),
-                      ),
-                  ],
-                ),
-        ),
-      );
+      return _playlistMosaic(covers, _fallbackArtBox(isDark, isLocal, isSystem));
     }
     return _fallbackArtBox(isDark, isLocal, isSystem);
   }
@@ -2558,35 +2558,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         if (covers.length >= 4) break;
       }
       if (covers.isNotEmpty) {
-        base = ClipRRect(
-          borderRadius: BorderRadius.circular(10),
-          child: SizedBox(
-            width: 52,
-            height: 52,
-            child: covers.length < 4
-                ? Image.network(
-                    covers.first,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => _folderFallbackArt(isDark),
-                  )
-                : GridView.count(
-                    crossAxisCount: 2,
-                    physics: const NeverScrollableScrollPhysics(),
-                    padding: EdgeInsets.zero,
-                    children: [
-                      for (final c in covers)
-                        Image.network(
-                          c,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
-                            color: (isDark ? Colors.white : Colors.black)
-                                .withValues(alpha: 0.06),
-                          ),
-                        ),
-                    ],
-                  ),
-          ),
-        );
+        base = _playlistMosaic(covers, _folderFallbackArt(isDark));
       } else {
         base = _folderFallbackArt(isDark);
       }
