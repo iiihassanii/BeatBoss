@@ -199,7 +199,10 @@ class _AppShellState extends State<AppShell> {
          ReferenceTheme.usesPhoneDock(Theme.of(context).platform, size));
 
     final customDock = isMobile && settings.mobileNavigation.style != DockStyle.theme;
-    final liquidDock = isMobile && settings.uiStyle == AppUiStyle.liquid && !customDock;
+    // With transparency reduced keep PlayerBar in the normal layout so no
+    // scrolling content sits underneath the mini player or tab controls.
+    final liquidDock = isMobile && settings.uiStyle == AppUiStyle.liquid &&
+        !customDock && !MotionScope.opaqueSurfaces(context);
     return Focus(
       focusNode: _appFocusNode,
       autofocus: true,
@@ -958,6 +961,9 @@ class _AppShellState extends State<AppShell> {
     final padBottom = MediaQuery.paddingOf(context).bottom;
     final bottomInset = viewBottom > padBottom ? viewBottom : padBottom;
     if (uiStyle == AppUiStyle.mornye) {
+      if (MotionScope.opaqueSurfaces(context)) {
+        return _buildIdentityBar(uiStyle, activeIndex, bottomInset, isDark);
+      }
       return _buildMornyeFloatingBottomBar(isDark, activeIndex, bottomInset);
     }
     if (uiStyle == AppUiStyle.aurora) {
@@ -967,6 +973,9 @@ class _AppShellState extends State<AppShell> {
       return _buildMonolithBottomBar(isDark, activeIndex, bottomInset);
     }
     if (uiStyle == AppUiStyle.liquid) {
+      if (MotionScope.opaqueSurfaces(context)) {
+        return _buildIdentityBar(uiStyle, activeIndex, bottomInset, isDark);
+      }
       return _buildLiquidBottomBar(isDark, activeIndex, bottomInset);
     }
     if (uiStyle == AppUiStyle.outlinePop) {
@@ -980,39 +989,132 @@ class _AppShellState extends State<AppShell> {
               ? ReferenceTheme.lavender
               : AppTheme.shellBackground(isDark, uiStyle));
     }
-    final navBg = isDark
-        ? AppTheme.darkBackground.withOpacity(0.9)
-        : Colors.white.withOpacity(0.9);
-    return Container(
-      height: 80 + bottomInset,
-      decoration: BoxDecoration(
-        color: navBg,
-        border: Border(
-          top: BorderSide(
-            color: isDark
-                ? Colors.white.withOpacity(0.08)
-                : Colors.black.withOpacity(0.05),
-            width: 1,
-          ),
-        ),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.zero,
-        child: MornyeTheme.glassBlur(
-          sigma: 20,
-          child: Container(
-            padding: EdgeInsets.fromLTRB(16, 8, 16, 12 + bottomInset),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildModernNavItem(0, Icons.home_rounded, Icons.home_rounded, AppStrings.of(context).home, activeIndex == 0, isDark),
-                _buildModernNavItem(1, Icons.library_music_rounded, Icons.library_music_rounded, AppStrings.of(context).library, activeIndex == 1, isDark),
-                _buildModernNavItem(3, Icons.search_rounded, Icons.search_rounded, AppStrings.of(context).search, activeIndex == 3, isDark),
-                _buildModernNavItem(2, Icons.settings_rounded, Icons.settings_rounded, AppStrings.of(context).settings, activeIndex == 2, isDark),
-              ],
+    return _buildIdentityBar(uiStyle, activeIndex, bottomInset, isDark);
+  }
+
+  Widget _buildIdentityBar(
+      AppUiStyle style, int activeIndex, double bottomInset, bool dark) {
+    final s = AppStrings.of(context);
+    final theme = Theme.of(context);
+    final highContrast = MediaQuery.highContrastOf(context);
+    final base = AppTheme.shellBackground(dark, style, theme.colorScheme.primary)
+        .withValues(alpha: 1);
+    final ink = base.computeLuminance() > .179 ? Colors.black : Colors.white;
+    final mono = style == AppUiStyle.monochrome;
+    final oled = style == AppUiStyle.amoledBlack;
+    final retro = style == AppUiStyle.retroAnalog;
+    final neon = style == AppUiStyle.cyberpunk;
+    final raised = style == AppUiStyle.soft3d;
+    final accent = mono || highContrast
+        ? ink : AppTheme.labelAccent(theme.colorScheme.primary, base);
+    final muted = highContrast
+        ? ink : AppTheme.labelAccent(Color.lerp(base, ink, .64)!, base);
+    final radius = BorderRadius.circular(switch (style) {
+      AppUiStyle.retroAnalog => 6.0,
+      AppUiStyle.cyberpunk => 2.0,
+      AppUiStyle.monochrome => 0.0,
+      AppUiStyle.softTouch || AppUiStyle.liquid => 32.0,
+      AppUiStyle.soft3d => 17.0,
+      _ => 12.0,
+    });
+    final control = Color.lerp(base, accent, raised ? .16 : .10)!;
+    final entries = [
+      (0, Icons.home_outlined, Icons.home_rounded, s.home),
+      (1, Icons.library_music_outlined, Icons.library_music_rounded, s.library),
+      (3, Icons.search, Icons.search_rounded, s.search),
+      (2, Icons.settings_outlined, Icons.settings_rounded, s.settings),
+    ];
+
+    Widget tab(int index, IconData icon, IconData active, String title) {
+      final selected = index == activeIndex;
+      final fill = selected && !oled ? (mono ? ink : control) : base;
+      final foreground = selected
+          ? (mono ? base : AppTheme.labelAccent(accent, fill))
+          : muted;
+      final outlined = selected && (retro || neon || highContrast);
+      final border = outlined ? Border.all(color: foreground, width: 1.5) : null;
+      return Expanded(
+        child: Semantics(
+          label: title,
+          button: true,
+          selected: selected,
+          onTap: () => _onNavTap(index),
+          child: ExcludeSemantics(
+            child: Tooltip(
+              message: title,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    boxShadow: !highContrast && selected && (raised || neon)
+                        ? [
+                            BoxShadow(
+                              color: (raised ? Colors.black : accent)
+                                  .withValues(alpha: raised ? .18 : .14),
+                              blurRadius: raised ? 5 : 10,
+                              offset: Offset(0, raised ? 3 : 0),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Material(
+                    color: fill,
+                    borderRadius: radius,
+                    child: InkWell(
+                      borderRadius: radius,
+                      onTap: () => _onNavTap(index),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 54),
+                        padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+                        foregroundDecoration: BoxDecoration(
+                          border: border, borderRadius: radius),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(selected ? active : icon, color: foreground, size: 23),
+                            const SizedBox(height: 2),
+                            Text(title,
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: foreground,
+                                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                              )),
+                            if (oled) ...[
+                              const SizedBox(height: 3),
+                              Container(width: 14, height: 2, color: selected ? accent : base),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
+      );
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: base,
+        border: Border(top: BorderSide(
+          width: retro ? 2 : 1,
+          color: highContrast || mono ? ink
+              : Color.lerp(base, accent, neon || retro ? .52 : .14)!,
+        )),
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(6, 7, 6, bottomInset + 6),
+        child: Row(children: [
+          for (final (idx, icon, active, label) in entries)
+            tab(idx, icon, active, label),
+        ]),
       ),
     );
   }
@@ -1058,9 +1160,20 @@ class _AppShellState extends State<AppShell> {
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () {},
-          child: Padding(
-            // Sit the dock just above the home indicator: the extra 8 points
-            // it used to carry left a strip of content visible under the bar.
+          child: Container(
+            // Darken or brighten the sampled cover field without changing
+            // dock geometry, collapse, or hit testing.
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: const [0, .32, 1],
+                colors: [
+                  for (final alpha in const [0.0, .44, .78])
+                    LiquidGlassTheme.scaffoldBackground(isDark).withValues(alpha: alpha),
+                ],
+              ),
+            ),
             padding: EdgeInsets.fromLTRB(12, 6, 12, bottomInset + 2),
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -1422,47 +1535,6 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-  Widget _buildModernNavItem(int index, IconData icon, IconData activeIcon, String label, bool isSelected, bool isDark) {
-    final activeColor = AppTheme.primaryGreen;
-    final inactiveColor = isDark ? Colors.white24 : Colors.black26;
-
-    return Expanded(
-      child: InkWell(
-        onTap: () => _onNavTap(index),
-        splashColor: Colors.transparent,
-        highlightColor: Colors.transparent,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              isSelected ? activeIcon : icon,
-              color: isSelected ? activeColor : inactiveColor,
-              size: 26,
-            ),
-            const SizedBox(height: 4),
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: isSelected
-                        ? (isDark ? Colors.white : Colors.black)
-                        : inactiveColor,
-                    fontSize: 11,
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class SlideIndexedStack extends StatefulWidget {
