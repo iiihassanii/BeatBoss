@@ -167,19 +167,21 @@ class _MonoHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        SizedBox(width: double.infinity, child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 8,
+          runSpacing: 4,
           children: [
             Text(
               'BEATBOSS / 01',
               style: MonochromeTheme.metaStyle(isDark: isDark, color: muted),
             ),
-            const Spacer(),
             Text(
-              '$count ITEMS',
+              _caption(context, '$count ITEMS', 'العناصر $count'),
               style: MonochromeTheme.metaStyle(isDark: isDark, color: muted),
             ),
           ],
-        ),
+        )),
         const SizedBox(height: 8),
         Text(
           title.toUpperCase(),
@@ -193,21 +195,21 @@ class _MonoHeader extends StatelessWidget {
             _MonoIconAction(
               icon: Icons.search,
               isDark: isDark,
-              label: 'SEARCH',
+              label: AppStrings.of(context).search.toUpperCase(),
               onTap: () => onNavigate?.call(3),
             ),
             const SizedBox(width: 8),
             _MonoIconAction(
               icon: Icons.library_music_outlined,
               isDark: isDark,
-              label: 'LIBRARY',
+              label: AppStrings.of(context).library.toUpperCase(),
               onTap: () => onNavigate?.call(1),
             ),
             const SizedBox(width: 8),
             _MonoIconAction(
               icon: Icons.tune,
               isDark: isDark,
-              label: 'SETTINGS',
+              label: AppStrings.of(context).settings.toUpperCase(),
               onTap: () => onNavigate?.call(2),
             ),
           ],
@@ -242,7 +244,7 @@ class _MonoIconAction extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Container(
-            height: 36,
+            constraints: const BoxConstraints(minHeight: 48),
             decoration: BoxDecoration(
               border: Border.all(color: MonochromeTheme.border(isDark)),
               borderRadius:
@@ -313,7 +315,7 @@ class _MonoNowStrip extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           MonochromeTag(
-            snap.playing ? 'PLAYING' : 'PAUSED',
+            snap.playing ? _caption(context, 'PLAYING', 'يعمل') : _caption(context, 'PAUSED', 'متوقف'),
             isDark: isDark,
             selected: snap.playing,
           ),
@@ -457,7 +459,7 @@ class _MonoPickRow extends StatelessWidget {
               ),
             ),
             if (playing)
-              MonochromeTag('ON', isDark: isDark, selected: true),
+              MonochromeTag(_caption(context, 'ON', 'يعمل'), isDark: isDark, selected: true),
           ],
         ),
       ),
@@ -483,17 +485,17 @@ class _MonoEmptyState extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '00 / EMPTY',
+            _caption(context, '00 / EMPTY', '٠٠ / فارغ'),
             style: MonochromeTheme.metaStyle(isDark: isDark, color: muted),
           ),
           const SizedBox(height: 8),
           Text(
-            'Nothing here yet',
+            _caption(context, 'Nothing here yet', 'لا يوجد محتوى بعد'),
             style: MonochromeTheme.displayStyle(isDark: isDark, fontSize: 17),
           ),
           const SizedBox(height: 4),
           Text(
-            'Play a song to start the index.',
+            _caption(context, 'Play a song to start the index.', 'شغّل أغنية لتظهر في الفهرس.'),
             style: MonochromeTheme.bodyStyle(
               isDark: isDark,
               fontSize: 12,
@@ -572,3 +574,6 @@ void _playPick(
     playShelfIndex(context, source, pick.shelfIndex!);
   }
 }
+
+String _caption(BuildContext context, String english, String arabic) =>
+    Localizations.localeOf(context).languageCode == 'ar' ? arabic : english;

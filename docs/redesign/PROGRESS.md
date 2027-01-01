@@ -596,3 +596,12 @@ branch state on top of `13577113`. Code is analysed, not visually approved.
 - [x] P10-01 The Lyrics appearance page builds all its rows (a handful) instead of lazily, and the high-contrast row shows the brightness actually in use ("On · 82%") rather than just "On".
 - [ ] Open from the same device run, not yet fixed: the glass behind the mini player and dock shows the covers behind them as large soft blocks, which is the glass sampling the backdrop rather than a fault; and the playlist thumbnails are 2x2 collages whose black background reads as heavy borders. Both are visible in the user's screenshot and need his word on whether to change them.
 
+
+## 2027-01-01 · UI review follow-up from 1e77874
+
+- P07 Mobile settings and search now offer Player Design across styles. Non-Liquid previews reuse DesignNowPlaying with a display-only track, no playback subscriptions and no dynamic artwork palette. The shared portrait player uses FocusPanel for real lyric lines and the selected visualizer, the configured shortcut row, repeat, gestures and cover lyrics. Reset restores the theme design ID as well as clearing the override.
+- P04 Theme gallery now offers an interactive sample with Quick Picks, library cards and a mini strip using saved profile preferences. For theme-native mini bars the sample explicitly shows Floating. It is a component preview, not a full navigation session.
+- P08/P16 Updated default phone navigation, contrast, selected indicators and opaque alternatives. Tinted the Liquid dock backdrop. Review against the phone report above.
+- P09 Playlist and folder thumbnails use a single clipped local/remote artwork mosaic with distinct cover paths and shared decode sizing.
+- P05 Localized four new Home compositions and constrained long titles and counters. Retro and Cyberpunk open the common player journey.
+- P19 pending. No analyzer, tests, screenshots, or physical device checks in this batch. Verify preview isolation, focus playback, small-screen layouts and large text, Arabic and RTL, navigation, on-device cover paths and Liquid backdrop. The supplied social posts were not visually available. No merge or publication.

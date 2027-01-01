@@ -199,18 +199,21 @@ class _AmoledHeader extends StatelessWidget {
         ),
         _AmoledIconAction(
           icon: Icons.search,
+          label: AppStrings.of(context).search,
           isDark: isDark,
           onTap: () => onNavigate?.call(3),
         ),
         const SizedBox(width: 4),
         _AmoledIconAction(
           icon: Icons.library_music_outlined,
+          label: AppStrings.of(context).library,
           isDark: isDark,
           onTap: () => onNavigate?.call(1),
         ),
         const SizedBox(width: 4),
         _AmoledIconAction(
           icon: Icons.tune,
+          label: AppStrings.of(context).settings,
           isDark: isDark,
           onTap: () => onNavigate?.call(2),
         ),
@@ -224,7 +227,10 @@ class _AmoledIconAction extends StatelessWidget {
   final bool isDark;
   final VoidCallback onTap;
 
+  final String label;
+
   const _AmoledIconAction({
+    required this.label,
     required this.icon,
     required this.isDark,
     required this.onTap,
@@ -232,14 +238,10 @@ class _AmoledIconAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkResponse(
-      onTap: onTap,
-      radius: 22,
-      child: SizedBox(
-        width: 40,
-        height: 40,
-        child: Icon(icon, size: 19, color: AmoledTheme.mutedText(isDark)),
-      ),
+    return IconButton(
+      tooltip: label,
+      onPressed: onTap,
+      icon: Icon(icon, size: 19, color: AmoledTheme.mutedText(isDark)),
     );
   }
 }
@@ -266,7 +268,7 @@ class _AmoledHero extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'CONTINUE',
+          _caption(context, 'CONTINUE', 'متابعة الاستماع'),
           style: AmoledTheme.bodyStyle(
             isDark: isDark,
             fontSize: 10.5,
@@ -321,12 +323,12 @@ class _AmoledHero extends StatelessWidget {
         Row(
           children: [
             SizedBox(
-              height: 42,
+              height: 48,
               child: FilledButton.icon(
                 onPressed: onPlay,
                 style: FilledButton.styleFrom(
                   backgroundColor: accent,
-                  foregroundColor: accent.computeLuminance() > .45
+                  foregroundColor: accent.computeLuminance() >= .179
                       ? Colors.black
                       : Colors.white,
                   shape: RoundedRectangleBorder(
@@ -335,20 +337,24 @@ class _AmoledHero extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                 ),
                 icon: const Icon(Icons.play_arrow, size: 20),
-                label: const Text('Play'),
+                label: Text(AppStrings.of(context).playLabel),
               ),
             ),
-            const SizedBox(width: 14),
-            Text(
-              track.albumTitle ?? '',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AmoledTheme.bodyStyle(
-                isDark: isDark,
-                fontSize: 12,
-                color: muted,
+            if (track.albumTitle?.trim().isNotEmpty ?? false) ...[
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  track.albumTitle!,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AmoledTheme.bodyStyle(
+                    isDark: isDark,
+                    fontSize: 12,
+                    color: muted,
+                  ),
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ],
@@ -503,7 +509,7 @@ class _AmoledEmptyState extends StatelessWidget {
           Icon(Icons.music_note, size: 26, color: muted),
           const SizedBox(height: 12),
           Text(
-            'Nothing playing yet',
+            AppStrings.of(context).nothingPlaying,
             style: AmoledTheme.displayStyle(
               isDark: isDark,
               fontSize: 16,
@@ -512,7 +518,7 @@ class _AmoledEmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Start a song and it will wait for you here.',
+            _caption(context, 'Start a song and it will wait for you here.', 'شغّل أغنية لتظهر هنا عند عودتك.'),
             textAlign: TextAlign.center,
             style: AmoledTheme.bodyStyle(isDark: isDark, fontSize: 12.5, color: muted),
           ),
@@ -590,3 +596,6 @@ void _playPick(
     playShelfIndex(context, source, pick.shelfIndex!);
   }
 }
+
+String _caption(BuildContext context, String english, String arabic) =>
+    Localizations.localeOf(context).languageCode == 'ar' ? arabic : english;

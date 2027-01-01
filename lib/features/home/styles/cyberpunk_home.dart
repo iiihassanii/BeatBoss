@@ -6,7 +6,7 @@ import '../../../core/l10n/app_strings.dart';
 import '../../../core/models/models.dart';
 import '../../../core/services/audio_player_service.dart';
 import '../../../core/theme/cyberpunk_theme.dart';
-import '../../player/styles/cyberpunk_players.dart';
+import '../../shared/continuity/now_playing_journey.dart';
 import '../home_controller.dart';
 import '../widgets/home_order.dart';
 import '../widgets/home_playlists.dart';
@@ -152,7 +152,7 @@ class _PanelHeader extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'BEATBOSS // SYSTEM',
+                _caption(context, 'BEATBOSS // SYSTEM', 'BEATBOSS // النظام'),
                 style: CyberpunkTheme.labelStyle(
                   isDark: isDark,
                   fontSize: 9,
@@ -174,21 +174,21 @@ class _PanelHeader extends StatelessWidget {
         _PanelKey(
           isDark: isDark,
           icon: Icons.search_rounded,
-          label: 'Search',
+          label: AppStrings.of(context).search,
           onTap: onNavigate == null ? null : () => onNavigate!.call(3),
         ),
         const SizedBox(width: 6),
         _PanelKey(
           isDark: isDark,
           icon: Icons.library_music_outlined,
-          label: 'Library',
+          label: AppStrings.of(context).library,
           onTap: onNavigate == null ? null : () => onNavigate!.call(1),
         ),
         const SizedBox(width: 6),
         _PanelKey(
           isDark: isDark,
           icon: Icons.tune_rounded,
-          label: 'Settings',
+          label: AppStrings.of(context).settings,
           onTap: onNavigate == null ? null : () => onNavigate!.call(2),
         ),
       ],
@@ -218,8 +218,8 @@ class _PanelKey extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          width: 40,
-          height: 40,
+          width: 44,
+          height: 44,
           decoration: BoxDecoration(
             color: CyberpunkTheme.surfaceRaised(isDark),
             border: Border.all(color: CyberpunkTheme.grid(isDark), width: 1),
@@ -261,15 +261,17 @@ class _ReadoutBand extends StatelessWidget {
         color: CyberpunkTheme.surfaceRaised(isDark),
         border: Border.all(color: CyberpunkTheme.grid(isDark), width: 1),
       ),
-      child: Row(
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 8,
         children: [
-          _Readout(label: 'CATALOG', value: '$tracks', isDark: isDark),
-          const SizedBox(width: 18),
-          _Readout(label: 'RECENT', value: '$recentCount', isDark: isDark),
-          const Spacer(),
+          _Readout(label: _caption(context, 'CATALOG', 'المحتوى'), value: '$tracks', isDark: isDark),
+          _Readout(label: _caption(context, 'RECENT', 'مؤخراً'), value: '$recentCount', isDark: isDark),
           if (!hasTrack)
             Text(
-              'IDLE',
+              _caption(context, 'IDLE', 'جاهز'),
               style: CyberpunkTheme.labelStyle(
                 isDark: isDark,
                 fontSize: 9,
@@ -277,34 +279,42 @@ class _ReadoutBand extends StatelessWidget {
               ),
             )
           else
-            GestureDetector(
-              onTap: () => showCyberpunkExpandedPlayer(context),
-              child: Row(
-                children: [
-                  Icon(
-                    isBuffering
-                        ? Icons.hourglass_empty_rounded
-                        : isPlaying
-                            ? Icons.play_arrow_rounded
-                            : Icons.pause_rounded,
-                    size: 13,
-                    color: accent,
+            Semantics(
+              button: true,
+              label: _caption(context, 'Open player', 'فتح المشغّل'),
+              child: InkWell(
+                onTap: () => NowPlayingJourney.open(context, entry: NowPlayingEntry.surface),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isBuffering
+                            ? Icons.hourglass_empty_rounded
+                            : isPlaying
+                                ? Icons.play_arrow_rounded
+                                : Icons.pause_rounded,
+                        size: 13,
+                        color: accent,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        isBuffering
+                            ? _caption(context, 'CUEING', 'تحميل')
+                            : isPlaying
+                                ? _caption(context, 'PLAYING', 'يعمل')
+                                : _caption(context, 'PAUSED', 'متوقف'),
+                        style: CyberpunkTheme.labelStyle(
+                          isDark: isDark,
+                          fontSize: 9,
+                          letterSpacing: 1.4,
+                          color: accent,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    isBuffering
-                        ? 'CUEING'
-                        : isPlaying
-                            ? 'PLAYING'
-                            : 'PAUSED',
-                    style: CyberpunkTheme.labelStyle(
-                      isDark: isDark,
-                      fontSize: 9,
-                      letterSpacing: 1.4,
-                      color: accent,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
         ],
@@ -327,6 +337,7 @@ class _Readout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           label,
@@ -366,7 +377,7 @@ class _NoSignalPanel extends StatelessWidget {
             Icon(Icons.graphic_eq_rounded, size: 34, color: accent),
             const SizedBox(height: 10),
             Text(
-              'NO SIGNAL // PLAY MUSIC',
+              _caption(context, 'NO SIGNAL // PLAY MUSIC', 'لا توجد إشارة // شغّل الموسيقى'),
               textAlign: TextAlign.center,
               style: CyberpunkTheme.displayStyle(
                 isDark: isDark,
@@ -380,3 +391,6 @@ class _NoSignalPanel extends StatelessWidget {
     );
   }
 }
+
+String _caption(BuildContext context, String english, String arabic) =>
+    Localizations.localeOf(context).languageCode == 'ar' ? arabic : english;

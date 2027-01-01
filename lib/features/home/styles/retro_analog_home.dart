@@ -6,7 +6,7 @@ import '../../../core/l10n/app_strings.dart';
 import '../../../core/models/models.dart';
 import '../../../core/services/audio_player_service.dart';
 import '../../../core/theme/retro_analog_theme.dart';
-import '../../player/styles/retro_analog_players.dart';
+import '../../shared/continuity/now_playing_journey.dart';
 import '../home_controller.dart';
 import '../widgets/home_order.dart';
 import '../widgets/home_playlists.dart';
@@ -149,7 +149,7 @@ class _HomePlate extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'SIDE A · 33⅓ RPM',
+                  _caption(context, 'SIDE A · 33⅓ RPM', 'الوجه أ · ٣٣⅓ دورة/دقيقة'),
                   style: RetroAnalogTheme.labelStyle(
                     isDark: isDark,
                     fontSize: 9,
@@ -171,19 +171,19 @@ class _HomePlate extends StatelessWidget {
           _Knob(
             isDark: isDark,
             icon: Icons.search_rounded,
-            tooltip: 'Search',
+            tooltip: AppStrings.of(context).search,
             onTap: onNavigate == null ? null : () => onNavigate!.call(3),
           ),
           _Knob(
             isDark: isDark,
             icon: Icons.library_music_outlined,
-            tooltip: 'Library',
+            tooltip: AppStrings.of(context).library,
             onTap: onNavigate == null ? null : () => onNavigate!.call(1),
           ),
           _Knob(
             isDark: isDark,
             icon: Icons.tune_rounded,
-            tooltip: 'Settings',
+            tooltip: AppStrings.of(context).settings,
             onTap: onNavigate == null ? null : () => onNavigate!.call(2),
           ),
         ],
@@ -209,7 +209,7 @@ class _Knob extends StatelessWidget {
   Widget build(BuildContext context) {
     final ink = RetroAnalogTheme.paperInk(isDark);
     return Padding(
-      padding: const EdgeInsets.only(left: 6),
+      padding: const EdgeInsetsDirectional.only(start: 6),
       child: Tooltip(
         message: tooltip,
         child: Semantics(
@@ -219,8 +219,8 @@ class _Knob extends StatelessWidget {
             onTap: onTap,
             radius: 26,
             child: Container(
-              width: 40,
-              height: 40,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: RetroAnalogTheme.metal(isDark).withValues(alpha: .22),
@@ -271,7 +271,7 @@ class _NowSpinningStrip extends StatelessWidget {
           Icon(Icons.album_rounded, size: 16, color: ink.withValues(alpha: .6)),
           const SizedBox(width: 8),
           Text(
-            isBuffering ? 'CUEING' : isPlaying ? 'SPINNING' : 'PAUSED',
+            isBuffering ? _caption(context, 'CUEING', 'تحميل') : isPlaying ? _caption(context, 'SPINNING', 'يعمل') : _caption(context, 'PAUSED', 'متوقف'),
             style: RetroAnalogTheme.labelStyle(
               isDark: isDark,
               fontSize: 9,
@@ -292,7 +292,7 @@ class _NowSpinningStrip extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: isPlaying ? 'Pause' : 'Play',
+            tooltip: isPlaying ? AppStrings.of(context).pauseLabel : AppStrings.of(context).playLabel,
             visualDensity: VisualDensity.compact,
             onPressed: player.togglePlayPause,
             icon: Icon(
@@ -302,9 +302,9 @@ class _NowSpinningStrip extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Open deck',
+            tooltip: _caption(context, 'Open deck', 'فتح المشغّل'),
             visualDensity: VisualDensity.compact,
-            onPressed: () => showRetroAnalogExpandedPlayer(context),
+            onPressed: () => NowPlayingJourney.open(context, entry: NowPlayingEntry.surface),
             icon: Icon(Icons.unfold_more_rounded,
                 color: ink.withValues(alpha: .7), size: 20),
           ),
@@ -330,7 +330,7 @@ class _EmptyPlate extends StatelessWidget {
           Icon(Icons.radio_rounded, size: 34, color: ink.withValues(alpha: .7)),
           const SizedBox(height: 10),
           Text(
-            'NO TAPE LOADED',
+            _caption(context, 'NO TAPE LOADED', 'لا يوجد شريط'),
             style: RetroAnalogTheme.labelStyle(
               isDark: isDark,
               fontSize: 11,
@@ -339,7 +339,7 @@ class _EmptyPlate extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Play a track to start the reels.',
+            _caption(context, 'Play a track to start the reels.', 'شغّل أغنية لتدور البكرات.'),
             textAlign: TextAlign.center,
             style: RetroAnalogTheme.displayStyle(
               isDark: isDark,
@@ -353,3 +353,6 @@ class _EmptyPlate extends StatelessWidget {
     );
   }
 }
+
+String _caption(BuildContext context, String english, String arabic) =>
+    Localizations.localeOf(context).languageCode == 'ar' ? arabic : english;
