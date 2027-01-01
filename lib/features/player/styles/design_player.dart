@@ -234,6 +234,8 @@ class DesignNowPlaying extends StatelessWidget {
       }
     }
 
+    final immersive = design == PlayerDesign.current;
+    final opaque = MediaQuery.highContrastOf(context) || settings.reduceTransparency;
     final focus = design == PlayerDesign.lyricsFocus ||
         design == PlayerDesign.visualizer;
     // The same artwork tint the theme players use, so the shared player does
@@ -241,19 +243,22 @@ class DesignNowPlaying extends StatelessWidget {
     return ArtworkTheme.withPalette(
       imageUrl: art,
       enabled: !preview && settings.useDynamicPlayerColors,
-      builder: (context, artScheme, artworkScheme) => Scaffold(
-      backgroundColor: Color.alphaBlend(
+      builder: (context, artScheme, artworkScheme) {
+      final canvas = Color.alphaBlend(
         (artworkScheme ?? artScheme)
             .primary
             .withValues(alpha: isDark ? .10 : .06),
         theme.scaffoldBackgroundColor,
-      ),
+      );
+      return Scaffold(
+      backgroundColor: canvas,
       body: SafeArea(
         top: false,
         bottom: false,
         child: Padding(
           padding: EdgeInsets.fromLTRB(
-              20, (topInset > 0 ? topInset : 16) + 18, 20, bottomInset + 16),
+              immersive ? 0 : 20, (topInset > 0 ? topInset : 16) + 18,
+              immersive ? 0 : 20, bottomInset + 16),
           child: Column(children: [
             Row(children: [
               IconButton(
@@ -284,6 +289,23 @@ class DesignNowPlaying extends StatelessWidget {
                     color: isFav ? scheme.primary : scheme.onSurface),
               ),
             ]),
+            if (design == PlayerDesign.lyricsFocus)
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(6, 4, 6, 8),
+                child: Row(children: [
+                  artwork(44, radius: 9),
+                  const SizedBox(width: 12),
+                  Expanded(child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                      Text(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+                    ],
+                  )),
+                ]),
+              ),
             Expanded(child: LayoutBuilder(builder: (context, bounds) {
               final side = (bounds.maxWidth - 16).clamp(1.0, 490.0).toDouble();
               final content = KeyedSubtree(
@@ -291,8 +313,27 @@ class DesignNowPlaying extends StatelessWidget {
                 child: body(side),
               );
               if (focus) return SizedBox.expand(child: content);
-              final panel = Center(child: FittedBox(fit: BoxFit.scaleDown,
-                  child: SizedBox(width: side, child: Center(child: content))));
+              final panel = immersive
+                  ? Stack(key: ValueKey('design-player-body-${design.id}'),
+                      fit: StackFit.expand, children: [
+                      CoverArt(
+                        imageUrl: art,
+                        seed: seed,
+                        cacheWidth: (bounds.maxWidth * MediaQuery.devicePixelRatioOf(context))
+                            .round().clamp(1, 1440).toInt(),
+                      ),
+                      if (!opaque)
+                        IgnorePointer(child: DecoratedBox(
+                          decoration: BoxDecoration(gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            stops: const [0, .12, .58, 1],
+                            colors: [canvas, canvas.withAlpha(0), canvas.withAlpha(0), canvas],
+                          )),
+                        )),
+                    ])
+                  : Center(child: FittedBox(fit: BoxFit.scaleDown,
+                      child: SizedBox(width: side, child: Center(child: content))));
               if (preview) return panel;
               final hold = settings.coverHold;
               return ArtworkSwipeDeck(
@@ -308,19 +349,27 @@ class DesignNowPlaying extends StatelessWidget {
                 child: panel,
               );
             })),
-            Text(track.title,
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: immersive ? 20 : 0),
+              child: Column(mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: immersive ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+                children: [
+              if (design != PlayerDesign.lyricsFocus) ...[
+              if (immersive && opaque) const SizedBox(height: 12),
+              Text(track.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
+                  textAlign: immersive ? TextAlign.start : TextAlign.center,
                   style: theme.textTheme.titleLarge
                       ?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
               Text(track.artist,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
+                  textAlign: immersive ? TextAlign.start : TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurface.withValues(alpha: .6))),
+              ],
             const SizedBox(height: 14),
             PlayerSeekBar(
               style: settings.seekbarStyle,
@@ -393,10 +442,13 @@ class DesignNowPlaying extends StatelessWidget {
             ]),
             if (settings.extraControls.isNotEmpty)
               LivePlayerShortcuts(color: scheme.onSurfaceVariant),
+              ]),
+            ),
           ]),
         ),
       ),
-      ),
+      );
+      },
     );
   }
 

@@ -612,3 +612,9 @@ branch state on top of `13577113`. Code is analysed, not visually approved.
 - Viewed the Chroma and OCHORD references in local Chrome (https://x.com/ktechna/status/2135767648751227367 and https://x.com/aajib_mohammad/status/2138248444179546501). No reference assets included.
 - Now Playing → Lyrics Focus and its shared preview prioritize the current timed line. Reserve space using scaled type, limit the previous line to one row when it fits, and dim it less aggressively in high contrast. Added Arabic sample lyrics. Untimed lyrics remain scrollable.
 - P19 pending. Flutter unavailable here. Check compact phones, Arabic, large text, transitions between the first two lines and tap-to-seek on device. No app screenshots or release.
+
+
+### P07-04 · extend Current artwork and move Lyrics Focus metadata above the text · 2027-01-01
+
+- Shared player and Settings → Player Design preview use edge-to-edge art fading into the playback surface for Current. High contrast and reduced transparency skip the fade. Lyrics Focus has a small sleeve and title above the lyrics. Liquid retains its native layout. Check compact screens, swipe gestures and missing art.
+- P19 pending. Flutter unavailable here. App screenshots and tests deferred by request. No release.
