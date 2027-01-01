@@ -54,6 +54,18 @@ class PlaylistHeaderPicker extends StatefulWidget {
 class _PlaylistHeaderPickerState extends State<PlaylistHeaderPicker> {
   late CollectionTreatment draft = widget.current ?? CollectionTreatment.amoled;
 
+  String _label(CollectionTreatment choice, bool rtl) {
+    if (!rtl) return choice.label;
+    return switch (choice) {
+      CollectionTreatment.amoled => 'أسود AMOLED',
+      CollectionTreatment.monochrome => 'أحادي اللون',
+      CollectionTreatment.retroAnalog => 'كلاسيكي',
+      CollectionTreatment.softTouch => 'ناعم',
+      CollectionTreatment.cyberpunk => 'سايبربانك',
+      CollectionTreatment.soft3d => 'ثلاثي الأبعاد',
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
@@ -82,9 +94,11 @@ class _PlaylistHeaderPickerState extends State<PlaylistHeaderPicker> {
                 child: Semantics(
                   liveRegion: true,
                   label:
-                      rtl ? 'معاينة ${draft.label}' : 'Preview ${draft.label}',
+                      rtl ? 'معاينة ${_label(draft, true)}' : 'Preview ${draft.label}',
                   child: ExcludeSemantics(
-                      child: IgnorePointer(child: widget.preview(draft))),
+                      child: ExcludeFocus(
+                        child: IgnorePointer(child: widget.preview(draft)),
+                      )),
                 ),
               ),
             ),
@@ -94,19 +108,68 @@ class _PlaylistHeaderPickerState extends State<PlaylistHeaderPicker> {
             children: [
               SettingsSectionHeader(
                   rtl ? 'الترويسة' : 'Header style'),
-              SettingsGroupCard(children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                  child: Wrap(spacing: 8, runSpacing: 4, children: [
-                    for (final option in CollectionTreatment.values)
-                      ChoiceChip(
-                        label: Text(option.label),
+              LayoutBuilder(builder: (context, bounds) {
+                final columns = (bounds.maxWidth / 142).floor().clamp(1, 3).toInt();
+                final width = (bounds.maxWidth - (columns - 1) * 12) / columns;
+                return Wrap(spacing: 12, runSpacing: 12, children: [
+                  for (final option in CollectionTreatment.values)
+                    SizedBox(
+                      width: width,
+                      child: Semantics(
+                        button: true,
                         selected: draft == option,
-                        onSelected: (_) => setState(() => draft = option),
+                        label: _label(option, rtl),
+                        onTap: () => setState(() => draft = option),
+                        excludeSemantics: true,
+                        child: Material(
+                          color: colors.surfaceContainerLow,
+                          clipBehavior: Clip.antiAlias,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(
+                              color: draft == option ? action : colors.outlineVariant,
+                              width: draft == option ? 2 : 1,
+                            ),
+                          ),
+                          child: InkWell(
+                            onTap: () => setState(() => draft = option),
+                            child: Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Column(children: [
+                                SizedBox(
+                                  height: 138,
+                                  width: double.infinity,
+                                  child: ExcludeFocus(
+                                    child: IgnorePointer(
+                                      child: FittedBox(
+                                        fit: BoxFit.contain,
+                                        child: SizedBox(
+                                          width: 360,
+                                          child: widget.preview(option),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Row(children: [
+                                  Icon(draft == option
+                                      ? Icons.check_circle_rounded
+                                      : Icons.radio_button_unchecked_rounded,
+                                      size: 20, color: draft == option
+                                          ? action : colors.onSurfaceVariant),
+                                  const SizedBox(width: 6),
+                                  Expanded(child: Text(_label(option, rtl),
+                                      style: Theme.of(context).textTheme.labelLarge?.merge(arabic))),
+                                ]),
+                              ]),
+                            ),
+                          ),
+                        ),
                       ),
-                  ]),
-                ),
-              ]),
+                    ),
+                ]);
+              }),
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
                 child: Text(

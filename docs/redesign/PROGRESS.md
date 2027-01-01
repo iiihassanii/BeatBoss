@@ -624,3 +624,9 @@ branch state on top of `13577113`. Code is analysed, not visually approved.
 
 - Search → artist, album or playlist. Blend the hero into the theme canvas, render album credits and artist track count, and use themed actions. Liquid groups Add and Download in a glass menu. Reduced transparency and high contrast retain direct buttons and solid surfaces. Monolith retains the compact header. Verify RTL, long titles and artwork errors.
 - P19 pending. Flutter unavailable here. App screenshots and tests deferred by request. No release.
+
+
+### P09-04 · preview all six playlist headers with real artwork · 2027-01-01
+
+- Library → playlist → Playlist header. Each choice renders the same header as the pinned preview and live view. Arabic labels, non-interactive preview controls, selected semantics and responsive columns. AMOLED uses full-width art fading into a contrast-safe caption with opaque fallback. Check thumbnail scaling, RTL, selection, cancel and per-theme restore.
+- P19 pending. Flutter unavailable here. App screenshots and tests deferred by request. No release.

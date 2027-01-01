@@ -3092,6 +3092,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           orElse: () => items.first);
       return CollectionHero(
         treatment: treatment,
+        reduceTransparency: settings.reduceTransparency,
         title: library.name,
         category: rtl
             ? (local ? 'قائمة تشغيل محلية' : 'قائمة تشغيل سحابية')

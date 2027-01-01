@@ -18,8 +18,10 @@ class CollectionHero extends StatelessWidget {
     required this.shuffleLabel,
     required this.onPlay,
     required this.onShuffle,
+    this.reduceTransparency = false,
   });
 
+  final bool reduceTransparency;
   final CollectionTreatment treatment;
   final Widget artwork;
   final String title;
@@ -212,25 +214,40 @@ class CollectionHero extends StatelessWidget {
               caption,
               const SizedBox(height: 24),
             ] else ...[
-              label,
-              const SizedBox(height: 22),
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 276),
-                  child: AspectRatio(
-                    aspectRatio: 1,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(18),
-                      child: artwork,
-                    ),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: Stack(children: [
+                  Positioned.fill(
+                    child: FittedBox(fit: BoxFit.cover, child: sleeve(340, 0)),
                   ),
-                ),
+                  Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const AspectRatio(aspectRatio: 1.55, child: SizedBox.expand()),
+                    if (!contrast && !reduceTransparency)
+                      Container(
+                        height: 56,
+                        decoration: BoxDecoration(gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [paper.withAlpha(0), paper.withValues(alpha: .94)],
+                        )),
+                      ),
+                    ColoredBox(
+                      color: contrast || reduceTransparency ? paper : paper.withValues(alpha: .94),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                        child: Column(children: [
+                          label,
+                          const SizedBox(height: 6),
+                          heading,
+                          const SizedBox(height: 6),
+                          caption,
+                        ]),
+                      ),
+                    ),
+                  ]),
+                ]),
               ),
-              const SizedBox(height: 22),
-              heading,
-              const SizedBox(height: 6),
-              caption,
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
             ],
             Row(children: [
               Expanded(
