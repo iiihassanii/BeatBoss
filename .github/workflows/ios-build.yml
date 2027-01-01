@@ -12,6 +12,7 @@ jobs:
   ios:
     name: Build Unsigned iOS IPA
     runs-on: macos-15-intel
+    timeout-minutes: 32
 
     steps:
       - name: Checkout repository
@@ -24,12 +25,14 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-          cache: true
+          flutter-version: '3.50.3'
+          cache: false
 
       - name: Disable Swift Package Manager (use CocoaPods)
         run: flutter config --no-enable-swift-package-manager
 
       - name: Get dependencies
+        timeout-minutes: 6
         run: flutter pub get
 
       - name: Prepare audiotags iOS xcframework
