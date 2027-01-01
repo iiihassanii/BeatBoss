@@ -6,6 +6,10 @@ import '../../core/services/settings_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/style_registry.dart';
 import '../shared/quick_pick_tile.dart';
+import '../shared/media_card.dart';
+import '../player/widgets/mini_strip.dart';
+import '../../core/models/mini_player_design.dart';
+import '../../core/models/models.dart' show Track;
 
 String styleName(AppStrings s, AppUiStyle style) => switch (style) {
       AppUiStyle.beatboss => s.uiThemeBeatboss,
@@ -257,6 +261,16 @@ class _AppearanceGalleryState extends State<AppearanceGallery> {
                   onPressed: saving ? null : () => Navigator.of(context).pop(),
                   child: Text(s.cancel),
                 ),
+                TextButton.icon(
+                  icon: const Icon(Icons.visibility_outlined),
+                  label: Text(arabic ? 'معاينة' : 'Preview'),
+                  onPressed: saving ? null : () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => _ThemeSample(
+                        style: selected, settings: settings, dark: dark),
+                    ),
+                  ),
+                ),
                 FilledButton(
                   onPressed: saving || selected == settings.uiStyle
                       ? null
@@ -267,6 +281,102 @@ class _AppearanceGalleryState extends State<AppearanceGallery> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// A separate, read-only look at real controls in the candidate palette.
+/// Isolate all sample interactions from the app's playback model.
+class _ThemeSample extends StatefulWidget {
+  const _ThemeSample({required this.style, required this.dark, required this.settings});
+  final AppUiStyle style;
+  final bool dark;
+  final SettingsService settings;
+
+  @override
+  State<_ThemeSample> createState() => _ThemeSampleState();
+}
+
+class _ThemeSampleState extends State<_ThemeSample> {
+  late bool dark = widget.dark;
+  int selected = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = widget.settings;
+    final style = widget.style;
+    final profile = settings.galleryProfile(style);
+    final accent = Color(settings.accentForStyle(style));
+    final theme = dark
+        ? AppTheme.buildDarkTheme(uiStyle: style, accent: accent, fontFamily: settings.fontFamily)
+        : AppTheme.buildLightTheme(uiStyle: style, accent: accent, fontFamily: settings.fontFamily);
+    final s = AppStrings.of(context);
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final tracks = [
+      Track(id: 'sample-a', title: ar ? 'آخر الليل' : 'After midnight',
+          artist: ar ? 'موج' : 'Wave'),
+      Track(id: 'sample-b', title: ar ? 'صباح هادئ' : 'Slow morning',
+          artist: ar ? 'نسمات' : 'Breeze'),
+    ];
+    Widget heading(String title) => Padding(
+      padding: const EdgeInsets.only(top: 22, bottom: 12),
+      child: Text(title, style: theme.textTheme.titleLarge),
+    );
+    return Theme(
+      data: theme,
+      child: Scaffold(
+        backgroundColor: AppTheme.shellBackground(dark, style, accent),
+        appBar: AppBar(
+          title: Text(styleName(s, style), overflow: TextOverflow.ellipsis),
+          actions: [
+            IconButton(
+              tooltip: dark ? s.lightLabel : s.darkMode,
+              icon: Icon(dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
+              onPressed: () => setState(() => dark = !dark),
+            ),
+          ],
+        ),
+        body: SafeArea(child: Center(child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 540),
+          child: ListView(padding: const EdgeInsets.all(20), children: [
+            Text(ar ? 'معاينة بعينات محلية. اختر أغنية لتغيير المثال فقط.'
+                : 'Local samples. Choose a song to update this preview only.',
+                style: theme.textTheme.bodyMedium),
+            heading(s.quickPicks),
+            for (var i = 0; i < tracks.length; i++)
+              Padding(padding: const EdgeInsets.only(bottom: 8),
+                child: Semantics(selected: selected == i, child: QuickPickTile(
+                  title: tracks[i].title, previewStyle: style, playing: selected == i,
+                  onTap: () => setState(() => selected = i),
+                )),
+              ),
+            heading(s.library),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (var i = 0; i < tracks.length; i++) ...[
+                if (i != 0) const SizedBox(width: 16),
+                Expanded(child: MediaCard(
+                  title: tracks[i].title, subtitle: tracks[i].artist,
+                  previewStyle: style, previewRadius: profile.radius,
+                  onTap: () => setState(() => selected = i),
+                )),
+              ],
+            ]),
+            heading(profile.mini == null
+                ? (ar ? 'مثال للمشغّل العائم' : 'Floating player example')
+                : (ar ? 'المشغّل المصغّر' : 'Mini Player')),
+            Semantics(
+              liveRegion: true,
+              label: '${tracks[selected].title} · ${tracks[selected].artist}',
+              excludeSemantics: true,
+              child: ExcludeFocus(child: IgnorePointer(child: MiniStrip(
+                design: profile.mini ?? MiniPlayerDesign.floating,
+                track: tracks[selected], vinyl: profile.vinyl,
+              ))),
+            ),
+            const SizedBox(height: 16),
+          ]),
+        ))),
       ),
     );
   }
