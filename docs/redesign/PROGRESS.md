@@ -605,3 +605,10 @@ branch state on top of `13577113`. Code is analysed, not visually approved.
 - P09 Playlist and folder thumbnails use a single clipped local/remote artwork mosaic with distinct cover paths and shared decode sizing.
 - P05 Localized four new Home compositions and constrained long titles and counters. Retro and Cyberpunk open the common player journey.
 - P19 pending. No analyzer, tests, screenshots, or physical device checks in this batch. Verify preview isolation, focus playback, small-screen layouts and large text, Arabic and RTL, navigation, on-device cover paths and Liquid backdrop. The supplied social posts were not visually available. No merge or publication.
+
+
+### P07-03 · Lyrics Focus follow-up · 2027-01-01
+
+- Viewed the Chroma and OCHORD references in local Chrome (https://x.com/ktechna/status/2135767648751227367 and https://x.com/aajib_mohammad/status/2138248444179546501). No reference assets included.
+- Now Playing → Lyrics Focus and its shared preview prioritize the current timed line. Reserve space using scaled type, limit the previous line to one row when it fits, and dim it less aggressively in high contrast. Added Arabic sample lyrics. Untimed lyrics remain scrollable.
+- P19 pending. Flutter unavailable here. Check compact phones, Arabic, large text, transitions between the first two lines and tap-to-seek on device. No app screenshots or release.

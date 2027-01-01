@@ -30,6 +30,12 @@ class FocusPanel extends StatelessWidget {
     LyricLine(timestamp: const Duration(seconds: 9), text: 'Past the river bend'),
   ];
 
+  static final _arabicExample = [
+    LyricLine(timestamp: const Duration(seconds: 1), text: 'تهدأ المدينة'),
+    LyricLine(timestamp: const Duration(seconds: 5), text: 'نتبع آخر ضوء'),
+    LyricLine(timestamp: const Duration(seconds: 9), text: 'بعد منعطف النهر'),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
@@ -58,7 +64,7 @@ class FocusPanel extends StatelessWidget {
     }
 
     final player = preview ? null : context.watch<AudioPlayerService>();
-    final lines = player?.lyrics ?? _example;
+    final lines = player?.lyrics ?? (ar ? _arabicExample : _example);
     if (lines.isEmpty) {
       return _fallback(cover, player?.isFetchingLyrics == true
           ? (ar ? 'جارٍ تحميل الكلمات…' : 'Loading lyrics…')
@@ -66,43 +72,61 @@ class FocusPanel extends StatelessWidget {
     }
     final current = player?.currentLyricIndex ?? 1;
     final timed = current >= 0 && current < lines.length && lines[current].hasTimestamp;
-    final start = timed && current > 0 ? current - 1 : 0;
     final finish = timed ? (current + 2).clamp(0, lines.length) : lines.length;
     final centered = settings.lyricsCentered;
-    final dim = MediaQuery.highContrastOf(context)
-        ? .82 : settings.lyricsDimOpacity.clamp(.46, .88).toDouble();
+    final contrast = MediaQuery.highContrastOf(context);
+    final dim = settings.lyricsDimOpacity.clamp(contrast ? .82 : .46, .88).toDouble();
+    final size = settings.lyricsFontSize;
+    final scaler = MediaQuery.textScalerOf(context);
 
-    return ListView.builder(
-      key: ValueKey((player?.currentTrack?.id, start)),
-      shrinkWrap: true,
-      primary: false,
-      padding: EdgeInsets.zero,
-      itemCount: finish - start,
-      itemBuilder: (context, i) {
-        final index = start + i;
-        final line = lines[index];
-        final selected = timed && current == index;
-        final canSeek = player != null && line.hasTimestamp;
-        return Semantics(
-          selected: selected,
-          button: canSeek,
-          child: InkWell(
-            onTap: canSeek ? () => player.seekToLyric(index) : null,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 48),
-              alignment: centered ? Alignment.center : AlignmentDirectional.centerStart,
-              padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
-              child: Text(line.text,
-                textAlign: centered ? TextAlign.center : TextAlign.start,
-                style: TextStyle(
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  height: 1.18,
-                  fontSize: settings.lyricsFontSize + (selected ? 7 : 1),
-                  color: ink.withValues(alpha: selected || !timed ? 1 : dim),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Reserve two lines for the current lyric before showing context.
+        double rowHeight(double fontSize, int rows) =>
+            (scaler.scale(fontSize) * 1.18 * rows + 18).clamp(48.0, double.infinity).toDouble();
+        final showPrevious = timed && current > 0 &&
+            constraints.maxHeight >= rowHeight(size + 1, 1) + rowHeight(size + 7, 2);
+        final start = timed ? (showPrevious ? current - 1 : current) : 0;
+        return ListView.builder(
+          key: ValueKey((player?.currentTrack?.id, start, timed ? current : -1)),
+          shrinkWrap: true,
+          primary: false,
+          padding: EdgeInsets.zero,
+          itemCount: finish - start,
+          itemBuilder: (context, i) {
+            final index = start + i;
+            final line = lines[index];
+            final selected = timed && current == index;
+            final previous = timed && index < current;
+            final opacity = !timed || selected
+                ? 1.0
+                : previous && !contrast ? dim * .85 : dim;
+            final canSeek = player != null && line.hasTimestamp;
+            return Semantics(
+              selected: selected,
+              button: canSeek,
+              child: InkWell(
+                onTap: canSeek ? () => player.seekToLyric(index) : null,
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  alignment: centered ? Alignment.center : AlignmentDirectional.centerStart,
+                  padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
+                  child: Text(
+                    line.text,
+                    maxLines: previous ? 1 : null,
+                    overflow: previous ? TextOverflow.ellipsis : null,
+                    textAlign: centered ? TextAlign.center : TextAlign.start,
+                    style: TextStyle(
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      height: 1.18,
+                      fontSize: size + (selected ? 7 : 1),
+                      color: ink.withValues(alpha: opacity),
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
+            );
+          },
         );
       },
     );
