@@ -618,3 +618,9 @@ branch state on top of `13577113`. Code is analysed, not visually approved.
 
 - Shared player and Settings → Player Design preview use edge-to-edge art fading into the playback surface for Current. High contrast and reduced transparency skip the fade. Lyrics Focus has a small sleeve and title above the lyrics. Liquid retains its native layout. Check compact screens, swipe gestures and missing art.
 - P19 pending. Flutter unavailable here. App screenshots and tests deferred by request. No release.
+
+
+### P15-04 · adapt mobile artist and album headers to theme contrast · 2027-01-01
+
+- Search → artist, album or playlist. Blend the hero into the theme canvas, render album credits and artist track count, and use themed actions. Liquid groups Add and Download in a glass menu. Reduced transparency and high contrast retain direct buttons and solid surfaces. Monolith retains the compact header. Verify RTL, long titles and artwork errors.
+- P19 pending. Flutter unavailable here. App screenshots and tests deferred by request. No release.

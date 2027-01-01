@@ -798,26 +798,45 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
   Widget _buildMobileView(BuildContext context, bool isDark, AudioPlayerService player) {
     final uiStyle =
         context.select<SettingsService, AppUiStyle>((s) => s.uiStyle);
-    final isLiquid = uiStyle == AppUiStyle.liquid;
+    final opaque = MediaQuery.highContrastOf(context) ||
+        context.select<SettingsService, bool>((s) => s.reduceTransparency);
+    final isLiquid = uiStyle == AppUiStyle.liquid && !opaque;
     final isMonolith = uiStyle == AppUiStyle.monolith;
     final scheme = Theme.of(context).colorScheme;
+    final canvas = AppTheme.shellBackground(isDark, uiStyle);
+    final ink = AppTheme.labelAccent(scheme.onSurface, canvas);
+    final strings = AppStrings.of(context);
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final image = _artwork?.trim() ?? '';
+    final portrait = _isArtist && image.isNotEmpty && !opaque &&
+        MediaQuery.textScalerOf(context).scale(32) <= 42;
+    final title = _title ?? (ar ? 'جارٍ التحميل…' : 'Loading…');
+    final subtitle = _isArtist
+        ? (_tracks.isEmpty ? '' : strings.nSongs(_tracks.length))
+        : (_subtitle ?? '');
+    final scaler = MediaQuery.textScalerOf(context);
+    final titleSize = _isArtist ? 32.0 : 25.0;
+    final radius = switch (uiStyle) {
+      AppUiStyle.cyberpunk => 2.0,
+      AppUiStyle.retroAnalog => 6.0,
+      AppUiStyle.mornye || AppUiStyle.monochrome => 10.0,
+      AppUiStyle.aurora || AppUiStyle.softTouch => 24.0,
+      _ => 16.0,
+    };
     return CustomScrollView(
       slivers: [
         SliverAppBar(
-          expandedHeight: isMonolith ? null : 350,
+          expandedHeight: isMonolith ? null :
+              282 + scaler.scale(titleSize) * 2.4 + scaler.scale(15) * 1.5,
           pinned: true,
-          elevation: (isLiquid || isMonolith) ? 0 : null,
-          scrolledUnderElevation: (isLiquid || isMonolith) ? 0 : null,
-          surfaceTintColor:
-              (isLiquid || isMonolith) ? Colors.transparent : null,
-          backgroundColor: isLiquid
-              ? Colors.transparent
-              : isMonolith
-                  ? MonolithTheme.scaffoldBackground(isDark)
-                  : (isDark ? AppTheme.darkBackground : AppTheme.lightBackground),
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          surfaceTintColor: Colors.transparent,
+          backgroundColor: canvas,
+          foregroundColor: ink,
           leading: isLiquid
               ? Padding(
-                  padding: const EdgeInsets.all(6),
+                  padding: const EdgeInsets.all(4),
                   child: GlassIconButton(
                     icon: const Icon(CupertinoIcons.back),
                     onPressed: () => Navigator.of(context).maybePop(),
@@ -827,68 +846,67 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
           flexibleSpace: isMonolith
               ? null
               : FlexibleSpaceBar(
-            background: Stack(
-              fit: StackFit.expand,
-              children: [
-                if (_artwork != null)
-                  RepaintBoundary(
-                    child: ImageFiltered(
-                      imageFilter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
-                      child: CachedNetworkImage(
-                        imageUrl: _artwork!,
-                        fit: BoxFit.cover,
-                        memCacheWidth: 160,
+                  background: Stack(fit: StackFit.expand, children: [
+                    if (!opaque && image.isNotEmpty) ...[
+                      RepaintBoundary(
+                        child: portrait
+                            ? CoverArt(imageUrl: image, seed: title, cacheWidth: 1080)
+                            : ImageFiltered(
+                                imageFilter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                                child: CoverArt(imageUrl: image, seed: title, cacheWidth: 160),
+                              ),
                       ),
-                    ),
-                  ),
-                Container(
-                  color: (isDark ? Colors.black : Colors.white)
-                      .withValues(alpha: 0.62),
-                ),
-                SafeArea(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (_artwork != null)
-                        Container(
-                          height: 180,
-                          width: 180,
-                          decoration: BoxDecoration(
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.3),
-                                blurRadius: 20,
-                                offset: const Offset(0, 10),
-                              )
-                            ],
-                            borderRadius: BorderRadius.circular(widget.type == AddonDetailType.artist ? 90 : 16),
-                            image: DecorationImage(
-                              image: CachedNetworkImageProvider(_artwork!, maxWidth: 400),
-                              fit: BoxFit.cover,
+                      DecoratedBox(decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          stops: const [0, .18, .41, .66, 1],
+                          colors: [
+                            canvas, canvas.withValues(alpha: .72),
+                            canvas.withValues(alpha: portrait ? .05 : .40),
+                            canvas.withValues(alpha: .94), canvas,
+                          ],
+                        ),
+                      )),
+                    ],
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 0, 22, 10),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        crossAxisAlignment: _isArtist
+                            ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+                        children: [
+                          if (!portrait) ...[
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(_isArtist ? 90 : radius),
+                              child: SizedBox.square(
+                                dimension: 180,
+                                child: CoverArt(imageUrl: image, seed: title, cacheWidth: 540),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+                          Semantics(
+                            header: true,
+                            child: Text(title,
+                              style: TextStyle(color: ink, fontSize: titleSize,
+                                  height: 1.12, fontWeight: FontWeight.w800),
+                              textAlign: _isArtist ? TextAlign.start : TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                        ),
-                      const SizedBox(height: 20),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: Text(
-                          _title ?? 'Loading...', 
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                          if (subtitle.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 15, height: 1.3,
+                                    color: opaque ? ink : Color.lerp(canvas, ink, .76))),
+                          ],
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ]),
                 ),
-              ],
-            ),
-          ),
           actions: [
             if (_tracks.isNotEmpty) ...[
               if (widget.type == AddonDetailType.album)
@@ -899,7 +917,7 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
                       saved
                           ? Icons.bookmark_added_rounded
                           : Icons.bookmark_add_outlined,
-                      color: saved ? AppTheme.primaryGreen : null,
+                      color: saved ? AppTheme.labelAccent(scheme.primary, canvas) : null,
                     );
                     Future<void> onSaveTap() async {
                       if (saved) {
@@ -925,7 +943,7 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
 
                     if (isLiquid) {
                       return Padding(
-                        padding: const EdgeInsets.only(right: 4),
+                        padding: const EdgeInsetsDirectional.only(end: 4),
                         child: GlassIconButton(
                           icon: iconWidget,
                           onPressed: onSaveTap,
@@ -943,44 +961,38 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
                 ),
               if (isLiquid)
                 Padding(
-                  padding: const EdgeInsets.only(right: 4),
-                  child: GlassIconButton(
-                    icon: const Icon(Icons.library_add_rounded),
-                    onPressed: () =>
-                        showAddTracksToLibrarySheet(context, _tracks),
+                  padding: const EdgeInsetsDirectional.only(end: 8),
+                  child: GlassPullDownButton(
+                    semanticLabel: ar ? 'خيارات إضافية' : 'More actions',
+                    buttonWidth: 48,
+                    buttonHeight: 48,
+                    icon: const Icon(CupertinoIcons.ellipsis),
+                    items: [
+                      GlassMenuItem(
+                        title: strings.addAllToLibrary,
+                        icon: const Icon(Icons.library_add_rounded),
+                        onTap: () => showAddTracksToLibrarySheet(context, _tracks),
+                      ),
+                      GlassMenuItem(
+                        title: strings.downloadAll,
+                        icon: const Icon(CupertinoIcons.arrow_down_to_line),
+                        onTap: () => showDialog(context: context, builder: _downloadAllDialog),
+                      ),
+                    ],
                   ),
                 )
-              else
+              else ...[
                 IconButton(
                   icon: const Icon(Icons.library_add_rounded),
-                  tooltip: AppStrings.of(context).addAllToLibrary,
-                  onPressed: () =>
-                      showAddTracksToLibrarySheet(context, _tracks),
+                  tooltip: strings.addAllToLibrary,
+                  onPressed: () => showAddTracksToLibrarySheet(context, _tracks),
                 ),
-              if (isLiquid)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: GlassIconButton(
-                    icon: const Icon(Icons.download),
-                    onPressed: () {
-                      showDialog(
-                        context: context,
-                        builder: _downloadAllDialog,
-                      );
-                    },
-                  ),
-                )
-              else
                 IconButton(
                   icon: const Icon(Icons.download),
-                  tooltip: AppStrings.of(context).downloadAll,
-                  onPressed: () {
-                    showDialog(
-                      context: context,
-                      builder: _downloadAllDialog,
-                    );
-                  },
+                  tooltip: strings.downloadAll,
+                  onPressed: () => showDialog(context: context, builder: _downloadAllDialog),
                 ),
+              ],
             ],
           ],
         ),
@@ -1116,9 +1128,7 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.all(16.0),
-              child: context.select<SettingsService, AppUiStyle>(
-                          (s) => s.uiStyle) ==
-                      AppUiStyle.liquid
+              child: isLiquid
                   ? GlassButton.custom(
                       onTap: () => player.playAll(_tracks),
                       style: GlassButtonStyle.prominent,
@@ -1143,8 +1153,8 @@ class _AddonDetailScreenState extends State<AddonDetailScreen> {
                   : ElevatedButton.icon(
                       onPressed: () => player.playAll(_tracks),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primaryGreen,
-                        foregroundColor: Colors.black,
+                        backgroundColor: scheme.primary,
+                        foregroundColor: scheme.onPrimary,
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(30)),
